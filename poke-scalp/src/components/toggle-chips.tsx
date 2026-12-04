@@ -1,9 +1,9 @@
 "use client";
 
-import { CheckIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Boutons à bascule (plusieurs choix possibles), ex. types d'article affichés.
+// Toujours sur une seule ligne : défilement horizontal si l'écran est trop étroit.
 export function ToggleChips({
   label,
   options,
@@ -16,7 +16,7 @@ export function ToggleChips({
   onToggle: (option: string) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={label} className="no-scrollbar -mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 py-0.5">
       {options.map((option) => {
         const actif = actifs(option);
         return (
@@ -26,13 +26,12 @@ export function ToggleChips({
             aria-pressed={actif}
             onClick={() => onToggle(option)}
             className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8",
+              "h-8 shrink-0 rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               actif
-                ? "border-primary/50 bg-primary/15 text-foreground"
+                ? "border-primary bg-primary text-primary-foreground"
                 : "border-border text-muted-foreground hover:text-foreground"
             )}
           >
-            {actif && <CheckIcon className="size-3.5 text-primary" />}
             {option}
           </button>
         );

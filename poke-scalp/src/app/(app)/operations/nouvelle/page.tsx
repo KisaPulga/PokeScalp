@@ -46,5 +46,14 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
     liens: [],
   };
 
-  return <OperationForm catalogue={catalogue} mode={{ kind: "creation" }} defaultValues={defaultValues} />;
+  // key : arriver ici avec un autre pré-remplissage (ex. "Vendre" depuis le stock) recrée le formulaire,
+  // sinon React garderait les valeurs de la visite précédente.
+  return (
+    <OperationForm
+      key={JSON.stringify(prefill)}
+      catalogue={catalogue}
+      mode={{ kind: "creation" }}
+      defaultValues={defaultValues}
+    />
+  );
 }

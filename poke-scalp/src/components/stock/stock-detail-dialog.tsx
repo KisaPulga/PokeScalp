@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { formatDate, formatEuro, pluriel } from "@/lib/format";
 import { FLUX_LABEL } from "@/lib/labels";
 import type { LigneStock } from "@/lib/stock";
+import { sousTitre } from "@/lib/operation";
 import { hrefAvec } from "@/lib/url";
 
 // Détail d'un article en stock : un lot par achat (date, source, quantité restante × prix d'achat).
@@ -19,9 +20,7 @@ export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null
             <DialogHeader>
               <DialogTitle>{ligne.nom}</DialogTitle>
               <DialogDescription>
-                {[ligne.nom_libre ? ligne.produit_nom : null, ligne.serie_libelle, ligne.type_libelle, FLUX_LABEL[ligne.flux]]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {[sousTitre(ligne), FLUX_LABEL[ligne.flux]].filter(Boolean).join(" · ")}
               </DialogDescription>
             </DialogHeader>
             <p className="text-sm">

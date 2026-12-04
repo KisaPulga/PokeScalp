@@ -22,7 +22,7 @@ function motifRecherche(recherche: string): string | null {
 function filtreRecherche(recherche: string | undefined): string | null {
   const motif = recherche ? motifRecherche(recherche) : null;
   if (!motif) return null;
-  return ["produit_nom", "nom_libre", "serie_libelle", "type_libelle", "source_libelle"]
+  return ["produit_nom", "nom_libre", "serie_libelle", "type_libelle", "sous_type_libelle", "source_libelle"]
     .map((col) => `${col}.ilike.${motif}`)
     .join(",");
 }

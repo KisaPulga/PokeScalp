@@ -82,6 +82,7 @@ export const operationService = {
       produit_nom: o.produit_nom,
       nom_libre: o.nom_libre,
       type_libelle: o.type_libelle,
+      sous_type_libelle: o.sous_type_libelle,
       serie_libelle: o.serie_libelle,
       source_libelle: o.source_libelle,
       date_operation: o.date_operation,

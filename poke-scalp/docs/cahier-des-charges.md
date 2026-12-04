@@ -49,13 +49,16 @@ jamais modifier lui-même son statut administrateur.
 - **Profil** : id_user (UUID, PK, réf. auth.users), pseudo (unique), is_admin (bool, false par défaut)
 - **Groupe** : id_groupe (UUID), nom, date_creation, code_invitation (unique)
 - **Appartenir** : id_user, id_groupe, role (créateur | membre) — PK (id_user, id_groupe)
-- **TypeItem** : id_type_item (UUID), libelle — ex. Booster, ETB, Display, Carte, Autre
+- **TypeItem** : id_type_item (UUID), libelle, id_parent (nullable). **Décision du 2026-12-05 :** 4 types
+  principaux — Scellés, Booster, Cartes, Autres. Un scellé peut être précisé (ETB, Display, Coffret) : ces
+  précisions sont des TypeItem dont id_parent = Scellés, pas des types directs. Stats et filtres utilisent le
+  type principal.
 - **Serie** : id_serie (UUID), libelle_court, libelle_long
 - **Produit** : id_produit (UUID), nom, statut (pending | approved), id_type_item, id_serie (nullable),
   created_by (nullable)
   - Un produit proposé par un utilisateur est `pending` ; seul son créateur peut le voir et l'utiliser.
   - Un admin peut l'approuver ou le fusionner avec un produit existant.
-  - Les cartes ne sont pas cataloguées : produit générique « Carte », nom précis dans `operation.nom_libre`.
+  - Les cartes ne sont pas cataloguées : produit générique « Carte » (type Cartes), nom précis dans `operation.nom_libre`.
 - **Source** : id_source (UUID), libelle, est_plateforme (bool) — ex. Cardmarket, eBay, Vinted, Leboncoin,
   Boutique, RMP, Autre
 - **Operation** : id_operation (UUID), type_operation (achat | vente), flux (scalp | collection),

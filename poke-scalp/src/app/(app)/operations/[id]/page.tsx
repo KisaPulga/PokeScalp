@@ -5,11 +5,12 @@ import { PencilIcon, ShoppingCartIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BackButton } from "@/components/back-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { DeleteOperationButton } from "@/components/operations/delete-operation-button";
 import { FluxBadge, PendingBadge, TypeBadge } from "@/components/operations/operation-badges";
 import { formatDate, formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
-import { beneficeOperation, nomOperation } from "@/lib/operation";
+import { beneficeOperation, nomOperation, sousTitre } from "@/lib/operation";
 import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { idSchema } from "@/schemas/serie.schema";
@@ -47,6 +48,7 @@ async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">)
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
+      <BackButton fallback="/historique" />
       <div className="flex flex-wrap items-center gap-1.5">
         <TypeBadge type={o.type_operation} />
         <FluxBadge flux={o.flux} />
@@ -54,7 +56,7 @@ async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">)
       </div>
       <PageHeader
         title={nomOperation(o)}
-        description={[o.nom_libre ? o.produit_nom : null, o.serie_libelle, o.type_libelle].filter(Boolean).join(" · ")}
+        description={sousTitre(o)}
         actions={
           <div className="flex w-full gap-2 sm:w-auto">
             {achat && restant > 0 && (

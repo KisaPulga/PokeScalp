@@ -37,8 +37,12 @@ create unique index profil_pseudo_unique on public.profil (lower(pseudo));
 create table public.type_item (
   id_type_item     uuid primary key default gen_random_uuid(),
   libelle          text not null unique check (char_length(trim(libelle)) between 1 and 50),
-  -- true pour "Carte" : le nom précis est obligatoire dans operation.nom_libre.
-  nom_libre_requis boolean not null default false
+  -- true pour "Cartes" : le nom précis est obligatoire dans operation.nom_libre.
+  nom_libre_requis boolean not null default false,
+  -- Précision d'un type principal (ex. ETB, Display, Coffret -> Scellés).
+  -- null = type principal (Scellés, Booster, Cartes, Autres).
+  id_parent        uuid references public.type_item (id_type_item),
+  constraint type_item_parent_check check (id_parent is distinct from id_type_item)
 );
 
 create table public.serie (
@@ -408,6 +412,8 @@ group by o.id_operation;
 
 -- Vue détaillée des opérations : une ligne par opération, avec le produit, le type,
 -- la série et la source, plus les quantités et le coût liés.
+--   type_libelle : type principal (Scellés, Booster, Cartes, Autres)
+--   sous_type_libelle : précision éventuelle (ex. ETB pour un scellé)
 --   achat : quantite_vendue / quantite_restante (articles encore en stock)
 --   vente : quantite_liee (articles rattachés à des achats) et cout_lie
 --           (coût d'acquisition réel de ces articles, sans prix moyen)
@@ -428,7 +434,7 @@ select
   p.nom                                                                as produit_nom,
   p.statut                                                             as produit_statut,
   p.id_type_item,
-  t.libelle                                                            as type_libelle,
+  coalesce(tp.libelle, t.libelle)                                      as type_libelle,
   t.nom_libre_requis,
   p.id_serie,
   s.libelle_court                                                      as serie_libelle,
@@ -438,10 +444,12 @@ select
   case when o.type_operation = 'achat' then coalesce(va.quantite, 0) end::integer              as quantite_vendue,
   case when o.type_operation = 'achat' then o.quantite - coalesce(va.quantite, 0) end::integer as quantite_restante,
   case when o.type_operation = 'vente' then coalesce(lv.quantite, 0) end::integer              as quantite_liee,
-  case when o.type_operation = 'vente' then coalesce(lv.cout, 0) end::numeric(12, 2)           as cout_lie
+  case when o.type_operation = 'vente' then coalesce(lv.cout, 0) end::numeric(12, 2)           as cout_lie,
+  case when t.id_parent is not null then t.libelle end                 as sous_type_libelle
 from public.operation o
 join public.produit p        on p.id_produit = o.id_produit
 join public.type_item t      on t.id_type_item = p.id_type_item
+left join public.type_item tp on tp.id_type_item = t.id_parent
 left join public.serie s     on s.id_serie = p.id_serie
 join public.source src       on src.id_source = o.id_source
 left join lateral (
@@ -737,13 +745,19 @@ create policy appartenir_select on public.appartenir for select to authenticated
 -- =====================================================================
 -- 12. Données de référence
 -- =====================================================================
+-- Types principaux.
 insert into public.type_item (libelle, nom_libre_requis) values
+  ('Scellés', false),
   ('Booster', false),
-  ('ETB', false),
-  ('Display', false),
-  ('Coffret', false), -- bundles, coffrets, pokébox, tins...
-  ('Carte', true),
-  ('Autre', false);
+  ('Cartes', true),
+  ('Autres', false);
+
+-- Précisions possibles pour un scellé.
+insert into public.type_item (libelle, nom_libre_requis, id_parent)
+select v.libelle, false, p.id_type_item
+from (values ('ETB'), ('Display'), ('Coffret')) as v(libelle)
+cross join public.type_item p
+where p.libelle = 'Scellés';
 
 insert into public.source (libelle, est_plateforme) values
   ('Cardmarket', true),
@@ -756,6 +770,6 @@ insert into public.source (libelle, est_plateforme) values
 
 -- Produit générique pour les cartes (le nom précis va dans operation.nom_libre).
 insert into public.produit (nom, statut, id_type_item, created_by)
-select 'Carte', 'approved', id_type_item, null from public.type_item where libelle = 'Carte';
+select 'Carte', 'approved', id_type_item, null from public.type_item where libelle = 'Cartes';
 
 commit;

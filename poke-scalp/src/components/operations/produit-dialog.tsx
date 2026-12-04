@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,13 +9,16 @@ import { FormAlert } from "@/components/forms/form-alert";
 import { SelectField } from "@/components/forms/select-field";
 import { TextField } from "@/components/forms/text-field";
 import { useActionForm } from "@/hooks/use-action-form";
+import { precisionsDe, typesPrincipaux } from "@/lib/type-item";
 import { createProduitAction } from "@/server/actions/operation.action";
 import { produitSchema, type ProduitInput } from "@/schemas/operation.schema";
 import type { Catalogue, ProduitOption } from "@/server/services/catalogue.service";
 
 const SANS_SERIE = "aucune";
+const SANS_PRECISION = "aucune";
 
-type FormValues = { nom: string; id_type_item: string; id_serie: string };
+// id_type_item = type principal ; precision = ETB, Display… ou "aucune".
+type FormValues = { nom: string; id_type_item: string; precision: string; id_serie: string };
 
 // Proposer un nouveau produit : il est créé "en attente" et utilisable tout de suite par son créateur.
 export function ProduitDialog({
@@ -24,6 +27,7 @@ export function ProduitDialog({
   catalogue,
   defaultNom,
   defaultTypeItem,
+  defaultPrecision,
   onCreated,
 }: {
   open: boolean;
@@ -31,6 +35,7 @@ export function ProduitDialog({
   catalogue: Pick<Catalogue, "types" | "series">;
   defaultNom: string;
   defaultTypeItem: string;
+  defaultPrecision: string;
   onCreated: (produit: ProduitOption) => void;
 }) {
   return (
@@ -46,7 +51,12 @@ export function ProduitDialog({
         {open && (
           <ProduitForm
             catalogue={catalogue}
-            defaultValues={{ nom: defaultNom, id_type_item: defaultTypeItem, id_serie: SANS_SERIE }}
+            defaultValues={{
+              nom: defaultNom,
+              id_type_item: defaultTypeItem,
+              precision: defaultPrecision || SANS_PRECISION,
+              id_serie: SANS_SERIE,
+            }}
             onCancel={() => onOpenChange(false)}
             onCreated={(produit) => {
               onCreated(produit);
@@ -60,10 +70,16 @@ export function ProduitDialog({
 }
 
 // Côté formulaire, "sans série" est une option de la liste ; elle devient null à l'envoi.
-const formSchema = produitSchema.extend({ id_serie: z.string() });
+const formSchema = produitSchema.extend({ id_serie: z.string(), precision: z.string() });
 
-function toInput(values: FormValues): ProduitInput {
-  return { ...values, id_serie: values.id_serie === SANS_SERIE ? null : values.id_serie };
+// `precisionsValides` : précisions du type principal choisi (une précision restée d'un autre type est ignorée).
+function toInput({ precision, ...values }: FormValues, precisionsValides: string[]): ProduitInput {
+  return {
+    ...values,
+    // Le produit prend le type le plus précis choisi.
+    id_type_item: precisionsValides.includes(precision) ? precision : values.id_type_item,
+    id_serie: values.id_serie === SANS_SERIE ? null : values.id_serie,
+  };
 }
 
 function ProduitForm({
@@ -78,9 +94,14 @@ function ProduitForm({
   onCreated: (produit: ProduitOption) => void;
 }) {
   const form = useForm<FormValues>({ resolver: zodResolver(formSchema), defaultValues });
+  const principal = useWatch({ control: form.control, name: "id_type_item" });
+  const precisions = precisionsDe(catalogue.types, principal);
   const { onSubmit, pending, formError } = useActionForm(
     form,
-    (values) => createProduitAction(toInput(values)),
+    (values) =>
+      createProduitAction(
+        toInput(values, precisionsDe(catalogue.types, values.id_type_item).map((t) => t.id_type_item))
+      ),
     onCreated
   );
 
@@ -101,8 +122,19 @@ function ProduitForm({
         name="id_type_item"
         label="Type d'article"
         placeholder="Choisir"
-        options={catalogue.types.map((t) => ({ value: t.id_type_item, label: t.libelle }))}
+        options={typesPrincipaux(catalogue.types).map((t) => ({ value: t.id_type_item, label: t.libelle }))}
       />
+      {precisions.length > 0 && (
+        <SelectField
+          control={form.control}
+          name="precision"
+          label="Précision (facultatif)"
+          options={[
+            { value: SANS_PRECISION, label: "Aucune" },
+            ...precisions.map((t) => ({ value: t.id_type_item, label: t.libelle })),
+          ]}
+        />
+      )}
       <SelectField
         control={form.control}
         name="id_serie"

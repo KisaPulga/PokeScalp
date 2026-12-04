@@ -8,6 +8,14 @@ export function nomOperation(o: Pick<Detail, "produit_nom" | "nom_libre">): stri
   return o.nom_libre ?? o.produit_nom;
 }
 
+// Ligne d'infos sous le nom : série · type · précision (ex. "ME05 · Scellés · ETB").
+// Le produit générique des cartes ("Carte") n'est pas répété : le nom de la carte suffit.
+export function sousTitre(
+  o: Pick<Detail, "serie_libelle" | "type_libelle" | "sous_type_libelle">
+): string {
+  return [o.serie_libelle, o.type_libelle, o.sous_type_libelle].filter(Boolean).join(" · ");
+}
+
 // Bénéfice d'une vente sur ses articles liés (null pour un achat ou une vente sans lien).
 export function beneficeOperation(o: Detail): number | null {
   if (o.type_operation !== "vente" || !o.quantite_liee) return null;

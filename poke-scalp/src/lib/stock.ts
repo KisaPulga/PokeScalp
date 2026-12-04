@@ -13,6 +13,7 @@ export type LotStock = {
   produit_nom: string;
   nom_libre: string | null;
   type_libelle: string;
+  sous_type_libelle: string | null;
   serie_libelle: string | null;
   source_libelle: string;
   date_operation: string;
@@ -46,7 +47,7 @@ export function filtrerLots(lots: LotStock[], { flux, typesMasques, recherche }:
       (flux === "tout" || lot.flux === flux) &&
       !typesMasques.includes(lot.type_libelle) &&
       (!q ||
-        [lot.produit_nom, lot.nom_libre, lot.serie_libelle, lot.type_libelle, lot.source_libelle].some(
+        [lot.produit_nom, lot.nom_libre, lot.serie_libelle, lot.type_libelle, lot.sous_type_libelle, lot.source_libelle].some(
           (champ) => champ && normaliser(champ).includes(q)
         ))
   );
@@ -59,6 +60,7 @@ export type LigneStock = {
   id_produit: string;
   nom_libre: string | null;
   type_libelle: string;
+  sous_type_libelle: string | null;
   serie_libelle: string | null;
   flux: Flux;
   quantite: number;
@@ -82,6 +84,7 @@ export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite
         id_produit: lot.id_produit,
         nom_libre: lot.nom_libre,
         type_libelle: lot.type_libelle,
+        sous_type_libelle: lot.sous_type_libelle,
         serie_libelle: lot.serie_libelle,
         flux: lot.flux,
         quantite: 0,
