@@ -1,0 +1,721 @@
+-- =====================================================================
+-- PokeScalp — schéma v2 (conforme à docs/cahier-des-charges.md)
+--
+-- Remplace ENTIÈREMENT le schéma précédent : les anciennes tables sont supprimées
+-- (la base ne contenait aucune donnée à conserver). Les comptes (auth.users) sont gardés
+-- et reçoivent un profil.
+--
+-- À exécuter EN UNE FOIS dans Supabase > SQL Editor.
+-- Tout est dans une transaction : si une étape échoue, rien n'est appliqué.
+-- =====================================================================
+begin;
+
+-- =====================================================================
+-- 1. Nettoyage de l'ancien schéma
+-- =====================================================================
+drop trigger if exists on_auth_user_created on auth.users;
+drop view if exists public.stock_achat;
+drop table if exists
+  public.lier, public.appartenir, public.groupe, public.operation, public.produit,
+  public.profil, public.role, public.serie, public.source, public.type_item, public.test
+  cascade;
+drop function if exists public.handle_new_user() cascade;
+drop function if exists public.is_admin() cascade;
+drop function if exists public.pseudo_disponible(text) cascade;
+drop function if exists public.check_vente() cascade;
+drop type if exists public.type_operation, public.flux_operation, public.statut_produit, public.role_groupe cascade;
+
+-- =====================================================================
+-- 2. Types énumérés
+-- =====================================================================
+create type public.type_operation as enum ('achat', 'vente');
+create type public.flux_operation as enum ('scalp', 'collection');
+create type public.statut_produit as enum ('pending', 'approved');
+create type public.role_groupe as enum ('createur', 'membre');
+
+-- =====================================================================
+-- 3. Tables
+-- =====================================================================
+create table public.profil (
+  id_user                uuid primary key references auth.users (id) on delete cascade,
+  pseudo                 text not null check (pseudo ~ '^[A-Za-z0-9_-]{3,30}$'),
+  is_admin               boolean not null default false,
+  -- Masque l'investissement dans le leaderboard des groupes.
+  masquer_investissement boolean not null default false,
+  created_at             timestamptz not null default now()
+);
+-- Pseudo unique sans tenir compte des majuscules.
+create unique index profil_pseudo_unique on public.profil (lower(pseudo));
+
+create table public.type_item (
+  id_type_item     uuid primary key default gen_random_uuid(),
+  libelle          text not null unique check (char_length(trim(libelle)) between 1 and 50),
+  -- true pour "Carte" : le nom précis est obligatoire dans operation.nom_libre.
+  nom_libre_requis boolean not null default false
+);
+
+create table public.serie (
+  id_serie      uuid primary key default gen_random_uuid(),
+  libelle_court text not null unique check (char_length(trim(libelle_court)) between 1 and 20),
+  libelle_long  text not null check (char_length(trim(libelle_long)) between 1 and 100)
+);
+
+create table public.source (
+  id_source      uuid primary key default gen_random_uuid(),
+  libelle        text not null unique check (char_length(trim(libelle)) between 1 and 50),
+  est_plateforme boolean not null default false
+);
+
+create table public.produit (
+  id_produit   uuid primary key default gen_random_uuid(),
+  nom          text not null check (char_length(trim(nom)) between 1 and 120),
+  statut       public.statut_produit not null default 'pending',
+  id_type_item uuid not null references public.type_item (id_type_item),
+  id_serie     uuid references public.serie (id_serie),
+  created_by   uuid default auth.uid() references public.profil (id_user) on delete set null,
+  created_at   timestamptz not null default now()
+);
+-- Pas deux produits approuvés identiques (même nom, type et série).
+create unique index produit_approuve_unique
+  on public.produit (lower(nom), id_type_item, id_serie) nulls not distinct
+  where statut = 'approved';
+
+create table public.operation (
+  id_operation   uuid primary key default gen_random_uuid(),
+  type_operation public.type_operation not null,
+  flux           public.flux_operation not null,
+  quantite       integer not null check (quantite > 0),
+  prix_unitaire  numeric(10, 2) not null check (prix_unitaire >= 0),
+  date_operation date not null default current_date,
+  id_user        uuid not null default auth.uid() references public.profil (id_user) on delete cascade,
+  id_produit     uuid not null references public.produit (id_produit),
+  id_source      uuid not null references public.source (id_source),
+  nom_libre      text check (nom_libre is null or char_length(nom_libre) between 1 and 120),
+  -- Départage les achats du même jour pour le FIFO.
+  created_at     timestamptz not null default now()
+);
+
+-- Lien vente -> achat(s). Supprimer une vente supprime ses liens (cascade).
+-- Un achat lié ne peut pas être supprimé : la clé est vérifiée en fin de transaction
+-- (deferred), ce qui permet quand même de supprimer un compte entier en cascade.
+create table public.lier (
+  id_operation_vente uuid not null references public.operation (id_operation) on delete cascade,
+  id_operation_achat uuid not null references public.operation (id_operation)
+                     deferrable initially deferred,
+  quantite           integer not null check (quantite > 0),
+  primary key (id_operation_vente, id_operation_achat)
+);
+
+create table public.groupe (
+  id_groupe       uuid primary key default gen_random_uuid(),
+  nom             text not null check (char_length(trim(nom)) between 1 and 50),
+  date_creation   date not null default current_date,
+  code_invitation text not null unique default upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8))
+);
+
+create table public.appartenir (
+  id_user       uuid not null references public.profil (id_user) on delete cascade,
+  id_groupe     uuid not null references public.groupe (id_groupe) on delete cascade,
+  role          public.role_groupe not null default 'membre',
+  date_adhesion timestamptz not null default now(),
+  primary key (id_user, id_groupe)
+);
+
+-- Index sur les clés étrangères et les filtres fréquents.
+create index operation_user_flux_idx  on public.operation (id_user, flux, type_operation, date_operation);
+create index operation_produit_idx    on public.operation (id_produit);
+create index operation_source_idx     on public.operation (id_source);
+create index lier_achat_idx           on public.lier (id_operation_achat);
+create index produit_type_item_idx    on public.produit (id_type_item);
+create index produit_serie_idx        on public.produit (id_serie);
+create index produit_created_by_idx   on public.produit (created_by);
+create index appartenir_groupe_idx    on public.appartenir (id_groupe);
+
+-- =====================================================================
+-- 4. Fonctions utilisées par les règles d'accès (RLS)
+--    security definer : elles lisent les tables sans repasser par la RLS
+--    (évite les boucles), mais ne renvoient qu'un booléen.
+-- =====================================================================
+create function public.is_admin()
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select coalesce((select is_admin from public.profil where id_user = (select auth.uid())), false);
+$$;
+
+create function public.est_membre(p_id_groupe uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.appartenir
+    where id_groupe = p_id_groupe and id_user = (select auth.uid())
+  );
+$$;
+
+-- true si l'utilisateur connecté partage au moins un groupe avec p_id_user.
+create function public.partage_groupe(p_id_user uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.appartenir moi
+    join public.appartenir autre on autre.id_groupe = moi.id_groupe
+    where moi.id_user = (select auth.uid()) and autre.id_user = p_id_user
+  );
+$$;
+
+-- Appelée avant l'inscription (donc aussi sans être connecté).
+create function public.pseudo_disponible(p_pseudo text)
+returns boolean language sql stable security definer set search_path = ''
+as $$
+  select not exists (select 1 from public.profil where lower(pseudo) = lower(trim(p_pseudo)));
+$$;
+
+-- =====================================================================
+-- 5. Création automatique du profil à l'inscription
+-- =====================================================================
+create function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_pseudo text := trim(coalesce(new.raw_user_meta_data ->> 'pseudo', ''));
+begin
+  -- Pseudo invalide (inscription faite hors de l'app) : pseudo générique.
+  if v_pseudo !~ '^[A-Za-z0-9_-]{3,30}$' then
+    v_pseudo := 'joueur';
+  end if;
+  -- Pseudo générique ou déjà pris : suffixe unique.
+  if v_pseudo = 'joueur' or exists (select 1 from public.profil where lower(pseudo) = lower(v_pseudo)) then
+    v_pseudo := left(v_pseudo, 23) || '_' || substr(replace(new.id::text, '-', ''), 1, 6);
+  end if;
+
+  insert into public.profil (id_user, pseudo) values (new.id, v_pseudo);
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Profils pour les comptes déjà existants.
+insert into public.profil (id_user, pseudo)
+select id, 'joueur_' || substr(replace(id::text, '-', ''), 1, 6)
+from auth.users;
+
+-- =====================================================================
+-- 6. Règles métier sur les opérations
+-- =====================================================================
+
+-- Avant insertion / modification d'une opération.
+create function public.valider_operation()
+returns trigger language plpgsql set search_path = ''
+as $$
+declare
+  v_produit      public.produit%rowtype;
+  v_requis       boolean;
+  v_lie          boolean;
+  v_quantite_lie integer;
+  v_date_limite  date;
+  -- Activé uniquement par fusionner_produit (administration).
+  v_fusion       boolean := coalesce(current_setting('pokescalp.fusion', true), '') = 'on';
+begin
+  new.nom_libre := nullif(trim(new.nom_libre), '');
+
+  if tg_op = 'UPDATE' then
+    if new.type_operation <> old.type_operation then
+      raise exception 'Le type d''une opération (achat / vente) ne peut pas être modifié';
+    end if;
+    if new.id_user <> old.id_user then
+      raise exception 'Le propriétaire d''une opération ne peut pas être modifié';
+    end if;
+  end if;
+
+  -- Produit utilisable : approuvé, ou en attente mais créé par cet utilisateur.
+  select * into v_produit from public.produit where id_produit = new.id_produit;
+  if not found or (v_produit.statut = 'pending' and v_produit.created_by is distinct from new.id_user) then
+    raise exception 'Produit introuvable';
+  end if;
+
+  select nom_libre_requis into v_requis from public.type_item where id_type_item = v_produit.id_type_item;
+  if v_requis and new.nom_libre is null then
+    raise exception 'Le nom de la carte est obligatoire pour ce produit';
+  end if;
+
+  if tg_op = 'UPDATE' and not v_fusion then
+    if new.type_operation = 'achat' then
+      select coalesce(sum(l.quantite), 0), min(v.date_operation)
+        into v_quantite_lie, v_date_limite
+      from public.lier l
+      join public.operation v on v.id_operation = l.id_operation_vente
+      where l.id_operation_achat = new.id_operation;
+
+      if v_quantite_lie > 0 then
+        if new.quantite < v_quantite_lie then
+          raise exception 'Quantité trop faible : % article(s) de cet achat sont déjà vendus', v_quantite_lie;
+        end if;
+        if new.flux <> old.flux or new.id_produit <> old.id_produit
+           or (v_requis and new.nom_libre is distinct from old.nom_libre) then
+          raise exception 'Cet achat est lié à des ventes : son flux, son produit et son nom ne peuvent plus être modifiés';
+        end if;
+        if new.date_operation > v_date_limite then
+          raise exception 'Cet achat ne peut pas être daté après ses ventes (%)', v_date_limite;
+        end if;
+      end if;
+    else
+      select count(*) > 0, max(a.date_operation)
+        into v_lie, v_date_limite
+      from public.lier l
+      join public.operation a on a.id_operation = l.id_operation_achat
+      where l.id_operation_vente = new.id_operation;
+
+      if v_lie then
+        if new.flux <> old.flux or new.id_produit <> old.id_produit
+           or (v_requis and new.nom_libre is distinct from old.nom_libre) then
+          raise exception 'Modifie le flux, le produit ou le nom d''une vente avec la fonction modifier_vente';
+        end if;
+        if new.date_operation < v_date_limite then
+          raise exception 'La vente ne peut pas être antérieure à ses achats (%)', v_date_limite;
+        end if;
+      end if;
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger operation_valider
+  before insert or update on public.operation
+  for each row execute function public.valider_operation();
+
+-- Avant insertion / modification d'un lien vente -> achat.
+create function public.valider_lien()
+returns trigger language plpgsql set search_path = ''
+as $$
+declare
+  v_achat   public.operation%rowtype;
+  v_vente   public.operation%rowtype;
+  v_requis  boolean;
+  v_deja    integer;
+begin
+  -- Verrou sur l'achat : deux ventes simultanées sur le même achat sont traitées l'une après l'autre.
+  select * into v_achat from public.operation where id_operation = new.id_operation_achat for update;
+  select * into v_vente from public.operation where id_operation = new.id_operation_vente;
+
+  if v_achat.id_operation is null or v_achat.type_operation <> 'achat' then
+    raise exception 'Achat introuvable';
+  end if;
+  if v_vente.id_operation is null or v_vente.type_operation <> 'vente' then
+    raise exception 'Vente introuvable';
+  end if;
+  if v_achat.id_user <> v_vente.id_user then
+    raise exception 'L''achat et la vente doivent appartenir au même utilisateur';
+  end if;
+  if v_achat.flux <> v_vente.flux then
+    raise exception 'Une vente % ne peut pas être liée à un achat %', v_vente.flux, v_achat.flux;
+  end if;
+  if v_achat.id_produit <> v_vente.id_produit then
+    raise exception 'L''achat et la vente doivent concerner le même produit';
+  end if;
+
+  select t.nom_libre_requis into v_requis
+  from public.produit p
+  join public.type_item t on t.id_type_item = p.id_type_item
+  where p.id_produit = v_achat.id_produit;
+  if v_requis and lower(v_achat.nom_libre) is distinct from lower(v_vente.nom_libre) then
+    raise exception 'L''achat et la vente doivent concerner la même carte';
+  end if;
+
+  if v_vente.date_operation < v_achat.date_operation then
+    raise exception 'La vente ne peut pas être antérieure à l''achat du %', v_achat.date_operation;
+  end if;
+
+  -- Quantité déjà liée à cet achat (hors ligne en cours de modification).
+  select coalesce(sum(quantite), 0) into v_deja
+  from public.lier
+  where id_operation_achat = new.id_operation_achat
+    and (tg_op = 'INSERT'
+         or (id_operation_vente, id_operation_achat) <> (old.id_operation_vente, old.id_operation_achat));
+
+  if v_deja + new.quantite > v_achat.quantite then
+    raise exception 'Stock insuffisant sur l''achat du % : % article(s) disponible(s)',
+      v_achat.date_operation, v_achat.quantite - v_deja;
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger lier_valider
+  before insert or update on public.lier
+  for each row execute function public.valider_lien();
+
+-- Vérifié à la fin de la transaction : une vente est liée à exactement sa quantité.
+create function public.verifier_quantite_vente()
+returns trigger language plpgsql set search_path = ''
+as $$
+declare
+  v_ids      uuid[];
+  v_id       uuid;
+  v_quantite integer;
+  v_lie      integer;
+begin
+  if tg_table_name = 'lier' then
+    v_ids := array[new.id_operation_vente, old.id_operation_vente];
+  else
+    v_ids := array[new.id_operation];
+  end if;
+
+  foreach v_id in array v_ids loop
+    continue when v_id is null;
+    select quantite into v_quantite
+    from public.operation
+    where id_operation = v_id and type_operation = 'vente';
+    continue when not found; -- vente supprimée entre-temps
+
+    select coalesce(sum(quantite), 0) into v_lie from public.lier where id_operation_vente = v_id;
+    if v_lie <> v_quantite then
+      raise exception 'La vente doit être liée à exactement % article(s) acheté(s) (actuellement %)', v_quantite, v_lie;
+    end if;
+  end loop;
+
+  return null;
+end;
+$$;
+
+create constraint trigger lier_quantite_vente
+  after insert or update or delete on public.lier
+  deferrable initially deferred
+  for each row execute function public.verifier_quantite_vente();
+
+create constraint trigger operation_quantite_vente
+  after insert or update on public.operation
+  deferrable initially deferred
+  for each row when (new.type_operation = 'vente')
+  execute function public.verifier_quantite_vente();
+
+-- =====================================================================
+-- 7. Vue du stock : chaque achat avec sa quantité vendue et restante
+--    security_invoker : la RLS de l'utilisateur s'applique (il ne voit que ses achats).
+-- =====================================================================
+create view public.stock_achat with (security_invoker = true) as
+select
+  o.id_operation,
+  o.id_user,
+  o.flux,
+  o.id_produit,
+  o.id_source,
+  o.nom_libre,
+  o.date_operation,
+  o.created_at,
+  o.quantite,
+  o.prix_unitaire,
+  coalesce(sum(l.quantite), 0)::integer              as quantite_vendue,
+  (o.quantite - coalesce(sum(l.quantite), 0))::integer as quantite_restante
+from public.operation o
+left join public.lier l on l.id_operation_achat = o.id_operation
+where o.type_operation = 'achat'
+group by o.id_operation;
+
+-- =====================================================================
+-- 8. Enregistrer / modifier une vente avec ses liens, en une seule transaction
+--    p_liens : [{"id_operation_achat": "<uuid>", "quantite": 2}, ...]
+--    (security invoker : la RLS de l'utilisateur s'applique)
+-- =====================================================================
+create function public.enregistrer_vente(
+  p_flux           public.flux_operation,
+  p_id_produit     uuid,
+  p_id_source      uuid,
+  p_quantite       integer,
+  p_prix_unitaire  numeric,
+  p_date_operation date,
+  p_nom_libre      text,
+  p_liens          jsonb
+)
+returns uuid language plpgsql set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  insert into public.operation
+    (type_operation, flux, id_produit, id_source, quantite, prix_unitaire, date_operation, nom_libre)
+  values
+    ('vente', p_flux, p_id_produit, p_id_source, p_quantite, p_prix_unitaire, p_date_operation, p_nom_libre)
+  returning id_operation into v_id;
+
+  insert into public.lier (id_operation_vente, id_operation_achat, quantite)
+  select v_id, (e ->> 'id_operation_achat')::uuid, (e ->> 'quantite')::integer
+  from jsonb_array_elements(coalesce(p_liens, '[]'::jsonb)) as e;
+
+  return v_id;
+end;
+$$;
+
+create function public.modifier_vente(
+  p_id_operation   uuid,
+  p_flux           public.flux_operation,
+  p_id_produit     uuid,
+  p_id_source      uuid,
+  p_quantite       integer,
+  p_prix_unitaire  numeric,
+  p_date_operation date,
+  p_nom_libre      text,
+  p_liens          jsonb
+)
+returns void language plpgsql set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.operation where id_operation = p_id_operation and type_operation = 'vente'
+  ) then
+    raise exception 'Vente introuvable';
+  end if;
+
+  -- On repart de zéro : anciens liens supprimés, vente mise à jour, nouveaux liens créés.
+  delete from public.lier where id_operation_vente = p_id_operation;
+
+  update public.operation set
+    flux = p_flux,
+    id_produit = p_id_produit,
+    id_source = p_id_source,
+    quantite = p_quantite,
+    prix_unitaire = p_prix_unitaire,
+    date_operation = p_date_operation,
+    nom_libre = p_nom_libre
+  where id_operation = p_id_operation;
+
+  insert into public.lier (id_operation_vente, id_operation_achat, quantite)
+  select p_id_operation, (e ->> 'id_operation_achat')::uuid, (e ->> 'quantite')::integer
+  from jsonb_array_elements(coalesce(p_liens, '[]'::jsonb)) as e;
+end;
+$$;
+
+-- =====================================================================
+-- 9. Administration : fusionner un produit (en attente) dans un produit approuvé
+-- =====================================================================
+create function public.fusionner_produit(p_id_source uuid, p_id_cible uuid)
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Réservé aux administrateurs' using errcode = '42501';
+  end if;
+  if p_id_source = p_id_cible then
+    raise exception 'Choisis deux produits différents';
+  end if;
+  if not exists (select 1 from public.produit where id_produit = p_id_cible and statut = 'approved') then
+    raise exception 'Le produit cible doit être approuvé';
+  end if;
+
+  perform set_config('pokescalp.fusion', 'on', true);
+  update public.operation set id_produit = p_id_cible where id_produit = p_id_source;
+  perform set_config('pokescalp.fusion', 'off', true);
+
+  delete from public.produit where id_produit = p_id_source;
+end;
+$$;
+
+-- =====================================================================
+-- 10. Groupes : création, adhésion par code, départ
+--     security definer : un non-membre ne peut pas lire le groupe, il faut donc
+--     passer par ces fonctions, qui vérifient elles-mêmes l'utilisateur.
+-- =====================================================================
+create function public.creer_groupe(p_nom text)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Connexion requise' using errcode = '42501';
+  end if;
+  insert into public.groupe (nom) values (trim(p_nom)) returning id_groupe into v_id;
+  insert into public.appartenir (id_user, id_groupe, role) values (auth.uid(), v_id, 'createur');
+  return v_id;
+end;
+$$;
+
+create function public.rejoindre_groupe(p_code text)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Connexion requise' using errcode = '42501';
+  end if;
+  select id_groupe into v_id from public.groupe where code_invitation = upper(trim(p_code));
+  if v_id is null then
+    raise exception 'Code d''invitation invalide';
+  end if;
+  insert into public.appartenir (id_user, id_groupe) values (auth.uid(), v_id)
+  on conflict do nothing;
+  return v_id;
+end;
+$$;
+
+create function public.quitter_groupe(p_id_groupe uuid)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_role public.role_groupe;
+begin
+  delete from public.appartenir
+  where id_groupe = p_id_groupe and id_user = auth.uid()
+  returning role into v_role;
+
+  if v_role is null then
+    raise exception 'Tu ne fais pas partie de ce groupe';
+  end if;
+
+  if v_role = 'createur' then
+    -- Le membre le plus ancien devient créateur ; s'il n'y en a plus, le groupe est supprimé.
+    update public.appartenir set role = 'createur'
+    where (id_user, id_groupe) = (
+      select id_user, id_groupe from public.appartenir
+      where id_groupe = p_id_groupe
+      order by date_adhesion
+      limit 1
+    );
+    if not found then
+      delete from public.groupe where id_groupe = p_id_groupe;
+    end if;
+  end if;
+end;
+$$;
+
+-- =====================================================================
+-- 11. Droits
+-- =====================================================================
+-- Rien pour les visiteurs non connectés, sauf la vérification du pseudo.
+revoke all on all tables in schema public from anon;
+revoke execute on all functions in schema public from public, anon;
+grant execute on function public.pseudo_disponible(text) to anon, authenticated;
+
+-- Fonctions appelables par un utilisateur connecté.
+grant execute on function
+  public.is_admin(),
+  public.est_membre(uuid),
+  public.partage_groupe(uuid),
+  public.enregistrer_vente(public.flux_operation, uuid, uuid, integer, numeric, date, text, jsonb),
+  public.modifier_vente(uuid, public.flux_operation, uuid, uuid, integer, numeric, date, text, jsonb),
+  public.fusionner_produit(uuid, uuid),
+  public.creer_groupe(text),
+  public.rejoindre_groupe(text),
+  public.quitter_groupe(uuid)
+to authenticated;
+
+-- Fonctions de triggers : jamais appelées directement.
+revoke execute on function
+  public.handle_new_user(),
+  public.valider_operation(),
+  public.valider_lien(),
+  public.verifier_quantite_vente()
+from authenticated;
+
+-- Profil : un utilisateur ne peut modifier que son pseudo et sa confidentialité
+-- (jamais is_admin). Création par trigger, suppression par cascade.
+revoke insert, update, delete on public.profil from authenticated;
+grant update (pseudo, masquer_investissement) on public.profil to authenticated;
+
+-- Groupes : écriture uniquement via les fonctions de la section 10.
+revoke insert, update, delete on public.groupe, public.appartenir from authenticated;
+
+grant select on public.stock_achat to authenticated;
+
+-- =====================================================================
+-- 12. Règles d'accès (RLS) — activées sur toutes les tables
+-- =====================================================================
+alter table public.profil     enable row level security;
+alter table public.type_item  enable row level security;
+alter table public.serie      enable row level security;
+alter table public.source     enable row level security;
+alter table public.produit    enable row level security;
+alter table public.operation  enable row level security;
+alter table public.lier       enable row level security;
+alter table public.groupe     enable row level security;
+alter table public.appartenir enable row level security;
+
+-- Profil : soi-même, les membres de ses groupes, et les admins.
+create policy profil_select on public.profil for select to authenticated
+  using (id_user = (select auth.uid()) or (select public.is_admin()) or public.partage_groupe(id_user));
+create policy profil_update on public.profil for update to authenticated
+  using (id_user = (select auth.uid())) with check (id_user = (select auth.uid()));
+
+-- Référentiels (type d'article, série, source) : lecture pour tous, écriture admin.
+create policy type_item_select on public.type_item for select to authenticated using (true);
+create policy type_item_admin on public.type_item for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+
+create policy serie_select on public.serie for select to authenticated using (true);
+create policy serie_admin on public.serie for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+
+create policy source_select on public.source for select to authenticated using (true);
+create policy source_admin on public.source for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+
+-- Produits : approuvés visibles par tous ; en attente visibles par leur créateur et les admins.
+create policy produit_select on public.produit for select to authenticated
+  using (statut = 'approved' or created_by = (select auth.uid()) or (select public.is_admin()));
+create policy produit_insert on public.produit for insert to authenticated
+  with check (
+    (statut = 'pending' and created_by = (select auth.uid()))
+    or (select public.is_admin())
+  );
+create policy produit_update on public.produit for update to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy produit_delete on public.produit for delete to authenticated
+  using ((select public.is_admin()));
+
+-- Opérations : strictement privées.
+create policy operation_select on public.operation for select to authenticated
+  using (id_user = (select auth.uid()));
+create policy operation_insert on public.operation for insert to authenticated
+  with check (id_user = (select auth.uid()));
+create policy operation_update on public.operation for update to authenticated
+  using (id_user = (select auth.uid())) with check (id_user = (select auth.uid()));
+create policy operation_delete on public.operation for delete to authenticated
+  using (id_user = (select auth.uid()));
+
+-- Liens : ceux de ses propres ventes.
+create policy lier_all on public.lier for all to authenticated
+  using (exists (
+    select 1 from public.operation o
+    where o.id_operation = id_operation_vente and o.id_user = (select auth.uid())
+  ))
+  with check (exists (
+    select 1 from public.operation o
+    where o.id_operation = id_operation_vente and o.id_user = (select auth.uid())
+  ));
+
+-- Groupes : visibles par leurs membres uniquement.
+create policy groupe_select on public.groupe for select to authenticated
+  using (public.est_membre(id_groupe));
+create policy appartenir_select on public.appartenir for select to authenticated
+  using (public.est_membre(id_groupe));
+
+-- =====================================================================
+-- 13. Données de référence
+-- =====================================================================
+insert into public.type_item (libelle, nom_libre_requis) values
+  ('Booster', false),
+  ('ETB', false),
+  ('Display', false),
+  ('Carte', true),
+  ('Autre', false);
+
+insert into public.source (libelle, est_plateforme) values
+  ('Cardmarket', true),
+  ('eBay', true),
+  ('Vinted', true),
+  ('Leboncoin', true),
+  ('Boutique', false),
+  ('RMP', false),
+  ('Autre', false);
+
+-- Produit générique pour les cartes (le nom précis va dans operation.nom_libre).
+insert into public.produit (nom, statut, id_type_item, created_by)
+select 'Carte', 'approved', id_type_item, null from public.type_item where libelle = 'Carte';
+
+commit;

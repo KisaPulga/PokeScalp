@@ -14,7 +14,7 @@ export const userRepository = {
     const supabase = await createClient();
     return supabase
       .from("profil")
-      .select("id_user, pseudo, role(libelle, niveau)")
+      .select("id_user, pseudo, is_admin, masquer_investissement")
       .eq("id_user", idUser)
       .single();
   },

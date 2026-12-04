@@ -14,7 +14,7 @@ export const serieService = {
     throwIfDbError(error);
     return data ?? [];
   },
-  async getById(id: number) {
+  async getById(id: string) {
     const { data, error } = await serieRepository.getById(id);
     throwIfDbError(error, messages);
     return data!;
@@ -24,12 +24,12 @@ export const serieService = {
     throwIfDbError(error, messages);
     return data!;
   },
-  async update(id: number, input: TablesUpdate<"serie">) {
+  async update(id: string, input: TablesUpdate<"serie">) {
     const { data, error } = await serieRepository.update(id, input);
     throwIfDbError(error, messages);
     return data!;
   },
-  async delete(id: number) {
+  async delete(id: string) {
     const { data, error } = await serieRepository.delete(id);
     throwIfDbError(error, messages);
     return data!;

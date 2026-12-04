@@ -7,9 +7,9 @@ import type { TablesInsert, TablesUpdate } from "@/types/database.types";
 export const serieRepository = {
   async getAll() {
     const supabase = await createClient();
-    return supabase.from("serie").select("*").order("libelle");
+    return supabase.from("serie").select("*").order("libelle_court");
   },
-  async getById(id: number) {
+  async getById(id: string) {
     const supabase = await createClient();
     return supabase.from("serie").select("*").eq("id_serie", id).single();
   },
@@ -17,11 +17,11 @@ export const serieRepository = {
     const supabase = await createClient();
     return supabase.from("serie").insert(data).select().single();
   },
-  async update(id: number, data: TablesUpdate<"serie">) {
+  async update(id: string, data: TablesUpdate<"serie">) {
     const supabase = await createClient();
     return supabase.from("serie").update(data).eq("id_serie", id).select().single();
   },
-  async delete(id: number) {
+  async delete(id: string) {
     const supabase = await createClient();
     return supabase.from("serie").delete().eq("id_serie", id).select().single();
   },
