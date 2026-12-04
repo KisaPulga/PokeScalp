@@ -31,3 +31,21 @@ export function aujourdhui(): string {
 export function pluriel(n: number, singulier: string, plurielForme = `${singulier}s`): string {
   return `${n} ${n > 1 ? plurielForme : singulier}`;
 }
+
+const euroCompact = new Intl.NumberFormat("fr-FR", {
+  style: "currency",
+  currency: "EUR",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+const pourcent = new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" });
+
+// "1,2 k €" : pour les axes des graphiques.
+export function formatEuroCompact(value: number): string {
+  return euroCompact.format(value);
+}
+
+// 0.256 -> "+25,6 %"
+export function formatPourcent(value: number): string {
+  return pourcent.format(value);
+}

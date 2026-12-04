@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import type { PostgrestError } from "@supabase/supabase-js";
 import type { Database, Enums, TablesInsert, TablesUpdate } from "@/types/database.types";
 
 type VenteArgs = Database["public"]["Functions"]["enregistrer_vente"]["Args"];
@@ -26,6 +27,21 @@ function filtreRecherche(recherche: string | undefined): string | null {
     .join(",");
 }
 
+// Supabase renvoie au plus 1000 lignes par requête : on lit page par page.
+// La requête doit avoir un ordre stable (on termine par id_operation).
+const TAILLE_PAGE = 1000;
+async function toutesLesLignes<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: PostgrestError | null }>
+): Promise<{ data: T[] | null; error: PostgrestError | null }> {
+  const lignes: T[] = [];
+  for (let from = 0; ; from += TAILLE_PAGE) {
+    const { data, error } = await page(from, from + TAILLE_PAGE - 1);
+    if (error) return { data: null, error };
+    lignes.push(...(data ?? []));
+    if (!data || data.length < TAILLE_PAGE) return { data: lignes, error: null };
+  }
+}
+
 // Toutes les lectures passent par la vue operation_detail (security_invoker) :
 // la RLS garantit que l'utilisateur ne voit que ses propres opérations.
 export const operationRepository = {
@@ -45,11 +61,35 @@ export const operationRepository = {
   // Achats dont il reste des articles en stock.
   async listStock({ flux, recherche }: Pick<ListeQuery, "flux" | "recherche">) {
     const supabase = await createClient();
-    let query = supabase.from("operation_detail").select("*").eq("type_operation", "achat").gt("quantite_restante", 0);
-    if (flux) query = query.eq("flux", flux);
     const or = filtreRecherche(recherche);
-    if (or) query = query.or(or);
-    return query.order("produit_nom").order("date_operation").order("created_at").limit(2000);
+    return toutesLesLignes((from, to) => {
+      let query = supabase.from("operation_detail").select("*").eq("type_operation", "achat").gt("quantite_restante", 0);
+      if (flux) query = query.eq("flux", flux);
+      if (or) query = query.or(or);
+      return query.order("produit_nom").order("date_operation").order("created_at").order("id_operation").range(from, to);
+    });
+  },
+
+  // Colonnes utiles aux statistiques, pour les opérations datées entre debut et fin (inclus).
+  async listPourStats({ flux, debut, fin }: { flux?: Enums<"flux_operation">; debut: string; fin: string }) {
+    const supabase = await createClient();
+    return toutesLesLignes((from, to) => {
+      let query = supabase
+        .from("operation_detail")
+        .select("type_operation, date_operation, quantite, prix_unitaire, quantite_liee, cout_lie")
+        .gte("date_operation", debut)
+        .lte("date_operation", fin);
+      if (flux) query = query.eq("flux", flux);
+      return query.order("date_operation").order("id_operation").range(from, to);
+    });
+  },
+
+  // Date de la toute première opération (pour "Tout" et la liste des années).
+  async premiereDate(flux?: Enums<"flux_operation">) {
+    const supabase = await createClient();
+    let query = supabase.from("operation").select("date_operation");
+    if (flux) query = query.eq("flux", flux);
+    return query.order("date_operation").limit(1).maybeSingle();
   },
 
   async getById(id: string) {
