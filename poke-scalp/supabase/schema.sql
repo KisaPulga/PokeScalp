@@ -741,6 +741,7 @@ insert into public.type_item (libelle, nom_libre_requis) values
   ('Booster', false),
   ('ETB', false),
   ('Display', false),
+  ('Coffret', false), -- bundles, coffrets, pokébox, tins...
   ('Carte', true),
   ('Autre', false);
 
