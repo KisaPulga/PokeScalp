@@ -1,46 +1,66 @@
 "use client";
 
-import { Suspense, useActionState } from "react";
-import Link from "next/link";
+import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FieldGroup } from "@/components/ui/field";
+import { AuthCard } from "@/components/auth/auth-card";
+import { TextLink } from "@/components/auth/text-link";
+import { FormAlert } from "@/components/forms/form-alert";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { TextField } from "@/components/forms/text-field";
+import { useActionForm } from "@/hooks/use-action-form";
+import { signInSchema, type SignInInput } from "@/schemas/auth.schema";
 import { signInAction } from "@/server/actions/auth.action";
 
-export default function SignIn() {
-  // state : ce que l'action renvoie (erreur éventuelle)
-  // action : signInAction enveloppée par React, à passer au <form>
-  // pending : true pendant l'exécution de l'action
-  const [state, action, pending] = useActionState(signInAction, null);
+export default function SignInPage() {
+  const form = useForm<SignInInput>({
+    resolver: zodResolver(signInSchema),
+    defaultValues: { email: "", password: "" },
+    mode: "onTouched",
+  });
+  const { onSubmit, pending, formError } = useActionForm(form, signInAction);
 
   return (
-    <>
-      <h1>Connexion</h1>
+    <AuthCard
+      title="Connexion"
+      description="Content de te revoir !"
+      footer={
+        <>
+          Pas encore de compte ? <TextLink href="/signup">Inscris-toi</TextLink>
+        </>
+      }
+    >
       <Suspense fallback={null}>
-        <ConfirmationError />
+        <LinkError />
       </Suspense>
-      <form action={action}>
-        <label>
-          Email
-          <input type="email" name="email" autoComplete="email" required />
-        </label>
-        <label>
-          Mot de passe
-          <input type="password" name="password" autoComplete="current-password" required />
-        </label>
-        {state?.error && <p className="auth-error">{state.error}</p>}
-        <button type="submit" disabled={pending}>
-          {pending ? "Connexion..." : "Se connecter"}
-        </button>
+      <form onSubmit={onSubmit} noValidate>
+        <FieldGroup className="gap-4">
+          <TextField control={form.control} name="email" label="Email" type="email" autoComplete="email" />
+          <TextField
+            control={form.control}
+            name="password"
+            label="Mot de passe"
+            type="password"
+            autoComplete="current-password"
+            labelAction={
+              <TextLink href="/forgot-password" className="text-xs font-normal">
+                Mot de passe oublié ?
+              </TextLink>
+            }
+          />
+          {formError && <FormAlert>{formError}</FormAlert>}
+          <SubmitButton pending={pending}>Se connecter</SubmitButton>
+        </FieldGroup>
       </form>
-      <p className="auth-switch">
-        Pas encore de compte ? <Link href="/signup">Inscris-toi</Link>
-      </p>
-    </>
+    </AuthCard>
   );
 }
 
-// Affiché quand le lien de confirmation reçu par email est invalide ou expiré.
-function ConfirmationError() {
+// Affiché quand un lien reçu par email (confirmation, mot de passe) est invalide ou expiré.
+function LinkError() {
   const searchParams = useSearchParams();
-  if (searchParams.get("erreur") !== "confirmation") return null;
-  return <p className="auth-error">Lien de confirmation invalide ou expiré.</p>;
+  if (searchParams.get("erreur") !== "lien") return null;
+  return <FormAlert>Ce lien est invalide ou a expiré. Ouvre-le dans le navigateur où tu as fait la demande, ou refais-la.</FormAlert>;
 }

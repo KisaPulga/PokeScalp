@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
-// Pages accessibles sans être connecté.
-const PUBLIC_PATHS = ["/", "/signin", "/signup"];
-// Pages réservées aux visiteurs non connectés.
-const GUEST_ONLY_PATHS = ["/signin", "/signup"];
+// Pages réservées aux visiteurs non connectés (un utilisateur connecté va sur /main).
+const GUEST_ONLY_PATHS = ["/signin", "/signup", "/forgot-password"];
+// Pages accessibles sans être connecté. /reset-password n'en fait pas partie :
+// on y arrive connecté grâce au lien reçu par email.
+const PUBLIC_PATHS = ["/", ...GUEST_ONLY_PATHS];
 
 export async function proxy(request: NextRequest) {
   const { response, isAuthenticated } = await updateSession(request);

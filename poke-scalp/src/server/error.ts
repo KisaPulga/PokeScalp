@@ -1,7 +1,16 @@
 import type { PostgrestError } from "@supabase/supabase-js";
 
 // Erreur "attendue" dont le message peut être affiché tel quel à l'utilisateur.
-export class BusinessError extends Error {}
+// field : nom du champ de formulaire concerné (le message s'affiche sous ce champ).
+export class BusinessError extends Error {
+  readonly field?: string;
+
+  constructor(message: string, field?: string) {
+    super(message);
+    this.name = "BusinessError";
+    this.field = field;
+  }
+}
 
 // Codes d'erreur Postgres / PostgREST utiles.
 export const DB_ERROR = {

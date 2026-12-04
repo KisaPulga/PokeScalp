@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { authService } from "@/server/services/auth.service";
 
-// Lien reçu par email après l'inscription. Deux formats possibles :
+// Lien reçu par email (confirmation d'inscription, mot de passe oublié). Deux formats possibles :
 // - modèle d'email par défaut de Supabase : /auth/confirm?code=...&next=/main
 // - modèle personnalisé (nécessite un SMTP perso) : /auth/confirm?token_hash=...&type=email&next=/main
 export async function GET(request: NextRequest) {
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     ok = await authService.verifyEmail(tokenHash, type);
   }
 
-  redirect(ok ? next : "/signin?erreur=confirmation");
+  redirect(ok ? next : "/signin?erreur=lien");
 }
 
 // N'accepte qu'un chemin interne, pour éviter les redirections vers un autre site.

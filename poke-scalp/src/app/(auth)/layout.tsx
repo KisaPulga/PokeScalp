@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import "./auth.css";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
-  return <div className="auth-page">{children}</div>;
+  return <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">{children}</main>;
 }

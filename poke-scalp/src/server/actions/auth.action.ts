@@ -1,55 +1,60 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import type { ActionResult } from "@/lib/action-result";
+import {
+  forgotPasswordSchema,
+  pseudoSchema,
+  resetPasswordSchema,
+  signInSchema,
+  signUpSchema,
+  type ForgotPasswordInput,
+  type ResetPasswordInput,
+  type SignInInput,
+  type SignUpInput,
+} from "@/schemas/auth.schema";
 import { authService } from "../services/auth.service";
-import { signInSchema, signUpSchema } from "@/schemas/auth.schema";
-import { BusinessError } from "../error";
+import { requireUser } from "../services/user.service";
+import { getOrigin } from "../request";
+import { validated } from "./validated";
 
-export type ActionState = { error?: string; message?: string } | null;
+// Page vers laquelle renvoie un lien reçu par email, après passage par /auth/confirm.
+async function confirmUrl(next: string) {
+  return `${await getOrigin()}/auth/confirm?next=${encodeURIComponent(next)}`;
+}
 
-export async function signInAction(_prevState: ActionState, formData: FormData): Promise<ActionState> {
-  // 1. Valider le schéma
-  const parsed = signInSchema.safeParse({
-    email: formData.get("email"),
-    password: formData.get("password"),
-  });
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
+export async function signInAction(input: SignInInput): Promise<ActionResult> {
+  const result = await validated(signInSchema, input, ({ email, password }) => authService.signIn(email, password));
+  if (!result.ok) return result;
 
-  // 2. Appel au service
-  try {
-    await authService.signIn(parsed.data.email, parsed.data.password);
-  } catch (e) {
-    if (e instanceof BusinessError) return { error: e.message };
-    throw e; // vraie erreur : on ne fait pas comme si ça avait marché
-  }
-
-  // 3. Rediriger
   revalidatePath("/", "layout");
   redirect("/main");
 }
 
-export async function signUpAction(_prevState: ActionState, formData: FormData): Promise<ActionState> {
-  const parsed = signUpSchema.safeParse({
-    pseudo: formData.get("pseudo"),
-    email: formData.get("email"),
-    password: formData.get("password"),
-  });
-  if (!parsed.success) return { error: parsed.error.issues[0].message };
+export async function signUpAction(input: SignUpInput): Promise<ActionResult> {
+  return validated(signUpSchema, input, async ({ email, password, pseudo }) =>
+    authService.signUp(email, password, pseudo, await confirmUrl("/main"))
+  );
+}
 
-  try {
-    // Le lien du mail de confirmation renverra vers /auth/confirm sur ce même site.
-    const origin = (await headers()).get("origin");
-    const emailRedirectTo = origin ? `${origin}/auth/confirm?next=/main` : undefined;
-    await authService.signUp(parsed.data.email, parsed.data.password, parsed.data.pseudo, emailRedirectTo);
-  } catch (e) {
-    if (e instanceof BusinessError) return { error: e.message };
-    throw e;
-  }
+// Vérification du pseudo pendant la saisie. null = format invalide (rien à afficher).
+export async function checkPseudoAction(pseudo: string): Promise<boolean | null> {
+  const parsed = pseudoSchema.safeParse(pseudo);
+  if (!parsed.success) return null;
+  return authService.isPseudoAvailable(parsed.data);
+}
 
-  // Confirmation par email activée : l'utilisateur n'est pas encore connecté.
-  return { message: "Vérifie ta boîte mail pour confirmer ton compte." };
+export async function forgotPasswordAction(input: ForgotPasswordInput): Promise<ActionResult> {
+  return validated(forgotPasswordSchema, input, async ({ email }) =>
+    authService.sendPasswordReset(email, await confirmUrl("/reset-password"))
+  );
+}
+
+// L'utilisateur est connecté par le lien reçu par email : il choisit son nouveau mot de passe.
+export async function resetPasswordAction(input: ResetPasswordInput): Promise<ActionResult> {
+  await requireUser();
+  return validated(resetPasswordSchema, input, ({ password }) => authService.updatePassword(password));
 }
 
 export async function signOutAction() {
