@@ -4,7 +4,7 @@
 
 /*
  * Charte PokeScalp — thème sombre uniquement.
- * primary (violet) = éléments interactifs, success (vert) = bénéfices, loss (rouge) = pertes.
+ * primary (orange #FFAF40) = éléments interactifs, success (vert) = bénéfices, loss (rouge) = pertes.
  */
 
 @custom-variant dark (&:is(.dark *));
@@ -66,13 +66,13 @@
   --popover: oklch(0.21 0.015 275);
   --popover-foreground: oklch(0.97 0.005 275);
 
-  --primary: oklch(0.62 0.2 285);
-  --primary-foreground: oklch(0.99 0 0);
+  --primary: #ffaf40;
+  --primary-foreground: oklch(0.2 0.03 60);
   --secondary: oklch(0.245 0.016 275);
   --secondary-foreground: oklch(0.97 0.005 275);
   --muted: oklch(0.245 0.016 275);
   --muted-foreground: oklch(0.7 0.02 275);
-  --accent: oklch(0.27 0.03 285);
+  --accent: oklch(0.27 0.02 60);
   --accent-foreground: oklch(0.97 0.005 275);
 
   --success: oklch(0.74 0.17 155);
@@ -82,22 +82,22 @@
 
   --border: oklch(1 0 0 / 8%);
   --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.62 0.2 285);
+  --ring: #ffaf40;
 
-  --chart-1: oklch(0.62 0.2 285);
+  --chart-1: #ffaf40;
   --chart-2: oklch(0.74 0.17 155);
   --chart-3: oklch(0.7 0.15 230);
-  --chart-4: oklch(0.8 0.15 80);
+  --chart-4: oklch(0.62 0.2 285);
   --chart-5: oklch(0.68 0.2 340);
 
   --sidebar: oklch(0.175 0.013 275);
   --sidebar-foreground: oklch(0.97 0.005 275);
-  --sidebar-primary: oklch(0.62 0.2 285);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.245 0.02 285);
+  --sidebar-primary: #ffaf40;
+  --sidebar-primary-foreground: oklch(0.2 0.03 60);
+  --sidebar-accent: oklch(0.25 0.02 60);
   --sidebar-accent-foreground: oklch(0.97 0.005 275);
   --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.62 0.2 285);
+  --sidebar-ring: #ffaf40;
 }
 
 @layer base {

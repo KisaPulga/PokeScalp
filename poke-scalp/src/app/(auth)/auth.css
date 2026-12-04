@@ -39,7 +39,7 @@
   padding: 0.5rem;
   border-radius: 8px;
   background-color: var(--primary);
-  color: white;
+  color: var(--primary-foreground);
   cursor: pointer;
 }
 .auth-page button:hover:not(:disabled) {

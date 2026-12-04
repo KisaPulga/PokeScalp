@@ -13,7 +13,9 @@ export default function HistoriquePage() {
         panels={[
           { value: "scalp", label: "Scalp", content: empty },
           { value: "collection", label: "Collection", content: empty },
+          { value: "tout", label: "Tout", content: empty },
         ]}
+        defaultValue="tout"
       />
     </>
   );

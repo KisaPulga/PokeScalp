@@ -31,8 +31,8 @@ Une vente Scalp ne peut jamais être liée à un achat Collection, et inversemen
 ## 4. Design
 
 Moderne, professionnel, épuré (dashboard financier / SaaS premium). Fond sombre, cartes légèrement contrastées,
-bordures discrètes, coins arrondis, typographie moderne. Vert = bénéfices, rouge = pertes, bleu/violet = éléments
-interactifs. Parfaitement responsive, sans surcharge.
+bordures discrètes, coins arrondis, typographie moderne. Vert = bénéfices, rouge = pertes, orange `#FFAF40` = éléments
+interactifs (décision du 2026-12-05, remplace bleu/violet). Parfaitement responsive, sans surcharge.
 
 - **Mobile (~390 px)** : menu burger en haut à droite, utilisation au doigt, bouton flottant « + » pour ajouter
   une opération, tableaux adaptés.
@@ -71,7 +71,10 @@ les liens. Exemple : achat 5 × 10 €, vente 2 × 15 € liée → bénéfice 2
 Contraintes sur Lier :
 
 - une vente peut être liée à plusieurs achats, un achat à plusieurs ventes ;
-- Σ quantités liées d'une vente = quantité vendue (exactement) ;
+- Σ quantités liées d'une vente ≤ quantité vendue. **Décision du 2026-12-05 (remplace « exactement égale ») :**
+  une vente peut être liée partiellement ou pas du tout (articles achetés avant l'app, cadeaux…). La partie non
+  liée n'a pas de coût connu : elle ne touche pas au stock et n'entre ni dans le bénéfice ni dans le ROI ; elle
+  est comptée dans le total vendu et signalée comme « vente sans achat associé » ;
 - Σ quantités liées d'un achat ≤ quantité achetée ;
 - même utilisateur, même flux, même produit (et même `nom_libre` pour les cartes) ;
 - une vente ne peut pas être antérieure à l'achat ;
@@ -86,9 +89,9 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
 
 - **Home** (publique) : logo, présentation rapide, boutons Se connecter / S'inscrire.
 - **Main** : dernières opérations (achats et ventes), badge Scalp/Collection, recherche, bouton flottant « + ».
-- **Stock** : onglets Scalp / Collection ; articles en stock avec nom, type, quantité restante, prix d'achat
+- **Stock** : onglets Scalp / Collection / Tout ; articles en stock avec nom, type, quantité restante, prix d'achat
   associé, valeur totale du stock.
-- **Historique** : onglets Scalp / Collection, filtres Tout / Achats / Ventes ; recherche, modification,
+- **Historique** : onglets Scalp / Collection / Tout, filtres Tout / Achats / Ventes ; recherche, modification,
   suppression, détail d'une opération.
 - **Ajouter une opération** : flux, type, produit, type d'article, quantité, prix unitaire, date, source,
   nom libre si nécessaire. Pour une vente : achats disponibles, FIFO proposé, stock disponible affiché.
