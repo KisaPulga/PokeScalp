@@ -1,0 +1,85 @@
+"use client";
+
+import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+export type SelectOption = { value: string; label: string };
+
+// Liste déroulante simple (valeur texte).
+export function SimpleSelect({
+  id,
+  options,
+  value,
+  onChange,
+  placeholder,
+  disabled,
+  invalid,
+}: {
+  id?: string;
+  options: SelectOption[];
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  invalid?: boolean;
+}) {
+  return (
+    <Select
+      items={options}
+      value={value || null}
+      onValueChange={(v) => onChange(typeof v === "string" ? v : "")}
+      disabled={disabled}
+    >
+      <SelectTrigger id={id} aria-invalid={invalid} className="h-11 w-full md:h-10">
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+// Liste déroulante reliée à React Hook Form.
+export function SelectField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  options,
+  placeholder,
+  disabled,
+}: {
+  control: Control<T>;
+  name: Path<T>;
+  label: string;
+  options: SelectOption[];
+  placeholder?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field, fieldState }) => (
+        <Field data-invalid={fieldState.invalid || undefined}>
+          <FieldLabel htmlFor={name}>{label}</FieldLabel>
+          <SimpleSelect
+            id={name}
+            options={options}
+            value={field.value ?? ""}
+            onChange={field.onChange}
+            placeholder={placeholder}
+            disabled={disabled}
+            invalid={fieldState.invalid}
+          />
+          <FieldError errors={[fieldState.error]} />
+        </Field>
+      )}
+    />
+  );
+}

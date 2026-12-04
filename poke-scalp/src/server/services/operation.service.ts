@@ -1,0 +1,191 @@
+import "server-only";
+import { operationRepository } from "../repositories/operation.repository";
+import { catalogueService } from "./catalogue.service";
+import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
+import type { AchatDisponible } from "@/lib/fifo";
+import type { AchatsDisponiblesInput, ListeFiltres, OperationValues } from "@/schemas/operation.schema";
+import type { Views } from "@/types/database.types";
+
+export type OperationDetail = Views<"operation_detail">;
+
+export const PAGE_SIZE = 20;
+
+const messages = {
+  [DB_ERROR.FOREIGN_KEY_VIOLATION]:
+    "Cet achat est lié à des ventes : supprime d'abord ces ventes (ou retire leurs liens) avant de le supprimer.",
+};
+
+// Le nom libre n'est gardé que pour les produits qui l'exigent (cartes).
+async function normaliser(values: OperationValues) {
+  const produit = await catalogueService.getProduitPourOperation(values.id_produit);
+  const nomLibre = values.nom_libre.trim();
+  if (produit.nom_libre_requis && !nomLibre) {
+    throw new BusinessError("Indique le nom de la carte", "nom_libre");
+  }
+  return { ...values, nom_libre: produit.nom_libre_requis ? nomLibre : null };
+}
+
+function venteArgs(v: Awaited<ReturnType<typeof normaliser>>) {
+  return {
+    p_flux: v.flux,
+    p_id_produit: v.id_produit,
+    p_id_source: v.id_source,
+    p_quantite: v.quantite,
+    p_prix_unitaire: v.prix_unitaire,
+    p_date_operation: v.date_operation,
+    p_nom_libre: v.nom_libre,
+    p_liens: v.liens,
+  };
+}
+
+function achatData(v: Awaited<ReturnType<typeof normaliser>>) {
+  return {
+    flux: v.flux,
+    id_produit: v.id_produit,
+    id_source: v.id_source,
+    quantite: v.quantite,
+    prix_unitaire: v.prix_unitaire,
+    date_operation: v.date_operation,
+    nom_libre: v.nom_libre,
+  };
+}
+
+export type OperationAvecLiens = {
+  operation: OperationDetail;
+  // Pour une vente : les achats liés ; pour un achat : les ventes liées.
+  liens: { operation: OperationDetail; quantite: number }[];
+};
+
+export const operationService = {
+  async liste(filtres: ListeFiltres) {
+    const { data, error, count } = await operationRepository.list({
+      flux: filtres.flux === "tout" ? undefined : filtres.flux,
+      type: filtres.type === "tout" ? undefined : filtres.type,
+      recherche: filtres.q,
+      offset: (filtres.page - 1) * PAGE_SIZE,
+      limit: PAGE_SIZE,
+    });
+    throwIfDbError(error);
+    const total = count ?? 0;
+    return { items: data ?? [], total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  },
+
+  async stock(filtres: Pick<ListeFiltres, "flux" | "q">) {
+    const { data, error } = await operationRepository.listStock({
+      flux: filtres.flux === "tout" ? undefined : filtres.flux,
+      recherche: filtres.q,
+    });
+    throwIfDbError(error);
+    return data ?? [];
+  },
+
+  async detail(id: string): Promise<OperationAvecLiens | null> {
+    const { data: operation, error } = await operationRepository.getById(id);
+    throwIfDbError(error);
+    if (!operation) return null;
+
+    const liensRes =
+      operation.type_operation === "vente"
+        ? await operationRepository.getLiensDeVente(id)
+        : await operationRepository.getLiensDAchat(id);
+    throwIfDbError(liensRes.error);
+    const liens = (liensRes.data ?? []).map((l) => ({
+      id: "id_operation_achat" in l ? l.id_operation_achat : l.id_operation_vente,
+      quantite: l.quantite,
+    }));
+    if (liens.length === 0) return { operation, liens: [] };
+
+    const { data: autres, error: autresError } = await operationRepository.getByIds(liens.map((l) => l.id));
+    throwIfDbError(autresError);
+    const parId = new Map((autres ?? []).map((o) => [o.id_operation, o]));
+    return {
+      operation,
+      liens: liens
+        .flatMap((l) => {
+          const o = parId.get(l.id);
+          return o ? [{ operation: o, quantite: l.quantite }] : [];
+        })
+        .sort((a, b) => a.operation.date_operation.localeCompare(b.operation.date_operation)),
+    };
+  },
+
+  // Liens actuels d'une vente (pour pré-remplir le formulaire de modification).
+  async liensDeVente(idVente: string) {
+    const { data, error } = await operationRepository.getLiensDeVente(idVente);
+    throwIfDbError(error);
+    return data ?? [];
+  },
+
+  async achatsDisponibles(input: AchatsDisponiblesInput): Promise<AchatDisponible[]> {
+    const produit = await catalogueService.getProduitPourOperation(input.id_produit);
+    const nomLibre = input.nom_libre.trim().toLowerCase();
+    if (produit.nom_libre_requis && !nomLibre) return [];
+
+    const dejaLies = input.id_vente ? await this.liensDeVente(input.id_vente) : [];
+    const lieParAchat = new Map(dejaLies.map((l) => [l.id_operation_achat, l.quantite]));
+
+    const { data, error } = await operationRepository.getAchatsCompatibles({
+      flux: input.flux,
+      idProduit: input.id_produit,
+      dateMax: input.date_operation,
+      idsDejaLies: [...lieParAchat.keys()],
+    });
+    throwIfDbError(error);
+
+    return (data ?? [])
+      .filter((a) => !produit.nom_libre_requis || (a.nom_libre ?? "").toLowerCase() === nomLibre)
+      .map((a) => ({
+        id_operation: a.id_operation,
+        date_operation: a.date_operation,
+        created_at: a.created_at,
+        quantite: a.quantite,
+        prix_unitaire: Number(a.prix_unitaire),
+        source_libelle: a.source_libelle,
+        // Les articles déjà liés à la vente modifiée redeviennent disponibles pour elle.
+        disponible: (a.quantite_restante ?? 0) + (lieParAchat.get(a.id_operation) ?? 0),
+      }))
+      .filter((a) => a.disponible > 0);
+  },
+
+  async creer(values: OperationValues): Promise<string> {
+    const v = await normaliser(values);
+    if (v.type_operation === "achat") {
+      const { data, error } = await operationRepository.insertAchat({ type_operation: "achat", ...achatData(v) });
+      throwIfDbError(error);
+      return data!.id_operation;
+    }
+    const { data, error } = await operationRepository.enregistrerVente(venteArgs(v));
+    throwIfDbError(error);
+    return data!;
+  },
+
+  async modifier(id: string, values: OperationValues): Promise<string> {
+    const { data: actuelle, error } = await operationRepository.getById(id);
+    throwIfDbError(error);
+    if (!actuelle) throw new BusinessError("Opération introuvable");
+    if (actuelle.type_operation !== values.type_operation) {
+      throw new BusinessError("Le type d'une opération (achat / vente) ne peut pas être modifié");
+    }
+
+    const v = await normaliser(values);
+    if (v.type_operation === "achat") {
+      const res = await operationRepository.updateAchat(id, achatData(v));
+      throwIfDbError(res.error);
+    } else {
+      const res = await operationRepository.modifierVente(id, venteArgs(v));
+      throwIfDbError(res.error);
+    }
+    return id;
+  },
+
+  async supprimer(id: string): Promise<void> {
+    const { data: operation, error } = await operationRepository.getById(id);
+    throwIfDbError(error);
+    if (!operation) throw new BusinessError("Opération introuvable");
+    if (operation.type_operation === "achat" && (operation.quantite_vendue ?? 0) > 0) {
+      throw new BusinessError(messages[DB_ERROR.FOREIGN_KEY_VIOLATION]);
+    }
+    const res = await operationRepository.delete(id);
+    throwIfDbError(res.error, messages);
+  },
+};

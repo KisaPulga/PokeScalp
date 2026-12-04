@@ -1,0 +1,176 @@
+import { Suspense, type ReactNode } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PencilIcon, ShoppingCartIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/layout/page-header";
+import { DeleteOperationButton } from "@/components/operations/delete-operation-button";
+import { FluxBadge, PendingBadge, TypeBadge } from "@/components/operations/operation-badges";
+import { formatDate, formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
+import { beneficeOperation, nomOperation } from "@/lib/operation";
+import { hrefAvec } from "@/lib/url";
+import { cn } from "@/lib/utils";
+import { idSchema } from "@/schemas/serie.schema";
+import { operationService, type OperationAvecLiens } from "@/server/services/operation.service";
+import { requireUser } from "@/server/services/user.service";
+
+export default function OperationPage({ params }: PageProps<"/operations/[id]">) {
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full max-w-3xl rounded-xl" />}>
+      <Detail params={params} />
+    </Suspense>
+  );
+}
+
+function Info({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 truncate font-medium">{children}</dd>
+    </div>
+  );
+}
+
+async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">) {
+  await requireUser();
+  const id = idSchema.safeParse((await params).id);
+  if (!id.success) notFound();
+  const detail = await operationService.detail(id.data);
+  if (!detail) notFound();
+
+  const { operation: o } = detail;
+  const achat = o.type_operation === "achat";
+  const vendu = o.quantite_vendue ?? 0;
+  const restant = o.quantite_restante ?? 0;
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <TypeBadge type={o.type_operation} />
+        <FluxBadge flux={o.flux} />
+        {o.produit_statut === "pending" && <PendingBadge />}
+      </div>
+      <PageHeader
+        title={nomOperation(o)}
+        description={[o.nom_libre ? o.produit_nom : null, o.serie_libelle, o.type_libelle].filter(Boolean).join(" · ")}
+        actions={
+          <div className="flex w-full gap-2 sm:w-auto">
+            {achat && restant > 0 && (
+              <Link
+                href={hrefAvec("/operations/nouvelle", {}, {
+                  type: "vente",
+                  flux: o.flux,
+                  produit: o.id_produit,
+                  nom: o.nom_libre,
+                })}
+                className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 flex-1 md:h-9")}
+              >
+                <ShoppingCartIcon />
+                Vendre
+              </Link>
+            )}
+            <Link
+              href={`/operations/${o.id_operation}/modifier`}
+              className={cn(buttonVariants({ size: "lg" }), "h-11 flex-1 md:h-9")}
+            >
+              <PencilIcon />
+              Modifier
+            </Link>
+            {!(achat && vendu > 0) && (
+              <DeleteOperationButton
+                id={o.id_operation}
+                description={
+                  achat
+                    ? "Cet achat sera définitivement supprimé."
+                    : "Cette vente sera définitivement supprimée ; les articles liés retournent dans ton stock."
+                }
+              />
+            )}
+          </div>
+        }
+      />
+
+      <Card className="p-5">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
+          <Info label="Date">{formatDate(o.date_operation)}</Info>
+          <Info label="Source">{o.source_libelle}</Info>
+          <Info label="Quantité">{o.quantite}</Info>
+          <Info label="Prix unitaire">{formatEuro(Number(o.prix_unitaire))}</Info>
+          <Info label="Total">{formatEuro(Number(o.prix_total))}</Info>
+          {achat ? (
+            <>
+              <Info label="Vendus">{vendu}</Info>
+              <Info label="En stock">{restant}</Info>
+            </>
+          ) : (
+            <ResumeVente operation={o} />
+          )}
+        </dl>
+      </Card>
+
+      {achat && vendu > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Cet achat est lié à des ventes : pour le supprimer, supprime d&apos;abord ces ventes (ou retire leurs liens).
+        </p>
+      )}
+
+      <Liens detail={detail} />
+    </div>
+  );
+}
+
+function ResumeVente({ operation: o }: { operation: OperationAvecLiens["operation"] }) {
+  const benefice = beneficeOperation(o);
+  const lie = o.quantite_liee ?? 0;
+  return (
+    <>
+      <Info label="Articles liés">
+        {lie} / {o.quantite}
+      </Info>
+      <Info label="Coût d'achat lié">{formatEuro(Number(o.cout_lie ?? 0))}</Info>
+      <Info label="Bénéfice">
+        {benefice === null ? (
+          "—"
+        ) : (
+          <span className={cn(benefice > 0 && "text-success", benefice < 0 && "text-loss")}>{formatEuroSigne(benefice)}</span>
+        )}
+      </Info>
+      {lie < o.quantite && (
+        <p className="col-span-full text-sm text-muted-foreground">
+          {pluriel(o.quantite - lie, "article")} sans achat associé : non comptés dans le bénéfice, le ROI et le stock.
+        </p>
+      )}
+    </>
+  );
+}
+
+function Liens({ detail }: { detail: OperationAvecLiens }) {
+  const achat = detail.operation.type_operation === "achat";
+  if (detail.liens.length === 0) return null;
+
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="font-medium">{achat ? "Ventes liées" : "Achats liés"}</h2>
+      <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+        {detail.liens.map(({ operation, quantite }) => (
+          <li key={operation.id_operation}>
+            <Link
+              href={`/operations/${operation.id_operation}`}
+              className="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted/40"
+            >
+              <span className="min-w-0 flex-1 truncate">
+                <span className="font-medium">{formatDate(operation.date_operation)}</span>
+                <span className="text-muted-foreground"> · {operation.source_libelle}</span>
+              </span>
+              <span className="shrink-0 tabular-nums">
+                {quantite} × {formatEuro(Number(operation.prix_unitaire))}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

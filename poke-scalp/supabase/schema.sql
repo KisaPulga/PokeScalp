@@ -406,6 +406,56 @@ left join public.lier l on l.id_operation_achat = o.id_operation
 where o.type_operation = 'achat'
 group by o.id_operation;
 
+-- Vue détaillée des opérations : une ligne par opération, avec le produit, le type,
+-- la série et la source, plus les quantités et le coût liés.
+--   achat : quantite_vendue / quantite_restante (articles encore en stock)
+--   vente : quantite_liee (articles rattachés à des achats) et cout_lie
+--           (coût d'acquisition réel de ces articles, sans prix moyen)
+-- security_invoker : la RLS de l'utilisateur s'applique (il ne voit que ses opérations).
+create view public.operation_detail with (security_invoker = true) as
+select
+  o.id_operation,
+  o.id_user,
+  o.type_operation,
+  o.flux,
+  o.quantite,
+  o.prix_unitaire,
+  (o.quantite * o.prix_unitaire)::numeric(12, 2)                       as prix_total,
+  o.date_operation,
+  o.created_at,
+  o.nom_libre,
+  o.id_produit,
+  p.nom                                                                as produit_nom,
+  p.statut                                                             as produit_statut,
+  p.id_type_item,
+  t.libelle                                                            as type_libelle,
+  t.nom_libre_requis,
+  p.id_serie,
+  s.libelle_court                                                      as serie_libelle,
+  o.id_source,
+  src.libelle                                                          as source_libelle,
+  src.est_plateforme,
+  case when o.type_operation = 'achat' then coalesce(va.quantite, 0) end::integer              as quantite_vendue,
+  case when o.type_operation = 'achat' then o.quantite - coalesce(va.quantite, 0) end::integer as quantite_restante,
+  case when o.type_operation = 'vente' then coalesce(lv.quantite, 0) end::integer              as quantite_liee,
+  case when o.type_operation = 'vente' then coalesce(lv.cout, 0) end::numeric(12, 2)           as cout_lie
+from public.operation o
+join public.produit p        on p.id_produit = o.id_produit
+join public.type_item t      on t.id_type_item = p.id_type_item
+left join public.serie s     on s.id_serie = p.id_serie
+join public.source src       on src.id_source = o.id_source
+left join lateral (
+  select sum(l.quantite) as quantite
+  from public.lier l
+  where l.id_operation_achat = o.id_operation
+) va on true
+left join lateral (
+  select sum(l.quantite) as quantite, sum(l.quantite * a.prix_unitaire) as cout
+  from public.lier l
+  join public.operation a on a.id_operation = l.id_operation_achat
+  where l.id_operation_vente = o.id_operation
+) lv on true;
+
 -- =====================================================================
 -- 7. Enregistrer / modifier une vente avec ses liens, en une seule transaction
 --    p_liens : [{"id_operation_achat": "<uuid>", "quantite": 2}, ...] (vide ou null = vente sans achat)
@@ -610,7 +660,7 @@ grant update (pseudo, masquer_investissement) on public.profil to authenticated;
 -- Groupes : écriture uniquement via les fonctions de la section 10.
 revoke insert, update, delete on public.groupe, public.appartenir from authenticated;
 
-grant select on public.stock_achat to authenticated;
+grant select on public.stock_achat, public.operation_detail to authenticated;
 
 -- =====================================================================
 -- 11. Règles d'accès (RLS) — activées sur toutes les tables
@@ -691,6 +741,7 @@ insert into public.type_item (libelle, nom_libre_requis) values
   ('Booster', false),
   ('ETB', false),
   ('Display', false),
+  ('Coffret', false), -- bundles, coffrets, pokébox, tins...
   ('Carte', true),
   ('Autre', false);
 

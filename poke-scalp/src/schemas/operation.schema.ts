@@ -1,0 +1,81 @@
+import { z } from "zod";
+
+export const FLUX = ["scalp", "collection"] as const;
+export const TYPES_OPERATION = ["achat", "vente"] as const;
+
+export const lienSchema = z.object({
+  id_operation_achat: z.uuid(),
+  quantite: z.number().int().min(1),
+});
+
+// Formulaire d'ajout / de modification d'une opération.
+// Pour un achat, `liens` est ignoré.
+export const operationSchema = z
+  .object({
+    type_operation: z.enum(TYPES_OPERATION),
+    flux: z.enum(FLUX),
+    id_produit: z.uuid({ error: "Choisis un produit" }),
+    nom_libre: z.string().trim().max(120, "120 caractères maximum"),
+    quantite: z
+      .number({ error: "Indique une quantité" })
+      .int("Nombre entier attendu")
+      .min(1, "Au moins 1")
+      .max(100_000, "Quantité trop grande"),
+    prix_unitaire: z
+      .number({ error: "Indique un prix" })
+      .min(0, "Le prix ne peut pas être négatif")
+      .max(99_999_999.99, "Prix trop grand")
+      .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "2 décimales maximum"),
+    date_operation: z.iso.date("Date invalide"),
+    id_source: z.uuid({ error: "Choisis une source" }),
+    liens: z.array(lienSchema),
+  })
+  .superRefine((data, ctx) => {
+    if (data.type_operation !== "vente") return;
+    const ids = new Set(data.liens.map((l) => l.id_operation_achat));
+    if (ids.size !== data.liens.length) {
+      ctx.addIssue({ code: "custom", path: ["liens"], message: "Un achat est lié deux fois" });
+    }
+    const total = data.liens.reduce((sum, l) => sum + l.quantite, 0);
+    if (Number.isInteger(data.quantite) && total > data.quantite) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["liens"],
+        message: `Trop d'articles liés : ${total} pour ${data.quantite} vendu(s)`,
+      });
+    }
+  });
+
+export type OperationInput = z.input<typeof operationSchema>;
+export type OperationValues = z.output<typeof operationSchema>;
+
+// Recherche des achats qu'une vente peut utiliser.
+export const achatsDisponiblesSchema = z.object({
+  flux: z.enum(FLUX),
+  id_produit: z.uuid(),
+  nom_libre: z.string().trim().max(120),
+  date_operation: z.iso.date(),
+  // En modification : la vente dont les liens actuels restent disponibles.
+  id_vente: z.uuid().optional(),
+});
+
+export type AchatsDisponiblesInput = z.input<typeof achatsDisponiblesSchema>;
+
+// Produit proposé par un utilisateur (créé "en attente").
+export const produitSchema = z.object({
+  nom: z.string().trim().min(1, "Nom obligatoire").max(120, "120 caractères maximum"),
+  id_type_item: z.uuid({ error: "Choisis un type d'article" }),
+  id_serie: z.uuid().nullable(),
+});
+
+export type ProduitInput = z.input<typeof produitSchema>;
+
+// Filtres des listes (lus dans l'URL).
+export const listeFiltresSchema = z.object({
+  q: z.string().trim().max(100).catch(""),
+  flux: z.enum(["tout", ...FLUX]).catch("tout"),
+  type: z.enum(["tout", ...TYPES_OPERATION]).catch("tout"),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+
+export type ListeFiltres = z.output<typeof listeFiltresSchema>;
