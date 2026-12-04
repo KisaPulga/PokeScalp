@@ -89,9 +89,6 @@
   --chart-3: oklch(0.7 0.15 230);
   --chart-4: oklch(0.62 0.2 285);
   --chart-5: oklch(0.68 0.2 340);
-  /* Séries du dashboard (palette validée daltonisme sur le fond des cartes) */
-  --chart-depenses: #338ced;
-  --chart-ventes: #00a888;
 
   --sidebar: oklch(0.175 0.013 275);
   --sidebar-foreground: oklch(0.97 0.005 275);

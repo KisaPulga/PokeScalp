@@ -8,9 +8,15 @@ import { formatEuro, formatEuroCompact, formatEuroSigne } from "@/lib/format";
 import type { PointStat } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
+// Couleurs en dur : les attributs SVG (fill) ne lisent pas toujours les variables CSS.
+// Dépenses en rouge, ventes en vert (mêmes teintes que perte / gain de l'app).
+const ROUGE = "#f0524e";
+const VERT = "#34c77b";
+export const COULEURS = { depenses: ROUGE, ventes: VERT, gain: VERT, perte: ROUGE } as const;
+
 const SERIES = [
-  { key: "depenses", label: "Dépenses", color: "var(--chart-depenses)" },
-  { key: "ventes", label: "Ventes", color: "var(--chart-ventes)" },
+  { key: "depenses", label: "Dépenses", color: COULEURS.depenses },
+  { key: "ventes", label: "Ventes", color: COULEURS.ventes },
 ] as const;
 
 const AXE = { fill: "var(--muted-foreground)", fontSize: 12 };
@@ -63,7 +69,7 @@ function BarreBenefice({ x = 0, y = 0, width = 0, height = 0, payload }: FormePr
     valeur > 0
       ? `M${x},${bas} L${x},${haut + r} Q${x},${haut} ${x + r},${haut} L${x + width - r},${haut} Q${x + width},${haut} ${x + width},${haut + r} L${x + width},${bas} Z`
       : `M${x},${haut} L${x + width},${haut} L${x + width},${bas - r} Q${x + width},${bas} ${x + width - r},${bas} L${x + r},${bas} Q${x},${bas} ${x},${bas - r} Z`;
-  return <path d={d} fill={valeur > 0 ? "var(--success)" : "var(--loss)"} />;
+  return <path d={d} fill={valeur > 0 ? COULEURS.gain : COULEURS.perte} />;
 }
 
 function Axes() {
