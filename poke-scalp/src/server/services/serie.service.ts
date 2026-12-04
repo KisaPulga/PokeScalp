@@ -1,23 +1,37 @@
-import "server-only"
-import { serieRepository } from "../repository/serie.repository"
-import { BusinessError } from "../error";
-import type { TablesInsert, TablesUpdate } from "@/src/types/database.types";
+import "server-only";
+import { serieRepository } from "../repositories/serie.repository";
+import { DB_ERROR, throwIfDbError } from "../error";
+import type { TablesInsert, TablesUpdate } from "@/types/database.types";
+
+const messages = {
+  [DB_ERROR.UNIQUE_VIOLATION]: "Cette série existe déjà.",
+  [DB_ERROR.FOREIGN_KEY_VIOLATION]: "Cette série est utilisée par des produits.",
+};
 
 export const serieService = {
-    async createSerie(data: TablesInsert<"serie">){
-        return serieRepository.createSerie(data);
-    },
-    async getSeries(id: Number){
-        return serieRepository.getSeries(id);
-    },
-    async getAllSeries(){
-        return serieRepository.getAllSeries();
-    },
-    async deleteSerie(id: Number){
-        return serieRepository.deleteSerie(id);
-    },
-    async updateSerie(id: Number, data: TablesUpdate<"serie">){
-        return serieRepository.updateSerie(id, data);
-    }
-}
-
+  async getAll() {
+    const { data, error } = await serieRepository.getAll();
+    throwIfDbError(error);
+    return data ?? [];
+  },
+  async getById(id: number) {
+    const { data, error } = await serieRepository.getById(id);
+    throwIfDbError(error, messages);
+    return data!;
+  },
+  async create(input: TablesInsert<"serie">) {
+    const { data, error } = await serieRepository.create(input);
+    throwIfDbError(error, messages);
+    return data!;
+  },
+  async update(id: number, input: TablesUpdate<"serie">) {
+    const { data, error } = await serieRepository.update(id, input);
+    throwIfDbError(error, messages);
+    return data!;
+  },
+  async delete(id: number) {
+    const { data, error } = await serieRepository.delete(id);
+    throwIfDbError(error, messages);
+    return data!;
+  },
+};
