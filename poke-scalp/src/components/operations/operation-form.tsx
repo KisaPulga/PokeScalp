@@ -1,0 +1,260 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { PlusIcon } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { FormAlert } from "@/components/forms/form-alert";
+import { NumberField } from "@/components/forms/number-field";
+import { SelectField, SimpleSelect } from "@/components/forms/select-field";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { TextField } from "@/components/forms/text-field";
+import { SegmentedControl } from "@/components/segmented";
+import { useActionForm } from "@/hooks/use-action-form";
+import type { Lien } from "@/lib/fifo";
+import { aujourdhui, formatEuro } from "@/lib/format";
+import { FLUX_LABEL, TYPE_LABEL } from "@/lib/labels";
+import { createOperationAction, updateOperationAction } from "@/server/actions/operation.action";
+import { FLUX, TYPES_OPERATION, operationSchema, type OperationValues } from "@/schemas/operation.schema";
+import type { Catalogue, ProduitOption } from "@/server/services/catalogue.service";
+import { LiensPanel } from "./liens-panel";
+import { ProduitCombobox } from "./produit-combobox";
+import { ProduitDialog } from "./produit-dialog";
+
+const FLUX_OPTIONS = FLUX.map((value) => ({ value, label: FLUX_LABEL[value] }));
+const TYPE_OPTIONS = TYPES_OPERATION.map((value) => ({ value, label: TYPE_LABEL[value] }));
+
+export type OperationFormMode =
+  | { kind: "creation" }
+  // achatVendu : achat déjà lié à des ventes (flux, produit et nom bloqués par la base).
+  | { kind: "modification"; id: string; achatVendu: boolean };
+
+export function OperationForm({
+  catalogue,
+  mode,
+  defaultValues,
+}: {
+  catalogue: Catalogue;
+  mode: OperationFormMode;
+  defaultValues: OperationValues;
+}) {
+  const router = useRouter();
+  const enModification = mode.kind === "modification";
+  const verrouille = enModification && mode.achatVendu;
+
+  const [produits, setProduits] = useState(catalogue.produits);
+  const [typeItem, setTypeItem] = useState(
+    () => catalogue.produits.find((p) => p.id_produit === defaultValues.id_produit)?.id_type_item ?? ""
+  );
+  const [recherche, setRecherche] = useState("");
+  const [dialogOuvert, setDialogOuvert] = useState(false);
+
+  const form = useForm<OperationValues>({ resolver: zodResolver(operationSchema), defaultValues });
+  const { control, setValue } = form;
+
+  const { onSubmit, pending, formError } = useActionForm(
+    form,
+    (values) => (mode.kind === "creation" ? createOperationAction(values) : updateOperationAction(mode.id, values)),
+    (id) => {
+      toast.success(mode.kind === "creation" ? "Opération enregistrée" : "Opération modifiée");
+      router.push(`/operations/${id}`);
+    }
+  );
+
+  // Date du jour fixée côté navigateur (fuseau de l'utilisateur, pas celui du serveur).
+  useEffect(() => {
+    if (!form.getValues("date_operation")) setValue("date_operation", aujourdhui());
+  }, [form, setValue]);
+
+  const [type, flux, idProduit, nomLibre, quantite, prixUnitaire, dateOperation, liens] = useWatch({
+    control,
+    name: ["type_operation", "flux", "id_produit", "nom_libre", "quantite", "prix_unitaire", "date_operation", "liens"],
+  });
+
+  const typeCourant = catalogue.types.find((t) => t.id_type_item === typeItem);
+  const nomLibreRequis = typeCourant?.nom_libre_requis ?? false;
+  const produitsDuType = useMemo(() => produits.filter((p) => p.id_type_item === typeItem), [produits, typeItem]);
+  const produitChoisi = produits.find((p) => p.id_produit === idProduit) ?? null;
+  const total = Number.isFinite(quantite) && Number.isFinite(prixUnitaire) ? quantite * prixUnitaire : null;
+
+  const choisirType = (id: string) => {
+    setTypeItem(id);
+    const candidats = produits.filter((p) => p.id_type_item === id);
+    // Un seul produit pour ce type (ex. le produit générique "Carte") : choisi d'office.
+    const auto = candidats.length === 1 ? candidats[0].id_produit : "";
+    if (produitChoisi?.id_type_item !== id) setValue("id_produit", auto, { shouldValidate: auto !== "" });
+  };
+
+  const produitCree = (produit: ProduitOption) => {
+    setProduits((liste) => [...liste, produit].sort((a, b) => a.nom.localeCompare(b.nom, "fr")));
+    setTypeItem(produit.id_type_item);
+    setValue("id_produit", produit.id_produit, { shouldValidate: true });
+    toast.success(`Produit « ${produit.nom} » créé (en attente de validation)`);
+  };
+
+  const changerLiens = useCallback((l: Lien[]) => setValue("liens", l, { shouldValidate: false }), [setValue]);
+
+  return (
+    <form noValidate onSubmit={onSubmit} className="flex max-w-2xl flex-col gap-5">
+      {formError && <FormAlert>{formError}</FormAlert>}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field>
+          <FieldLabel>Type d&apos;opération</FieldLabel>
+          <Controller
+            control={control}
+            name="type_operation"
+            render={({ field }) => (
+              <SegmentedControl
+                label="Type d'opération"
+                options={TYPE_OPTIONS}
+                value={field.value}
+                onChange={field.onChange}
+                disabled={enModification}
+                className="sm:w-full"
+              />
+            )}
+          />
+        </Field>
+        <Field>
+          <FieldLabel>Flux</FieldLabel>
+          <Controller
+            control={control}
+            name="flux"
+            render={({ field }) => (
+              <SegmentedControl
+                label="Flux"
+                options={FLUX_OPTIONS}
+                value={field.value}
+                onChange={field.onChange}
+                disabled={verrouille}
+                className="sm:w-full"
+              />
+            )}
+          />
+        </Field>
+      </div>
+
+      {verrouille && (
+        <p className="text-sm text-muted-foreground">
+          Cet achat est déjà lié à des ventes : son flux, son produit et son nom ne peuvent plus changer.
+        </p>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Field>
+          <FieldLabel htmlFor="type_item">Type d&apos;article</FieldLabel>
+          <SimpleSelect
+            id="type_item"
+            placeholder="Choisir"
+            options={catalogue.types.map((t) => ({ value: t.id_type_item, label: t.libelle }))}
+            value={typeItem}
+            onChange={choisirType}
+            disabled={verrouille}
+          />
+        </Field>
+        <Controller
+          control={control}
+          name="id_produit"
+          render={({ fieldState }) => (
+            <Field data-invalid={fieldState.invalid || undefined}>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="id_produit">Produit</FieldLabel>
+                {typeItem && !verrouille && !nomLibreRequis && (
+                  <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={() => setDialogOuvert(true)}>
+                    <PlusIcon />
+                    Nouveau produit
+                  </Button>
+                )}
+              </div>
+              <ProduitCombobox
+                id="id_produit"
+                produits={produitsDuType}
+                value={produitChoisi}
+                onChange={(p) => setValue("id_produit", p?.id_produit ?? "", { shouldValidate: true })}
+                onInputChange={setRecherche}
+                disabled={!typeItem || verrouille}
+                invalid={fieldState.invalid}
+                placeholder={typeItem ? "Rechercher un produit" : "Choisis d'abord un type"}
+              />
+              <FieldError errors={[fieldState.error]} />
+            </Field>
+          )}
+        />
+      </div>
+
+      {nomLibreRequis && (
+        <TextField
+          control={control}
+          name="nom_libre"
+          label="Nom de la carte"
+          placeholder="Ex. Dracaufeu ex 199/165"
+          description="Un achat et une vente sont liés seulement si le nom est identique."
+          maxLength={120}
+          disabled={verrouille}
+        />
+      )}
+
+      <div className="grid grid-cols-2 gap-4">
+        <NumberField control={control} name="quantite" label="Quantité" placeholder="1" />
+        <NumberField control={control} name="prix_unitaire" label="Prix unitaire" decimal suffix="€" placeholder="0,00" />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField control={control} name="date_operation" label="Date" type="date" />
+        <SelectField
+          control={control}
+          name="id_source"
+          label="Source"
+          placeholder="Choisir"
+          options={catalogue.sources.map((s) => ({ value: s.id_source, label: s.libelle }))}
+        />
+      </div>
+
+      <p className="text-sm text-muted-foreground">
+        Total : <span className="font-medium text-foreground tabular-nums">{total === null ? "—" : formatEuro(total)}</span>
+      </p>
+
+      {type === "vente" && (
+        <LiensPanel
+          criteres={{
+            flux,
+            id_produit: idProduit,
+            nom_libre: nomLibre,
+            date_operation: dateOperation,
+            id_vente: enModification ? mode.id : undefined,
+          }}
+          nomLibreRequis={nomLibreRequis}
+          quantite={quantite}
+          prixUnitaire={prixUnitaire}
+          liens={liens}
+          onChange={changerLiens}
+          error={form.formState.errors.liens?.message ?? form.formState.errors.liens?.root?.message}
+          initialementManuel={enModification}
+        />
+      )}
+
+      <div className="flex flex-col-reverse gap-3 sm:flex-row">
+        <Button type="button" variant="outline" size="lg" className="h-11 sm:w-40" onClick={() => router.back()}>
+          Annuler
+        </Button>
+        <div className="flex-1">
+          <SubmitButton pending={pending}>{enModification ? "Enregistrer les modifications" : "Enregistrer"}</SubmitButton>
+        </div>
+      </div>
+
+      <ProduitDialog
+        open={dialogOuvert}
+        onOpenChange={setDialogOuvert}
+        catalogue={catalogue}
+        defaultNom={produitChoisi ? "" : recherche}
+        defaultTypeItem={typeItem}
+        onCreated={produitCree}
+      />
+    </form>
+  );
+}

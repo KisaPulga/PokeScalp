@@ -1,0 +1,49 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import type { TablesInsert } from "@/types/database.types";
+
+// Recherche exacte insensible à la casse : %, _ et \ sont échappés.
+function echapperLike(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+const PRODUIT_COLUMNS = "id_produit, nom, statut, id_type_item, id_serie, serie(libelle_court)";
+
+// Référentiels utilisés par le formulaire d'opération.
+// La RLS limite les produits visibles : approuvés + ceux "en attente" créés par l'utilisateur.
+export const catalogueRepository = {
+  async getProduits() {
+    const supabase = await createClient();
+    return supabase.from("produit").select(PRODUIT_COLUMNS).order("nom");
+  },
+  async getProduit(id: string) {
+    const supabase = await createClient();
+    return supabase
+      .from("produit")
+      .select("id_produit, nom, statut, id_type_item, type_item(nom_libre_requis)")
+      .eq("id_produit", id)
+      .maybeSingle();
+  },
+  async findProduit(nom: string, idTypeItem: string, idSerie: string | null) {
+    const supabase = await createClient();
+    let query = supabase.from("produit").select("id_produit, nom").eq("id_type_item", idTypeItem).ilike("nom", echapperLike(nom));
+    query = idSerie ? query.eq("id_serie", idSerie) : query.is("id_serie", null);
+    return query.limit(1).maybeSingle();
+  },
+  async createProduit(data: TablesInsert<"produit">) {
+    const supabase = await createClient();
+    return supabase.from("produit").insert(data).select(PRODUIT_COLUMNS).single();
+  },
+  async getTypes() {
+    const supabase = await createClient();
+    return supabase.from("type_item").select("*").order("libelle");
+  },
+  async getSources() {
+    const supabase = await createClient();
+    return supabase.from("source").select("*").order("libelle");
+  },
+  async getSeries() {
+    const supabase = await createClient();
+    return supabase.from("serie").select("*").order("libelle_court");
+  },
+};

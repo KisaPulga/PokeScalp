@@ -156,6 +156,38 @@ export type Database = {
       };
     };
     Views: {
+      operation_detail: {
+        Row: {
+          id_operation: string;
+          id_user: string;
+          type_operation: Database["public"]["Enums"]["type_operation"];
+          flux: Database["public"]["Enums"]["flux_operation"];
+          quantite: number;
+          prix_unitaire: number;
+          prix_total: number;
+          date_operation: string;
+          created_at: string;
+          nom_libre: string | null;
+          id_produit: string;
+          produit_nom: string;
+          produit_statut: Database["public"]["Enums"]["statut_produit"];
+          id_type_item: string;
+          type_libelle: string;
+          nom_libre_requis: boolean;
+          id_serie: string | null;
+          serie_libelle: string | null;
+          id_source: string;
+          source_libelle: string;
+          est_plateforme: boolean;
+          // achat uniquement
+          quantite_vendue: number | null;
+          quantite_restante: number | null;
+          // vente uniquement
+          quantite_liee: number | null;
+          cout_lie: number | null;
+        };
+        Relationships: [];
+      };
       stock_achat: {
         Row: {
           id_operation: string;

@@ -1,14 +1,50 @@
+import { Suspense } from "react";
+import { z } from "zod";
+import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/empty-state";
+import { OperationForm } from "@/components/operations/operation-form";
+import { FLUX, TYPES_OPERATION, type OperationValues } from "@/schemas/operation.schema";
+import { catalogueService } from "@/server/services/catalogue.service";
+import { requireUser } from "@/server/services/user.service";
 
-export default function NouvelleOperationPage() {
+// Pré-remplissage facultatif depuis l'URL (ex. bouton "Vendre" du stock).
+const prefillSchema = z.object({
+  type: z.enum(TYPES_OPERATION).catch("achat"),
+  flux: z.enum(FLUX).catch("scalp"),
+  produit: z.uuid().optional().catch(undefined),
+  nom: z.string().trim().max(120).catch(""),
+});
+
+export default function NouvelleOperationPage({ searchParams }: PageProps<"/operations/nouvelle">) {
   return (
     <>
       <PageHeader title="Nouvelle opération" description="Enregistre un achat ou une vente." />
-      <EmptyState
-        title="Formulaire en cours de construction"
-        description="Il sera disponible une fois la base de données en place (phase 4)."
-      />
+      <Suspense fallback={<Skeleton className="h-[32rem] w-full max-w-2xl rounded-xl" />}>
+        <Formulaire searchParams={searchParams} />
+      </Suspense>
     </>
   );
+}
+
+async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle">, "searchParams">) {
+  await requireUser();
+  const [catalogue, prefill] = await Promise.all([
+    catalogueService.getCatalogue(),
+    searchParams.then((p) => prefillSchema.parse(p)),
+  ]);
+  const produit = catalogue.produits.find((p) => p.id_produit === prefill.produit);
+
+  const defaultValues: OperationValues = {
+    type_operation: prefill.type,
+    flux: prefill.flux,
+    id_produit: produit?.id_produit ?? "",
+    nom_libre: prefill.nom,
+    quantite: 1,
+    prix_unitaire: NaN,
+    date_operation: "",
+    id_source: "",
+    liens: [],
+  };
+
+  return <OperationForm catalogue={catalogue} mode={{ kind: "creation" }} defaultValues={defaultValues} />;
 }
