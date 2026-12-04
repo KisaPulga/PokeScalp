@@ -1,5 +1,5 @@
 // Types de la base Supabase (schéma public).
-// Écrit à la main d'après supabase/migrations/20261205090000_schema_v2.sql.
+// Écrit à la main d'après supabase/schema.sql.
 // À remplacer par la version générée : `pnpm update-types` (voir README).
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];

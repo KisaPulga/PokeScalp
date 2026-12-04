@@ -16,9 +16,10 @@ Puis ouvrir http://localhost:3000.
 
 1. Copier `.env.example` en `.env.local` (dans `poke-scalp/`) et renseigner l'URL du projet et la clé
    *publishable* (Supabase > Project Settings > API). Ne jamais utiliser la clé `service_role`.
-2. Base de données : les migrations sont dans `supabase/migrations/`. Les exécuter dans l'ordre dans
-   Supabase > SQL Editor (chacune une seule fois). `20261205090000_schema_v2.sql` recrée tout le schéma
-   (tables, règles métier, RLS, données de référence). Pour donner les droits administrateur :
+2. Base de données : tout le schéma est dans **`supabase/schema.sql`** (tables, règles métier, RLS,
+   données de référence). Sur un nouveau projet Supabase, l'exécuter une fois dans SQL Editor.
+   Quand le schéma évolue, ce fichier est mis à jour ET un petit script de modification est fourni
+   pour la base existante. Pour donner les droits administrateur :
    `update profil set is_admin = true where id_user = (select id from auth.users where email = '...');`
 3. Supabase > Authentication > URL Configuration :
    - **Site URL** = l'adresse du site (`http://localhost:3000` en local) ;
@@ -60,7 +61,7 @@ src/
     services/              logique métier, erreurs métier (BusinessError)
     repositories/          accès à Supabase uniquement
   types/                   types TypeScript (dont database.types.ts)
-supabase/migrations/       scripts SQL du schéma
+supabase/schema.sql        schéma complet de la base (seule référence SQL)
 ```
 
 Ajouter un composant shadcn : `pnpm dlx shadcn@latest add <composant>`.

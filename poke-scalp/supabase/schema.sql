@@ -1,32 +1,19 @@
 -- =====================================================================
--- PokeScalp — schéma v2 (conforme à docs/cahier-des-charges.md)
+-- PokeScalp — schéma complet de la base (version actuelle)
 --
--- Remplace ENTIÈREMENT le schéma précédent : les anciennes tables sont supprimées
--- (la base ne contenait aucune donnée à conserver). Les comptes (auth.users) sont gardés
--- et reçoivent un profil.
+-- Ce fichier décrit la base telle qu'elle doit être : tables, règles métier,
+-- droits, RLS et données de référence. C'est la seule référence SQL du projet.
 --
--- À exécuter EN UNE FOIS dans Supabase > SQL Editor.
--- Tout est dans une transaction : si une étape échoue, rien n'est appliqué.
+-- Usage : à exécuter EN UNE FOIS dans Supabase > SQL Editor, sur une base VIDE
+-- (nouveau projet Supabase). Sur une base déjà installée, il échoue dès la
+-- première table existante sans rien modifier (tout est dans une transaction).
+--
+-- Règles métier : voir docs/cahier-des-charges.md (section 7).
 -- =====================================================================
 begin;
 
 -- =====================================================================
--- 1. Nettoyage de l'ancien schéma
--- =====================================================================
-drop trigger if exists on_auth_user_created on auth.users;
-drop view if exists public.stock_achat;
-drop table if exists
-  public.lier, public.appartenir, public.groupe, public.operation, public.produit,
-  public.profil, public.role, public.serie, public.source, public.type_item, public.test
-  cascade;
-drop function if exists public.handle_new_user() cascade;
-drop function if exists public.is_admin() cascade;
-drop function if exists public.pseudo_disponible(text) cascade;
-drop function if exists public.check_vente() cascade;
-drop type if exists public.type_operation, public.flux_operation, public.statut_produit, public.role_groupe cascade;
-
--- =====================================================================
--- 2. Types énumérés
+-- 1. Types énumérés
 -- =====================================================================
 create type public.type_operation as enum ('achat', 'vente');
 create type public.flux_operation as enum ('scalp', 'collection');
@@ -34,7 +21,7 @@ create type public.statut_produit as enum ('pending', 'approved');
 create type public.role_groupe as enum ('createur', 'membre');
 
 -- =====================================================================
--- 3. Tables
+-- 2. Tables
 -- =====================================================================
 create table public.profil (
   id_user                uuid primary key references auth.users (id) on delete cascade,
@@ -132,7 +119,7 @@ create index produit_created_by_idx   on public.produit (created_by);
 create index appartenir_groupe_idx    on public.appartenir (id_groupe);
 
 -- =====================================================================
--- 4. Fonctions utilisées par les règles d'accès (RLS)
+-- 3. Fonctions utilisées par les règles d'accès (RLS)
 --    security definer : elles lisent les tables sans repasser par la RLS
 --    (évite les boucles), mais ne renvoient qu'un booléen.
 -- =====================================================================
@@ -171,7 +158,7 @@ as $$
 $$;
 
 -- =====================================================================
--- 5. Création automatique du profil à l'inscription
+-- 4. Création automatique du profil à l'inscription
 -- =====================================================================
 create function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
@@ -203,7 +190,7 @@ select id, 'joueur_' || substr(replace(id::text, '-', ''), 1, 6)
 from auth.users;
 
 -- =====================================================================
--- 6. Règles métier sur les opérations
+-- 5. Règles métier sur les opérations
 -- =====================================================================
 
 -- Avant insertion / modification d'une opération.
@@ -350,7 +337,9 @@ create trigger lier_valider
   before insert or update on public.lier
   for each row execute function public.valider_lien();
 
--- Vérifié à la fin de la transaction : une vente est liée à exactement sa quantité.
+-- Vérifié à la fin de la transaction : une vente ne peut pas être liée à plus
+-- d'articles qu'elle n'en compte. Elle peut être liée partiellement ou pas du tout
+-- (la partie non liée n'a pas de coût connu : hors stock, hors bénéfice et ROI).
 create function public.verifier_quantite_vente()
 returns trigger language plpgsql set search_path = ''
 as $$
@@ -374,8 +363,8 @@ begin
     continue when not found; -- vente supprimée entre-temps
 
     select coalesce(sum(quantite), 0) into v_lie from public.lier where id_operation_vente = v_id;
-    if v_lie <> v_quantite then
-      raise exception 'La vente doit être liée à exactement % article(s) acheté(s) (actuellement %)', v_quantite, v_lie;
+    if v_lie > v_quantite then
+      raise exception 'Trop d''articles liés : la vente porte sur % article(s), % sont liés à des achats', v_quantite, v_lie;
     end if;
   end loop;
 
@@ -395,7 +384,7 @@ create constraint trigger operation_quantite_vente
   execute function public.verifier_quantite_vente();
 
 -- =====================================================================
--- 7. Vue du stock : chaque achat avec sa quantité vendue et restante
+-- 6. Vue du stock : chaque achat avec sa quantité vendue et restante
 --    security_invoker : la RLS de l'utilisateur s'applique (il ne voit que ses achats).
 -- =====================================================================
 create view public.stock_achat with (security_invoker = true) as
@@ -418,8 +407,8 @@ where o.type_operation = 'achat'
 group by o.id_operation;
 
 -- =====================================================================
--- 8. Enregistrer / modifier une vente avec ses liens, en une seule transaction
---    p_liens : [{"id_operation_achat": "<uuid>", "quantite": 2}, ...]
+-- 7. Enregistrer / modifier une vente avec ses liens, en une seule transaction
+--    p_liens : [{"id_operation_achat": "<uuid>", "quantite": 2}, ...] (vide ou null = vente sans achat)
 --    (security invoker : la RLS de l'utilisateur s'applique)
 -- =====================================================================
 create function public.enregistrer_vente(
@@ -491,7 +480,7 @@ end;
 $$;
 
 -- =====================================================================
--- 9. Administration : fusionner un produit (en attente) dans un produit approuvé
+-- 8. Administration : fusionner un produit (en attente) dans un produit approuvé
 -- =====================================================================
 create function public.fusionner_produit(p_id_source uuid, p_id_cible uuid)
 returns void language plpgsql security definer set search_path = ''
@@ -516,7 +505,7 @@ end;
 $$;
 
 -- =====================================================================
--- 10. Groupes : création, adhésion par code, départ
+-- 9. Groupes : création, adhésion par code, départ
 --     security definer : un non-membre ne peut pas lire le groupe, il faut donc
 --     passer par ces fonctions, qui vérifient elles-mêmes l'utilisateur.
 -- =====================================================================
@@ -585,7 +574,7 @@ end;
 $$;
 
 -- =====================================================================
--- 11. Droits
+-- 10. Droits
 -- =====================================================================
 -- Rien pour les visiteurs non connectés, sauf la vérification du pseudo.
 revoke all on all tables in schema public from anon;
@@ -624,7 +613,7 @@ revoke insert, update, delete on public.groupe, public.appartenir from authentic
 grant select on public.stock_achat to authenticated;
 
 -- =====================================================================
--- 12. Règles d'accès (RLS) — activées sur toutes les tables
+-- 11. Règles d'accès (RLS) — activées sur toutes les tables
 -- =====================================================================
 alter table public.profil     enable row level security;
 alter table public.type_item  enable row level security;
@@ -696,7 +685,7 @@ create policy appartenir_select on public.appartenir for select to authenticated
   using (public.est_membre(id_groupe));
 
 -- =====================================================================
--- 13. Données de référence
+-- 12. Données de référence
 -- =====================================================================
 insert into public.type_item (libelle, nom_libre_requis) values
   ('Booster', false),
