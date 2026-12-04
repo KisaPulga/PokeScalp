@@ -27,7 +27,7 @@ export function StockCategories({ categories }: { categories: StockCategorie[] }
               <div className="h-2 rounded-full bg-muted">
                 <div
                   className="h-2 rounded-full"
-                  style={{ width: `${max > 0 ? Math.max(2, (c.valeur / max) * 100) : 0}%`, background: "var(--chart-depenses)" }}
+                  style={{ width: `${max > 0 ? Math.max(2, (c.valeur / max) * 100) : 0}%`, background: "#ffaf40" }}
                 />
               </div>
             </li>
