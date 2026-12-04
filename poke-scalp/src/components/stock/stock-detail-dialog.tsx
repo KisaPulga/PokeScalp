@@ -1,0 +1,68 @@
+"use client";
+
+import Link from "next/link";
+import { ChevronRightIcon, ShoppingCartIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { formatDate, formatEuro, pluriel } from "@/lib/format";
+import { FLUX_LABEL } from "@/lib/labels";
+import type { LigneStock } from "@/lib/stock";
+import { hrefAvec } from "@/lib/url";
+
+// Détail d'un article en stock : un lot par achat (date, source, quantité restante × prix d'achat).
+export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null; onClose: () => void }) {
+  return (
+    <Dialog open={ligne !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        {ligne && (
+          <>
+            <DialogHeader>
+              <DialogTitle>{ligne.nom}</DialogTitle>
+              <DialogDescription>
+                {[ligne.nom_libre ? ligne.produit_nom : null, ligne.serie_libelle, ligne.type_libelle, FLUX_LABEL[ligne.flux]]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </DialogDescription>
+            </DialogHeader>
+            <p className="text-sm">
+              <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
+              <span className="text-muted-foreground"> · {pluriel(ligne.quantite, "article")}</span>
+            </p>
+            <ul className="divide-y divide-border rounded-lg border border-border">
+              {ligne.lots.map((lot) => (
+                <li key={lot.id_operation}>
+                  <Link
+                    href={`/operations/${lot.id_operation}`}
+                    className="flex items-center gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40"
+                  >
+                    <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                      {formatDate(lot.date_operation)} · {lot.source_libelle}
+                    </span>
+                    <span className="shrink-0 tabular-nums">
+                      {lot.quantite_restante} × {formatEuro(lot.prix_unitaire)}
+                    </span>
+                    <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <DialogFooter>
+              <Link
+                href={hrefAvec("/operations/nouvelle", {}, {
+                  type: "vente",
+                  flux: ligne.flux,
+                  produit: ligne.id_produit,
+                  nom: ligne.nom_libre,
+                })}
+                className={buttonVariants({ size: "lg" })}
+              >
+                <ShoppingCartIcon />
+                Vendre
+              </Link>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

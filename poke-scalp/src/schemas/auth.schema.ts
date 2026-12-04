@@ -40,7 +40,28 @@ export const resetPasswordSchema = z
     path: ["confirmation"],
   });
 
+// Profil : changer de pseudo.
+export const updatePseudoSchema = z.object({ pseudo: pseudoSchema });
+
+// Profil : changer de mot de passe (l'ancien est vérifié avant).
+export const changePasswordSchema = z
+  .object({
+    current: z.string().min(1, "Mot de passe actuel requis"),
+    password: newPassword,
+    confirmation: z.string().min(1, "Confirme le mot de passe"),
+  })
+  .refine((data) => data.password === data.confirmation, {
+    message: "Les mots de passe ne correspondent pas",
+    path: ["confirmation"],
+  })
+  .refine((data) => data.password !== data.current, {
+    message: "Choisis un mot de passe différent de l'actuel",
+    path: ["password"],
+  });
+
 export type SignInInput = z.input<typeof signInSchema>;
 export type SignUpInput = z.input<typeof signUpSchema>;
 export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.input<typeof resetPasswordSchema>;
+export type UpdatePseudoInput = z.input<typeof updatePseudoSchema>;
+export type ChangePasswordInput = z.input<typeof changePasswordSchema>;

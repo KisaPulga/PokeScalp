@@ -2,7 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { userRepository } from "../repositories/user.repository";
-import { throwIfDbError } from "../error";
+import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
+import { authService } from "./auth.service";
 
 // Utilisateur connecté, ou redirection vers la connexion.
 // À appeler dans chaque page / action qui lit ou écrit des données : le proxy
@@ -19,5 +20,20 @@ export const userService = {
     const { data, error } = await userRepository.getProfil(idUser);
     throwIfDbError(error);
     return data!;
+  },
+
+  async updatePseudo(idUser: string, pseudo: string) {
+    const actuel = await this.getProfil(idUser);
+    if (actuel.pseudo === pseudo) return actuel.pseudo;
+    // Même pseudo avec d'autres majuscules : c'est le sien, pas besoin de vérifier.
+    const memeNom = actuel.pseudo.toLowerCase() === pseudo.toLowerCase();
+    if (!memeNom && !(await authService.isPseudoAvailable(pseudo))) {
+      throw new BusinessError("Ce pseudo est déjà pris.", "pseudo");
+    }
+    const { data, error } = await userRepository.updatePseudo(idUser, pseudo);
+    // Pris entre-temps par quelqu'un d'autre (index unique).
+    if (error?.code === DB_ERROR.UNIQUE_VIOLATION) throw new BusinessError("Ce pseudo est déjà pris.", "pseudo");
+    throwIfDbError(error);
+    return data!.pseudo;
   },
 };

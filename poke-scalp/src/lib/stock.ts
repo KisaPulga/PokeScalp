@@ -1,0 +1,120 @@
+// Règles d'affichage du stock (fonctions pures, utilisables côté serveur et navigateur).
+import { arrondi } from "./fifo";
+import type { Enums } from "@/types/database.types";
+
+type Flux = Enums<"flux_operation">;
+export type FluxFiltre = "tout" | Flux;
+
+// Un lot = un achat dont il reste des articles.
+export type LotStock = {
+  id_operation: string;
+  flux: Flux;
+  id_produit: string;
+  produit_nom: string;
+  nom_libre: string | null;
+  type_libelle: string;
+  serie_libelle: string | null;
+  source_libelle: string;
+  date_operation: string;
+  quantite_restante: number;
+  prix_unitaire: number;
+};
+
+export const TYPE_BOOSTER = "Booster";
+
+// Les boosters de la Collection sont ouverts : ils n'existent plus en stock,
+// on n'en garde qu'un récapitulatif de l'argent dépensé. Ceux du Scalp restent du stock à revendre.
+export function estBoosterOuvert(lot: Pick<LotStock, "flux" | "type_libelle">): boolean {
+  return lot.flux === "collection" && lot.type_libelle === TYPE_BOOSTER;
+}
+
+export type FiltresStock = {
+  flux: FluxFiltre;
+  // Types d'article masqués (boutons désactivés).
+  typesMasques: string[];
+  recherche: string;
+};
+
+function normaliser(texte: string): string {
+  return texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+}
+
+export function filtrerLots(lots: LotStock[], { flux, typesMasques, recherche }: FiltresStock): LotStock[] {
+  const q = normaliser(recherche);
+  return lots.filter(
+    (lot) =>
+      (flux === "tout" || lot.flux === flux) &&
+      !typesMasques.includes(lot.type_libelle) &&
+      (!q ||
+        [lot.produit_nom, lot.nom_libre, lot.serie_libelle, lot.type_libelle, lot.source_libelle].some(
+          (champ) => champ && normaliser(champ).includes(q)
+        ))
+  );
+}
+
+export type LigneStock = {
+  cle: string;
+  nom: string;
+  produit_nom: string;
+  id_produit: string;
+  nom_libre: string | null;
+  type_libelle: string;
+  serie_libelle: string | null;
+  flux: Flux;
+  quantite: number;
+  valeur: number;
+  lots: LotStock[];
+};
+
+// Regroupe les lots par produit (et carte) et par flux. Les boosters ouverts sont exclus.
+// Valeur = Σ quantité restante × prix d'achat réel du lot (jamais de prix moyen).
+export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite: number; valeur: number } {
+  const lignes = new Map<string, LigneStock>();
+  for (const lot of lots) {
+    if (lot.quantite_restante <= 0 || estBoosterOuvert(lot)) continue;
+    const cle = `${lot.flux}|${lot.id_produit}|${(lot.nom_libre ?? "").toLowerCase()}`;
+    let ligne = lignes.get(cle);
+    if (!ligne) {
+      ligne = {
+        cle,
+        nom: lot.nom_libre ?? lot.produit_nom,
+        produit_nom: lot.produit_nom,
+        id_produit: lot.id_produit,
+        nom_libre: lot.nom_libre,
+        type_libelle: lot.type_libelle,
+        serie_libelle: lot.serie_libelle,
+        flux: lot.flux,
+        quantite: 0,
+        valeur: 0,
+        lots: [],
+      };
+      lignes.set(cle, ligne);
+    }
+    ligne.quantite += lot.quantite_restante;
+    ligne.valeur = arrondi(ligne.valeur + lot.quantite_restante * lot.prix_unitaire);
+    ligne.lots.push(lot);
+  }
+  const liste = [...lignes.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  return {
+    lignes: liste,
+    quantite: liste.reduce((s, l) => s + l.quantite, 0),
+    valeur: arrondi(liste.reduce((s, l) => s + l.valeur, 0)),
+  };
+}
+
+// Argent mis dans les boosters ouverts (Collection).
+export function recapBoostersOuverts(lots: LotStock[]): { quantite: number; valeur: number } {
+  let quantite = 0;
+  let valeur = 0;
+  for (const lot of lots) {
+    if (!estBoosterOuvert(lot)) continue;
+    quantite += lot.quantite_restante;
+    valeur += lot.quantite_restante * lot.prix_unitaire;
+  }
+  return { quantite, valeur: arrondi(valeur) };
+}
+
+// Types d'article présents, dans l'ordre alphabétique.
+export function typesPresents(lots: LotStock[]): string[] {
+  return [...new Set(lots.map((l) => l.type_libelle))].sort((a, b) => a.localeCompare(b, "fr"));
+}

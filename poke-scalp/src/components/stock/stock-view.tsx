@@ -1,0 +1,128 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { PackageIcon, SearchIcon, XIcon } from "lucide-react";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { EmptyState } from "@/components/empty-state";
+import { SegmentedControl } from "@/components/segmented";
+import { StatCard } from "@/components/stat-card";
+import { ToggleChips } from "@/components/toggle-chips";
+import { FluxBadge } from "@/components/operations/operation-badges";
+import { formatEuro, pluriel } from "@/lib/format";
+import {
+  type FluxFiltre,
+  type LigneStock,
+  type LotStock,
+  TYPE_BOOSTER,
+  filtrerLots,
+  grouperStock,
+  recapBoostersOuverts,
+  typesPresents,
+} from "@/lib/stock";
+import { hrefAvec } from "@/lib/url";
+import { StockDetailDialog } from "./stock-detail-dialog";
+
+const FLUX_OPTIONS = [
+  { value: "tout", label: "Tout" },
+  { value: "scalp", label: "Scalp" },
+  { value: "collection", label: "Collection" },
+] as const satisfies readonly { value: FluxFiltre; label: string }[];
+
+// Le stock entier est chargé une fois : changer de flux, de type ou chercher est instantané.
+export function StockView({ lots, fluxInitial }: { lots: LotStock[]; fluxInitial: FluxFiltre }) {
+  const [flux, setFlux] = useState<FluxFiltre>(fluxInitial);
+  const [typesMasques, setTypesMasques] = useState<string[]>([]);
+  const [recherche, setRecherche] = useState("");
+  const [detail, setDetail] = useState<LigneStock | null>(null);
+
+  const types = useMemo(() => typesPresents(lots), [lots]);
+  const visibles = useMemo(
+    () => filtrerLots(lots, { flux, typesMasques, recherche }),
+    [lots, flux, typesMasques, recherche]
+  );
+  const { lignes, quantite, valeur } = useMemo(() => grouperStock(visibles), [visibles]);
+  const boosters = useMemo(() => recapBoostersOuverts(visibles), [visibles]);
+
+  const changerFlux = (value: FluxFiltre) => {
+    setFlux(value);
+    // Garde le flux dans l'adresse (retour arrière, lien depuis le dashboard) sans recharger la page.
+    window.history.replaceState(null, "", hrefAvec("/stock", {}, { flux: value }, { flux: "tout" }));
+  };
+  const basculerType = (type: string) =>
+    setTypesMasques((m) => (m.includes(type) ? m.filter((t) => t !== type) : [...m, type]));
+
+  if (lots.length === 0) {
+    return <EmptyState icon={PackageIcon} title="Aucun article en stock" description="Tes achats non vendus apparaîtront ici." />;
+  }
+
+  const rien = lignes.length === 0 && boosters.quantite === 0;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
+        <SegmentedControl label="Flux" options={FLUX_OPTIONS} value={flux} onChange={changerFlux} />
+        <ToggleChips label="Types d'article" options={types} actifs={(t) => !typesMasques.includes(t)} onToggle={basculerType} />
+        <InputGroup className="h-11 md:h-10">
+          <InputGroupAddon>
+            <SearchIcon />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="search"
+            aria-label="Rechercher dans le stock"
+            placeholder="Rechercher un produit, une carte, une série…"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+            maxLength={100}
+          />
+          {recherche && (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton size="icon-xs" aria-label="Effacer la recherche" onClick={() => setRecherche("")}>
+                <XIcon />
+              </InputGroupButton>
+            </InputGroupAddon>
+          )}
+        </InputGroup>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Valeur du stock" value={formatEuro(valeur)} hint="Au prix d'achat" />
+        <StatCard label="Articles en stock" value={String(quantite)} />
+      </div>
+
+      {rien ? (
+        <EmptyState icon={PackageIcon} title="Aucun article ne correspond" description="Change de flux, de type ou de recherche." />
+      ) : (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {boosters.quantite > 0 && (
+            <li className="flex flex-col rounded-xl border border-dashed border-border p-3">
+              <p className="text-xs text-muted-foreground">{TYPE_BOOSTER}s ouverts · Collection</p>
+              <p className="mt-auto pt-3 text-lg font-semibold tabular-nums">{formatEuro(boosters.valeur)}</p>
+              <p className="text-xs text-muted-foreground">
+                {pluriel(boosters.quantite, "booster")} · hors stock
+              </p>
+            </li>
+          )}
+          {lignes.map((ligne) => (
+            <li key={ligne.cle}>
+              <button
+                type="button"
+                onClick={() => setDetail(ligne)}
+                className="flex h-full w-full flex-col rounded-xl border border-border bg-card p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs text-muted-foreground">{ligne.type_libelle}</span>
+                  {flux === "tout" && <FluxBadge flux={ligne.flux} />}
+                </span>
+                <span className="mt-1 line-clamp-2 text-sm font-medium">{ligne.nom}</span>
+                <span className="mt-auto pt-3 text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
+                <span className="text-xs text-muted-foreground">{pluriel(ligne.quantite, "article")}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <StockDetailDialog ligne={detail} onClose={() => setDetail(null)} />
+    </div>
+  );
+}
