@@ -1,1 +1,2 @@
-// Permettra de modifier le profil etc
+// Actions liées au profil (modifier son pseudo, etc.) : à venir.
+export {};

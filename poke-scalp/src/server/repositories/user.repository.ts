@@ -1,0 +1,22 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+
+export type CurrentUser = { id: string; email: string | null };
+
+export const userRepository = {
+  async getCurrentUser(): Promise<CurrentUser | null> {
+    const supabase = await createClient();
+    // getClaims vérifie la signature du jeton de session (jamais getSession côté serveur).
+    const { data, error } = await supabase.auth.getClaims();
+    if (error || !data) return null;
+    return { id: data.claims.sub, email: data.claims.email ?? null };
+  },
+  async getProfil(idUser: string) {
+    const supabase = await createClient();
+    return supabase
+      .from("profil")
+      .select("id_user, pseudo, is_admin, masquer_investissement")
+      .eq("id_user", idUser)
+      .single();
+  },
+};

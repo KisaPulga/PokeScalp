@@ -1,0 +1,221 @@
+// Types de la base Supabase (schéma public).
+// Écrit à la main d'après supabase/schema.sql.
+// À remplacer par la version générée : `pnpm update-types` (voir README).
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+type FK<Name extends string, Col extends string, Ref extends string, RefCol extends string> = {
+  foreignKeyName: Name;
+  columns: [Col];
+  isOneToOne: false;
+  referencedRelation: Ref;
+  referencedColumns: [RefCol];
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      profil: {
+        Row: {
+          id_user: string;
+          pseudo: string;
+          is_admin: boolean;
+          masquer_investissement: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id_user: string;
+          pseudo: string;
+          is_admin?: boolean;
+          masquer_investissement?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          pseudo?: string;
+          masquer_investissement?: boolean;
+        };
+        Relationships: [];
+      };
+      type_item: {
+        Row: { id_type_item: string; libelle: string; nom_libre_requis: boolean };
+        Insert: { id_type_item?: string; libelle: string; nom_libre_requis?: boolean };
+        Update: { libelle?: string; nom_libre_requis?: boolean };
+        Relationships: [];
+      };
+      serie: {
+        Row: { id_serie: string; libelle_court: string; libelle_long: string };
+        Insert: { id_serie?: string; libelle_court: string; libelle_long: string };
+        Update: { libelle_court?: string; libelle_long?: string };
+        Relationships: [];
+      };
+      source: {
+        Row: { id_source: string; libelle: string; est_plateforme: boolean };
+        Insert: { id_source?: string; libelle: string; est_plateforme?: boolean };
+        Update: { libelle?: string; est_plateforme?: boolean };
+        Relationships: [];
+      };
+      produit: {
+        Row: {
+          id_produit: string;
+          nom: string;
+          statut: Database["public"]["Enums"]["statut_produit"];
+          id_type_item: string;
+          id_serie: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id_produit?: string;
+          nom: string;
+          statut?: Database["public"]["Enums"]["statut_produit"];
+          id_type_item: string;
+          id_serie?: string | null;
+          created_by?: string | null;
+        };
+        Update: {
+          nom?: string;
+          statut?: Database["public"]["Enums"]["statut_produit"];
+          id_type_item?: string;
+          id_serie?: string | null;
+        };
+        Relationships: [
+          FK<"produit_id_type_item_fkey", "id_type_item", "type_item", "id_type_item">,
+          FK<"produit_id_serie_fkey", "id_serie", "serie", "id_serie">,
+          FK<"produit_created_by_fkey", "created_by", "profil", "id_user">,
+        ];
+      };
+      operation: {
+        Row: {
+          id_operation: string;
+          type_operation: Database["public"]["Enums"]["type_operation"];
+          flux: Database["public"]["Enums"]["flux_operation"];
+          quantite: number;
+          prix_unitaire: number;
+          date_operation: string;
+          id_user: string;
+          id_produit: string;
+          id_source: string;
+          nom_libre: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id_operation?: string;
+          type_operation: Database["public"]["Enums"]["type_operation"];
+          flux: Database["public"]["Enums"]["flux_operation"];
+          quantite: number;
+          prix_unitaire: number;
+          date_operation?: string;
+          id_user?: string;
+          id_produit: string;
+          id_source: string;
+          nom_libre?: string | null;
+        };
+        Update: {
+          flux?: Database["public"]["Enums"]["flux_operation"];
+          quantite?: number;
+          prix_unitaire?: number;
+          date_operation?: string;
+          id_produit?: string;
+          id_source?: string;
+          nom_libre?: string | null;
+        };
+        Relationships: [
+          FK<"operation_id_user_fkey", "id_user", "profil", "id_user">,
+          FK<"operation_id_produit_fkey", "id_produit", "produit", "id_produit">,
+          FK<"operation_id_source_fkey", "id_source", "source", "id_source">,
+        ];
+      };
+      lier: {
+        Row: { id_operation_vente: string; id_operation_achat: string; quantite: number };
+        Insert: { id_operation_vente: string; id_operation_achat: string; quantite: number };
+        Update: { quantite?: number };
+        Relationships: [
+          FK<"lier_id_operation_vente_fkey", "id_operation_vente", "operation", "id_operation">,
+          FK<"lier_id_operation_achat_fkey", "id_operation_achat", "operation", "id_operation">,
+        ];
+      };
+      groupe: {
+        Row: { id_groupe: string; nom: string; date_creation: string; code_invitation: string };
+        Insert: { id_groupe?: string; nom: string; date_creation?: string; code_invitation?: string };
+        Update: { nom?: string };
+        Relationships: [];
+      };
+      appartenir: {
+        Row: {
+          id_user: string;
+          id_groupe: string;
+          role: Database["public"]["Enums"]["role_groupe"];
+          date_adhesion: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          FK<"appartenir_id_user_fkey", "id_user", "profil", "id_user">,
+          FK<"appartenir_id_groupe_fkey", "id_groupe", "groupe", "id_groupe">,
+        ];
+      };
+    };
+    Views: {
+      stock_achat: {
+        Row: {
+          id_operation: string;
+          id_user: string;
+          flux: Database["public"]["Enums"]["flux_operation"];
+          id_produit: string;
+          id_source: string;
+          nom_libre: string | null;
+          date_operation: string;
+          created_at: string;
+          quantite: number;
+          prix_unitaire: number;
+          quantite_vendue: number;
+          quantite_restante: number;
+        };
+        Relationships: [
+          FK<"operation_id_produit_fkey", "id_produit", "produit", "id_produit">,
+          FK<"operation_id_source_fkey", "id_source", "source", "id_source">,
+        ];
+      };
+    };
+    Functions: {
+      is_admin: { Args: never; Returns: boolean };
+      est_membre: { Args: { p_id_groupe: string }; Returns: boolean };
+      partage_groupe: { Args: { p_id_user: string }; Returns: boolean };
+      pseudo_disponible: { Args: { p_pseudo: string }; Returns: boolean };
+      enregistrer_vente: { Args: VenteArgs; Returns: string };
+      modifier_vente: { Args: VenteArgs & { p_id_operation: string }; Returns: undefined };
+      fusionner_produit: { Args: { p_id_source: string; p_id_cible: string }; Returns: undefined };
+      creer_groupe: { Args: { p_nom: string }; Returns: string };
+      rejoindre_groupe: { Args: { p_code: string }; Returns: string };
+      quitter_groupe: { Args: { p_id_groupe: string }; Returns: undefined };
+    };
+    Enums: {
+      type_operation: "achat" | "vente";
+      flux_operation: "scalp" | "collection";
+      statut_produit: "pending" | "approved";
+      role_groupe: "createur" | "membre";
+    };
+    CompositeTypes: { [_ in never]: never };
+  };
+};
+
+// Paramètres communs de enregistrer_vente / modifier_vente.
+type VenteArgs = {
+  p_flux: Database["public"]["Enums"]["flux_operation"];
+  p_id_produit: string;
+  p_id_source: string;
+  p_quantite: number;
+  p_prix_unitaire: number;
+  p_date_operation: string;
+  p_nom_libre: string | null;
+  // [{ id_operation_achat, quantite }]
+  p_liens: Json;
+};
+
+type PublicSchema = Database["public"];
+
+export type Tables<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Row"];
+export type TablesInsert<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Insert"];
+export type TablesUpdate<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Update"];
+export type Views<T extends keyof PublicSchema["Views"]> = PublicSchema["Views"][T]["Row"];
+export type Enums<T extends keyof PublicSchema["Enums"]> = PublicSchema["Enums"][T];

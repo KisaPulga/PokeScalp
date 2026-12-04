@@ -1,0 +1,147 @@
+# PokeScalp — Cahier des charges (référence)
+
+## 1. Stack technique
+
+Next.js (App Router), TypeScript strict, Supabase (PostgreSQL + Auth), Tailwind CSS, shadcn/ui, Lucide React,
+Recharts, Zod, React Hook Form, déploiement Vercel. Pas de backend externe supplémentaire.
+
+## 2. Règles de travail
+
+- Séparer composants, services, repositories et server actions ; pas de logique métier dans les composants React.
+- TypeScript strict, composants réutilisables, pas de répétition.
+- Aucune clé secrète dans le frontend ; variables d'environnement pour Supabase.
+- Ne jamais contourner ni désactiver la RLS.
+- Gérer les erreurs et les états de chargement.
+- Pas de fausses données en production, pas de bouton sans fonctionnalité.
+- Ne pas passer à l'étape suivante tant que l'étape actuelle ne fonctionne pas.
+
+## 3. Concept
+
+Application mobile-first de gestion de portefeuille Pokémon : achats, ventes, stock restant, bénéfices, ROI,
+statistiques, comparaison entre amis via des groupes.
+
+Deux flux aux fonctionnalités et calculs identiques, séparés dans les stats et affichages :
+
+- **SCALP** : achat-revente, suivi des bénéfices et du ROI.
+- **COLLECTION** : articles conservés, suivi de la valeur du stock et de la plus-value.
+- Onglet **TOTAL** = somme des deux.
+
+Une vente Scalp ne peut jamais être liée à un achat Collection, et inversement.
+
+## 4. Design
+
+Moderne, professionnel, épuré (dashboard financier / SaaS premium). Fond sombre, cartes légèrement contrastées,
+bordures discrètes, coins arrondis, typographie moderne. Vert = bénéfices, rouge = pertes, orange `#FFAF40` = éléments
+interactifs (décision du 2026-12-05, remplace bleu/violet). Parfaitement responsive, sans surcharge.
+
+- **Mobile (~390 px)** : menu burger en haut à droite, utilisation au doigt, bouton flottant « + » pour ajouter
+  une opération, tableaux adaptés.
+- **Desktop (~1440 px)** : sidebar fixe à gauche, contenu à droite, dashboard avec plusieurs cartes.
+
+## 5. Authentification (Supabase Auth)
+
+Inscription email + mot de passe, connexion, déconnexion, session par cookies, protection des routes privées,
+redirection si non connecté. Profil créé automatiquement à l'inscription. Pseudo unique. L'utilisateur ne peut
+jamais modifier lui-même son statut administrateur.
+
+## 6. Modèle de données
+
+- **Profil** : id_user (UUID, PK, réf. auth.users), pseudo (unique), is_admin (bool, false par défaut)
+- **Groupe** : id_groupe (UUID), nom, date_creation, code_invitation (unique)
+- **Appartenir** : id_user, id_groupe, role (créateur | membre) — PK (id_user, id_groupe)
+- **TypeItem** : id_type_item (UUID), libelle — ex. Booster, ETB, Display, Carte, Autre
+- **Serie** : id_serie (UUID), libelle_court, libelle_long
+- **Produit** : id_produit (UUID), nom, statut (pending | approved), id_type_item, id_serie (nullable),
+  created_by (nullable)
+  - Un produit proposé par un utilisateur est `pending` ; seul son créateur peut le voir et l'utiliser.
+  - Un admin peut l'approuver ou le fusionner avec un produit existant.
+  - Les cartes ne sont pas cataloguées : produit générique « Carte », nom précis dans `operation.nom_libre`.
+- **Source** : id_source (UUID), libelle, est_plateforme (bool) — ex. Cardmarket, eBay, Vinted, Leboncoin,
+  Boutique, RMP, Autre
+- **Operation** : id_operation (UUID), type_operation (achat | vente), flux (scalp | collection),
+  quantite (entier > 0), prix_unitaire (numérique), date_operation, id_user, id_produit, id_source,
+  nom_libre (nullable). Le prix total n'est pas stocké : `quantite × prix_unitaire`.
+- **Lier** : id_operation_vente, id_operation_achat, quantite (entier > 0) — PK (vente, achat)
+
+## 7. Règles métier (côté serveur ET base de données)
+
+Une vente est liée explicitement aux achats correspondants. Jamais de prix moyen : le bénéfice se calcule via
+les liens. Exemple : achat 5 × 10 €, vente 2 × 15 € liée → bénéfice 2 × (15 − 10) = 10 €, stock restant 3.
+
+Contraintes sur Lier :
+
+- une vente peut être liée à plusieurs achats, un achat à plusieurs ventes ;
+- Σ quantités liées d'une vente ≤ quantité vendue. **Décision du 2026-12-05 (remplace « exactement égale ») :**
+  une vente peut être liée partiellement ou pas du tout (articles achetés avant l'app, cadeaux…). La partie non
+  liée n'a pas de coût connu : elle ne touche pas au stock et n'entre ni dans le bénéfice ni dans le ROI ; elle
+  est comptée dans le total vendu et signalée comme « vente sans achat associé » ;
+- Σ quantités liées d'un achat ≤ quantité achetée ;
+- même utilisateur, même flux, même produit (et même `nom_libre` pour les cartes) ;
+- une vente ne peut pas être antérieure à l'achat ;
+- protégé par fonctions SQL / triggers, y compris en cas de requêtes concurrentes.
+
+FIFO : à la création d'une vente, proposer les achats les plus anciens en premier ; liens modifiables à la main.
+
+Suppression : supprimer une vente supprime ses liens et libère le stock ; un achat lié à des ventes ne peut pas
+être supprimé ; une modification d'achat ou de vente recalcule les données concernées.
+
+## 8. Pages
+
+- **Home** (publique) : logo, présentation rapide, boutons Se connecter / S'inscrire.
+- **Main** : dernières opérations (achats et ventes), badge Scalp/Collection, recherche, bouton flottant « + ».
+- **Stock** : onglets Scalp / Collection / Tout ; articles en stock avec nom, type, quantité restante, prix d'achat
+  associé, valeur totale du stock.
+- **Historique** : onglets Scalp / Collection / Tout, filtres Tout / Achats / Ventes ; recherche, modification,
+  suppression, détail d'une opération.
+- **Ajouter une opération** : flux, type, produit, type d'article, quantité, prix unitaire, date, source,
+  nom libre si nécessaire. Pour une vente : achats disponibles, FIFO proposé, stock disponible affiché.
+  Produit inexistant → proposer de le créer en `pending`.
+- **Dashboard** : onglets Scalp / Collection / Total ; total acheté, total vendu, stock restant, valeur du stock
+  par catégorie, bénéfices, ROI sur les ventes (coûts d'acquisition réellement liés aux quantités vendues),
+  ROI sur tous les achats (investissement total) ; graphiques.
+- **Profil** : pseudo, infos du compte, export Excel (uniquement les opérations dont la source a
+  `est_plateforme = true`), déconnexion.
+
+## 9. Groupes et leaderboard (phase secondaire)
+
+Créer un groupe, générer un code d'invitation, rejoindre avec un code, quitter, voir les membres.
+Leaderboard classé par bénéfice par défaut, statistique de classement modifiable, stats agrégées.
+Données partagées : bénéfice, ROI, nombre de ventes, investissement (masquable par chaque utilisateur).
+Opérations individuelles strictement privées ; agrégats via fonction SQL sécurisée uniquement.
+
+## 10. Sécurité Supabase
+
+RLS sur toutes les tables : opérations privées à leur propriétaire ; profil modifiable uniquement par son
+propriétaire ; impossible de se donner les droits admin ; groupes visibles par leurs membres ; produits pending
+visibles par leur créateur et les admins ; leaderboard via fonctions SQL sécurisées. Clé publishable côté
+client, `service_role` uniquement côté serveur et seulement si nécessaire. Ne jamais désactiver la RLS.
+
+## 11. Architecture
+
+app/, components/ (+ components/ui/ shadcn), lib/ (+ lib/supabase/ clients browser et server), repositories/,
+services/, actions/, types/, schemas/, supabase/ (migrations, fonctions, seed). Adaptable en gardant la
+séparation des responsabilités.
+
+## 12. Déploiement
+
+Compatible Vercel : variables d'environnement, configuration Supabase, build sans erreur, gestion des
+migrations, instructions GitHub ↔ Vercel ↔ Supabase, `.env.example` sans clé réelle.
+
+## 13. Ordre de développement
+
+1. **Initialisation** : vérification, dépendances, config Next/Tailwind/shadcn, structure, première interface
+   responsive.
+2. **Supabase** : migrations, enums, tables, relations, contraintes, triggers, RLS, création auto du profil.
+3. **Authentification** : inscription, connexion, déconnexion, sessions, protection des pages.
+4. **Fonctionnalités principales** : achats, ventes, liens vente/achat, FIFO, stock, historique,
+   modification/suppression.
+5. **Dashboard** : statistiques, bénéfice, ROI, séparation Scalp/Collection/Total, graphiques.
+6. **Secondaire** : export Excel, profil, produits en attente, administration.
+7. **Groupes** : création/gestion, invitations, leaderboard sécurisé.
+8. **Finalisation** : tests, règles métier, responsive, optimisation, préparation Vercel.
+
+## 14. Consignes
+
+Vraie application utilisable. Vérifier que le code compile avant de passer à la suite. S'arrêter et expliquer
+précisément quoi faire dès qu'une action externe est nécessaire (Supabase, clés, Vercel). Ne jamais supposer
+qu'une configuration externe est déjà faite.
