@@ -33,6 +33,6 @@ function redirectKeepingCookies(request: NextRequest, response: NextResponse, pa
 }
 
 export const config = {
-  // Toutes les routes sauf les fichiers statiques et les images.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // Toutes les routes sauf les fichiers statiques, les images et le manifest de l'app (lu sans session).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };
