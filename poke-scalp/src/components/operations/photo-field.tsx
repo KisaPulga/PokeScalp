@@ -22,7 +22,8 @@ type Chargement = { cle: string } & ({ etat: "ok"; photos: PhotoCatalogue[] } | 
 
 // Photo de l'article, par ordre de priorité :
 // 1. photoPerso : photo prise par l'utilisateur (depuis son téléphone), chemin dans son dossier privé ;
-// 2. value : photo choisie dans le catalogue de l'extension (cartes, ou produits scellés) ;
+// 2. value : photo choisie dans le catalogue de l'extension (cartes, ou produits scellés) ; onChange reçoit
+//    aussi la carte ou le produit choisi, pour remplir l'article ;
 // 3. photoProduit : celle du produit.
 export function PhotoField({
   value,
@@ -38,7 +39,7 @@ export function PhotoField({
   disabled,
 }: {
   value: string | null;
-  onChange: (url: string | null) => void;
+  onChange: (url: string | null, photo?: PhotoCatalogue) => void;
   photoPerso: string | null;
   onPhotoPersoChange: (chemin: string | null) => void;
   // Lien d'affichage de la photo déjà enregistrée (modification).
@@ -108,9 +109,9 @@ export function PhotoField({
   };
 
   // Une photo du catalogue remplace celle de l'utilisateur.
-  const choisir = (url: string) => {
+  const choisir = (url: string, photo: PhotoCatalogue) => {
     retirerPerso();
-    onChange(url);
+    onChange(url, photo);
     setOuvert(false);
   };
 
@@ -227,7 +228,7 @@ function PhotoChoix({
 }: {
   photo: PhotoCatalogue;
   choisie: string | null;
-  onChoisir: (url: string) => void;
+  onChoisir: (url: string, photo: PhotoCatalogue) => void;
 }) {
   const { url, onError } = usePhotoCatalogue(photo);
   if (!url) return null;
@@ -235,7 +236,7 @@ function PhotoChoix({
     <li>
       <button
         type="button"
-        onClick={() => onChoisir(url)}
+        onClick={() => onChoisir(url, photo)}
         aria-pressed={url === choisie || photo.url === choisie}
         className="flex h-full w-full flex-col gap-1 rounded-lg p-1.5 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary/15 aria-pressed:ring-1 aria-pressed:ring-primary"
       >

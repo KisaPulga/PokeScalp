@@ -20,6 +20,7 @@ import type { Lien } from "@/lib/fifo";
 import { aujourdhui, formatEuro } from "@/lib/format";
 import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation } from "@/lib/gradation";
 import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_LABEL } from "@/lib/labels";
+import { type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
 import { produitParDefaut, produitsPourSerie } from "@/lib/produit";
 import { decomposerType, precisionsDe, produitCorrespond, typesPrincipaux } from "@/lib/type-item";
 import { createOperationAction, updateOperationAction } from "@/server/actions/operation.action";
@@ -207,6 +208,20 @@ export function OperationForm({
     if (produit?.id_serie) setValue("id_serie", produit.id_serie);
   };
 
+  // Photo prise dans le catalogue : elle remplit l'article (nom de la carte, ou produit scellé de même photo).
+  const choisirPhoto = (url: string | null, photo?: PhotoCatalogue) => {
+    setValue("image_url", url);
+    if (!photo || verrouille) return;
+    if (nomLibreRequis) {
+      setValue("nom_libre", nomDeCarte(photo), { shouldValidate: true });
+      return;
+    }
+    const produit = produits.find((p) => p.image_url !== null && (p.image_url === photo.url || p.image_url === photo.secours));
+    if (!produit) return;
+    setType(decomposerType(catalogue.types, produit.id_type_item));
+    choisirProduit(produit);
+  };
+
   const produitCree = (produit: ProduitOption) => {
     setProduits((liste) => [...liste, produit].sort((a, b) => a.nom.localeCompare(b.nom, "fr")));
     setType(decomposerType(catalogue.types, produit.id_type_item));
@@ -357,7 +372,7 @@ export function OperationForm({
       {typeItem && (
         <PhotoField
           value={imageUrl}
-          onChange={(url) => setValue("image_url", url)}
+          onChange={choisirPhoto}
           photoPerso={photoPerso}
           onPhotoPersoChange={(chemin) => setValue("photo_perso", chemin)}
           photoPersoUrl={photoPersoUrl}

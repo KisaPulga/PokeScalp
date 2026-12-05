@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { SegmentedControl } from "@/components/segmented";
 import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
-import { type PhotoCatalogue, filtrerPhotos } from "@/lib/photo";
+import { type PhotoCatalogue, filtrerPhotos, nomDeCarte } from "@/lib/photo";
 import { type CarteDuSet, etatDuSet } from "@/lib/set";
 import type { LotStock } from "@/lib/stock";
 import { hrefAvec } from "@/lib/url";
@@ -173,7 +173,7 @@ function CarteSet({ carte, idSerie }: { carte: CarteDuSet; idSerie: string }) {
             type: "achat",
             flux: "collection",
             carte: 1,
-            nom: carte.numero ? `${carte.nom} ${carte.numero}` : carte.nom,
+            nom: nomDeCarte(carte),
             serie: idSerie,
             image: photo.url ?? undefined,
           })}
