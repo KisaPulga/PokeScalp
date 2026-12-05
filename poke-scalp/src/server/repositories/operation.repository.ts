@@ -53,7 +53,12 @@ export const operationRepository = {
     const supabase = await createClient();
     const or = filtreRecherche(recherche);
     return toutesLesLignes((from, to) => {
-      let query = supabase.from("operation_detail").select("*").eq("type_operation", "achat").gt("quantite_restante", 0);
+      // Lots encore en stock, et lots ouverts (récapitulatif « Ouverts · hors stock »).
+      let query = supabase
+        .from("operation_detail")
+        .select("*")
+        .eq("type_operation", "achat")
+        .or("quantite_restante.gt.0,quantite_ouverte.gt.0");
       if (flux) query = query.eq("flux", flux);
       if (or) query = query.or(or);
       return query.order("produit_nom").order("date_operation").order("created_at").order("id_operation").range(from, to);
@@ -140,6 +145,11 @@ export const operationRepository = {
   async enregistrerVente(args: VenteArgs) {
     const supabase = await createClient();
     return supabase.rpc("enregistrer_vente", args);
+  },
+
+  async ouvrir(id: string, quantite: number) {
+    const supabase = await createClient();
+    return supabase.rpc("ouvrir_achat", { p_id_operation: id, p_quantite: quantite });
   },
 
   async modifierVente(id: string, args: VenteArgs) {

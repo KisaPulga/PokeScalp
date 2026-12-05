@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDownIcon, PackageIcon, SearchIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, PackageIcon, PackageOpenIcon, SearchIcon, XIcon } from "lucide-react";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { ArticlePhoto } from "@/components/article-photo";
 import { EmptyState } from "@/components/empty-state";
@@ -15,10 +15,9 @@ import {
   type FluxFiltre,
   type LigneStock,
   type LotStock,
-  TYPE_BOOSTER,
   filtrerLots,
   grouperStock,
-  recapBoostersOuverts,
+  recapOuverts,
   separerCartes,
   typesPresents,
 } from "@/lib/stock";
@@ -26,6 +25,7 @@ import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { SetView } from "@/components/blocs/set-view";
 import type { PhotoCatalogue } from "@/lib/photo";
+import { OuvertsDialog } from "./ouverts-dialog";
 import { StockDetailDialog } from "./stock-detail-dialog";
 
 const FLUX_OPTIONS = [
@@ -61,8 +61,10 @@ export function StockView({
   const flux: FluxFiltre = onglet === "set" ? "tout" : onglet;
   const [typesMasques, setTypesMasques] = useState<string[]>([]);
   const [recherche, setRecherche] = useState("");
-  const [detail, setDetail] = useState<LigneStock | null>(null);
+  // Clé de la ligne affichée : la fenêtre suit le stock à jour (après une ouverture, une vente...).
+  const [detailCle, setDetailCle] = useState<string | null>(null);
   const [cartesOuvertes, setCartesOuvertes] = useState(false);
+  const [voirOuverts, setVoirOuverts] = useState(false);
 
   const types = useMemo(() => typesPresents(lots), [lots]);
   const visibles = useMemo(
@@ -70,7 +72,8 @@ export function StockView({
     [lots, flux, typesMasques, recherche]
   );
   const { lignes, quantite, valeur } = useMemo(() => grouperStock(visibles), [visibles]);
-  const boosters = useMemo(() => recapBoostersOuverts(visibles), [visibles]);
+  const ouverts = useMemo(() => recapOuverts(visibles), [visibles]);
+  const detail = lignes.find((l) => l.cle === detailCle) ?? null;
   // Une recherche montre directement les cartes trouvées.
   const regroupees = useMemo(
     () => (set !== undefined && !recherche.trim() ? separerCartes(lignes) : null),
@@ -109,7 +112,8 @@ export function StockView({
     );
   }
 
-  const rien = lignes.length === 0 && boosters.quantite === 0;
+  const rien = lignes.length === 0 && ouverts.quantite === 0;
+  const retour = hrefAvec(chemin, {}, { flux: onglet }, { flux: "tout" });
 
   return (
     <div className="flex flex-col gap-4">
@@ -147,13 +151,20 @@ export function StockView({
         <EmptyState icon={PackageIcon} title="Aucun article ne correspond" description="Change de flux, de type ou de recherche." />
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {boosters.quantite > 0 && (
-            <li className="flex flex-col rounded-xl border border-dashed border-border p-3">
-              <p className="text-xs text-muted-foreground">{TYPE_BOOSTER}s ouverts · Collection</p>
-              <p className="mt-auto pt-3 text-lg font-semibold tabular-nums">{formatEuro(boosters.valeur)}</p>
-              <p className="text-xs text-muted-foreground">
-                {pluriel(boosters.quantite, "booster")} · hors stock
-              </p>
+          {ouverts.quantite > 0 && (
+            <li>
+              <button
+                type="button"
+                onClick={() => setVoirOuverts(true)}
+                className="flex h-full w-full flex-col rounded-xl border border-dashed border-border p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="truncate text-xs text-muted-foreground">Ouverts · hors stock</span>
+                  <PackageOpenIcon aria-hidden className="size-4 text-muted-foreground" />
+                </span>
+                <span className="mt-auto pt-3 text-lg font-semibold tabular-nums">{formatEuro(ouverts.valeur)}</span>
+                <span className="text-xs text-muted-foreground">{pluriel(ouverts.quantite, "article")}</span>
+              </button>
             </li>
           )}
           {regroupees && regroupees.cartes.length > 0 && (
@@ -194,7 +205,7 @@ export function StockView({
             </li>
           )}
           {(regroupees ? regroupees.autres : lignes).map((ligne) => (
-            <LigneTuile key={ligne.cle} ligne={ligne} avecFlux={flux === "tout"} onClick={() => setDetail(ligne)} />
+            <LigneTuile key={ligne.cle} ligne={ligne} avecFlux={flux === "tout"} onClick={() => setDetailCle(ligne.cle)} />
           ))}
         </ul>
       )}
@@ -204,16 +215,26 @@ export function StockView({
           <h3 className="text-sm font-semibold text-muted-foreground">Cartes</h3>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {regroupees.cartes.map((ligne) => (
-              <LigneTuile key={ligne.cle} ligne={ligne} avecFlux={flux === "tout"} onClick={() => setDetail(ligne)} />
+              <LigneTuile key={ligne.cle} ligne={ligne} avecFlux={flux === "tout"} onClick={() => setDetailCle(ligne.cle)} />
             ))}
           </ul>
         </section>
       )}
 
-      <StockDetailDialog
-        ligne={detail}
-        onClose={() => setDetail(null)}
-        retour={hrefAvec(chemin, {}, { flux: onglet }, { flux: "tout" })}
+      <StockDetailDialog ligne={detail} onClose={() => setDetailCle(null)} retour={retour} />
+      <OuvertsDialog
+        open={voirOuverts}
+        onClose={() => setVoirOuverts(false)}
+        lots={ouverts.lots}
+        retour={retour}
+        voirSet={
+          avecSet
+            ? () => {
+                setVoirOuverts(false);
+                changerFlux("set");
+              }
+            : undefined
+        }
       />
     </div>
   );

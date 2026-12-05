@@ -3,7 +3,6 @@
 // liés à un achat (coût réel), et il est compté à la date de la vente.
 
 import { arrondi } from "./fifo";
-import { estBoosterOuvert } from "./stock";
 
 export const PERIODES = ["semaine", "mois", "annee", "tout"] as const;
 export type Periode = (typeof PERIODES)[number];
@@ -172,14 +171,14 @@ export function calculerStats(operations: OperationStat[], inter: Intervalle): {
 export type StockCategorie = { categorie: string; quantite: number; valeur: number };
 
 // Valeur actuelle du stock par type d'article (quantité restante × prix d'achat réel du lot).
-// Les boosters ouverts de la Collection ne sont plus du stock : ils sont exclus.
+// Les articles ouverts ne sont plus du stock : quantite_restante les exclut déjà.
 export function stockParCategorie(
-  lots: { flux: "scalp" | "collection"; type_libelle: string; quantite_restante: number | null; prix_unitaire: number }[]
+  lots: { type_libelle: string; quantite_restante: number | null; prix_unitaire: number }[]
 ): StockCategorie[] {
   const parType = new Map<string, StockCategorie>();
   for (const lot of lots) {
     const q = lot.quantite_restante ?? 0;
-    if (q <= 0 || estBoosterOuvert(lot)) continue;
+    if (q <= 0) continue;
     const c = parType.get(lot.type_libelle) ?? { categorie: lot.type_libelle, quantite: 0, valeur: 0 };
     c.quantite += q;
     c.valeur = arrondi(c.valeur + q * Number(lot.prix_unitaire));

@@ -6,7 +6,7 @@ import type { Enums } from "@/types/database.types";
 type Flux = Enums<"flux_operation">;
 export type FluxFiltre = "tout" | Flux;
 
-// Un lot = un achat dont il reste des articles.
+// Un lot = un achat dont il reste des articles (ou dont des articles ont été ouverts).
 export type LotStock = {
   id_operation: string;
   flux: Flux;
@@ -31,15 +31,17 @@ export type LotStock = {
   source_libelle: string;
   date_operation: string;
   quantite_restante: number;
+  // Articles ouverts : sortis du stock, mais toujours comptés dans les achats.
+  quantite_ouverte: number;
+  // Scellé / booster de la Collection : peut être ouvert.
+  ouvrable: boolean;
   prix_unitaire: number;
 };
 
-export const TYPE_BOOSTER = "Booster";
-
-// Les boosters de la Collection sont ouverts : ils n'existent plus en stock,
-// on n'en garde qu'un récapitulatif de l'argent dépensé. Ceux du Scalp restent du stock à revendre.
-export function estBoosterOuvert(lot: Pick<LotStock, "flux" | "type_libelle">): boolean {
-  return lot.flux === "collection" && lot.type_libelle === TYPE_BOOSTER;
+// Seuls les scellés et boosters (pas les cartes) achetés pour la Collection peuvent être ouverts :
+// ils sortent alors du stock mais restent dans les statistiques d'achat (règle aussi vérifiée par la base).
+export function peutOuvrir(achat: { flux: Flux; nom_libre_requis: boolean }): boolean {
+  return achat.flux === "collection" && !achat.nom_libre_requis;
 }
 
 export type FiltresStock = {
@@ -97,12 +99,12 @@ export type LigneStock = {
   lots: LotStock[];
 };
 
-// Regroupe les lots par produit (et carte, avec sa gradation), par série et par flux. Les boosters ouverts sont exclus.
+// Regroupe les lots par produit (et carte, avec sa gradation), par série et par flux. Les articles ouverts sont exclus.
 // Valeur = Σ quantité restante × prix d'achat réel du lot (jamais de prix moyen).
 export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite: number; valeur: number } {
   const lignes = new Map<string, LigneStock>();
   for (const lot of lots) {
-    if (lot.quantite_restante <= 0 || estBoosterOuvert(lot)) continue;
+    if (lot.quantite_restante <= 0) continue;
     const cle = `${lot.flux}|${lot.id_produit}|${(lot.nom_libre ?? "").toLowerCase()}|${lot.id_gradation ?? ""}|${lot.note_gradation ?? ""}|${lot.label_gradation ?? ""}|${lot.id_serie ?? ""}`;
     let ligne = lignes.get(cle);
     if (!ligne) {
@@ -145,16 +147,20 @@ export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite
   };
 }
 
-// Argent mis dans les boosters ouverts (Collection).
-export function recapBoostersOuverts(lots: LotStock[]): { quantite: number; valeur: number } {
-  let quantite = 0;
-  let valeur = 0;
-  for (const lot of lots) {
-    if (!estBoosterOuvert(lot)) continue;
-    quantite += lot.quantite_restante;
-    valeur += lot.quantite_restante * lot.prix_unitaire;
-  }
-  return { quantite, valeur: arrondi(valeur) };
+// Articles ouverts (hors stock) : les achats concernés et l'argent qu'on y a mis.
+export function recapOuverts(lots: LotStock[]): { lots: LotStock[]; quantite: number; valeur: number } {
+  const ouverts = lots
+    .filter((lot) => lot.quantite_ouverte > 0)
+    .sort(
+      (a, b) =>
+        (a.nom_libre ?? a.produit_nom).localeCompare(b.nom_libre ?? b.produit_nom, "fr") ||
+        a.date_operation.localeCompare(b.date_operation)
+    );
+  return {
+    lots: ouverts,
+    quantite: ouverts.reduce((s, l) => s + l.quantite_ouverte, 0),
+    valeur: arrondi(ouverts.reduce((s, l) => s + l.quantite_ouverte * l.prix_unitaire, 0)),
+  };
 }
 
 // Types d'article présents, dans l'ordre alphabétique.

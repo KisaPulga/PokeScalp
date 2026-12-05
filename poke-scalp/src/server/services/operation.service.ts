@@ -4,8 +4,8 @@ import { catalogueService } from "./catalogue.service";
 import { photoPersoService } from "./photo-perso.service";
 import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
 import { type AchatDisponible, arrondi } from "@/lib/fifo";
-import type { LotStock } from "@/lib/stock";
-import type { AchatsDisponiblesInput, ListeFiltres, OperationValues } from "@/schemas/operation.schema";
+import { type LotStock, peutOuvrir } from "@/lib/stock";
+import type { AchatsDisponiblesInput, ListeFiltres, OperationValues, OuvertureInput } from "@/schemas/operation.schema";
 import type { Views } from "@/types/database.types";
 
 export type OperationDetail = Views<"operation_detail">;
@@ -150,8 +150,18 @@ export const operationService = {
       source_libelle: o.source_libelle,
       date_operation: o.date_operation,
       quantite_restante: o.quantite_restante ?? 0,
+      quantite_ouverte: o.quantite_ouverte,
+      ouvrable: peutOuvrir(o),
       prix_unitaire: Number(o.prix_unitaire),
     }));
+  },
+
+  // Ouvre des articles d'un achat (quantite < 0 : les remet en stock). La base vérifie le stock restant
+  // et que l'achat est bien un scellé / booster de la Collection.
+  async ouvrir({ id_operation, quantite }: OuvertureInput): Promise<number> {
+    const { data, error } = await operationRepository.ouvrir(id_operation, quantite);
+    throwIfDbError(error);
+    return data ?? 0;
   },
 
   async detail(id: string): Promise<OperationAvecLiens | null> {

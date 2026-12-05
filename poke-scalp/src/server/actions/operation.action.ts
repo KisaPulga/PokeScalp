@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
 import type { AchatDisponible } from "@/lib/fifo";
-import { achatsDisponiblesSchema, operationSchema, produitSchema } from "@/schemas/operation.schema";
+import { achatsDisponiblesSchema, operationSchema, ouvertureSchema, produitSchema } from "@/schemas/operation.schema";
 import { idSchema } from "@/schemas/serie.schema";
 import { catalogueService, type ProduitOption } from "../services/catalogue.service";
 import { operationService } from "../services/operation.service";
@@ -38,6 +38,14 @@ export async function updateOperationAction(id: unknown, input: unknown): Promis
 export async function deleteOperationAction(id: unknown): Promise<ActionResult> {
   await requireUser();
   const result = await validated(idSchema, id, (id) => operationService.supprimer(id));
+  if (result.ok) rafraichir();
+  return result;
+}
+
+// Ouvre (ou remet en stock, quantité négative) des articles d'un achat Collection.
+export async function ouvrirAchatAction(input: unknown): Promise<ActionResult<number>> {
+  await requireUser();
+  const result = await validated(ouvertureSchema, input, (data) => operationService.ouvrir(data));
   if (result.ok) rafraichir();
   return result;
 }
