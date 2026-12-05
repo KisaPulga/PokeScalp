@@ -20,6 +20,8 @@ export type PhotoCatalogue = {
   url: string;
   // Sous-set de l'extension (ex. « Collection Classique »), absent pour les cartes principales.
   sous_set?: string;
+  // Photo TCGplayer à utiliser si celle de TCGdex ne se charge pas.
+  secours?: string;
 };
 
 // Cartes : catalogue des cartes de l'extension ; sinon : produits scellés (ETB, bundles, coffrets...).

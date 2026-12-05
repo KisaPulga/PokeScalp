@@ -7,6 +7,7 @@ import { PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { SegmentedControl } from "@/components/segmented";
+import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
 import { type PhotoCatalogue, filtrerPhotos } from "@/lib/photo";
 import { type CarteDuSet, etatDuSet } from "@/lib/set";
 import type { LotStock } from "@/lib/stock";
@@ -138,21 +139,30 @@ function Progression({
 function CarteSet({ carte, idSerie }: { carte: CarteDuSet; idSerie: string }) {
   const possedee = carte.quantite > 0;
   const titre = `${carte.nom}${carte.numero ? ` n° ${carte.numero}` : ""}`;
+  const photo = usePhotoCatalogue(carte);
   return (
     <li className="flex flex-col gap-1 p-1">
       <span className="relative flex aspect-[245/337] items-center justify-center">
-        <Image
-          src={carte.url}
-          alt={`${titre} : ${possedee ? `${carte.quantite} en stock` : "manquante"}`}
-          width={245}
-          height={337}
-          unoptimized
-          loading="lazy"
-          className={cn(
-            "h-auto max-h-full w-auto max-w-full rounded-[4%] transition duration-200",
-            possedee ? "drop-shadow-md" : "opacity-40 grayscale"
-          )}
-        />
+        {photo.url ? (
+          <Image
+            key={photo.url}
+            src={photo.url}
+            alt={`${titre} : ${possedee ? `${carte.quantite} en stock` : "manquante"}`}
+            width={245}
+            height={337}
+            unoptimized
+            loading="lazy"
+            onError={photo.onError}
+            className={cn(
+              "h-auto max-h-full w-auto max-w-full rounded-[4%] transition duration-200",
+              possedee ? "drop-shadow-md" : "opacity-40 grayscale"
+            )}
+          />
+        ) : (
+          <span className="flex size-full items-center justify-center rounded-[4%] border border-dashed border-border p-2 text-center text-xs text-muted-foreground">
+            {titre}
+          </span>
+        )}
         {carte.quantite > 1 && (
           <span className="absolute top-1 left-1 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums">
             ×{carte.quantite}
@@ -165,7 +175,7 @@ function CarteSet({ carte, idSerie }: { carte: CarteDuSet; idSerie: string }) {
             carte: 1,
             nom: carte.numero ? `${carte.nom} ${carte.numero}` : carte.nom,
             serie: idSerie,
-            image: carte.url,
+            image: photo.url ?? undefined,
           })}
           aria-label={`Ajouter ${titre}`}
           className={cn(buttonVariants({ size: "icon" }), "absolute right-1 bottom-1 rounded-full shadow-md")}

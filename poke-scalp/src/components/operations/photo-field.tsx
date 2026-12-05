@@ -12,6 +12,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { Skeleton } from "@/components/ui/skeleton";
 import { compresserPhoto } from "@/lib/compresser-photo";
 import { type GenrePhoto, type PhotoCatalogue, filtrerPhotos } from "@/lib/photo";
+import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
 import { deposerPhotoAction, photosSerieAction, supprimerPhotoAction } from "@/server/actions/photo.action";
 
 // Au-delà, on demande d'affiner la recherche (une extension peut compter plusieurs centaines de cartes).
@@ -201,31 +202,7 @@ export function PhotoField({
               <>
                 <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {trouvees.slice(0, MAX_AFFICHEES).map((photo) => (
-                    <li key={photo.id}>
-                      <button
-                        type="button"
-                        onClick={() => choisir(photo.url)}
-                        aria-pressed={photo.url === value}
-                        className="flex h-full w-full flex-col gap-1 rounded-lg p-1.5 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary/15 aria-pressed:ring-1 aria-pressed:ring-primary"
-                      >
-                        <span className="relative flex aspect-[3/4] items-center justify-center">
-                          <Image
-                            src={photo.url}
-                            alt=""
-                            width={245}
-                            height={337}
-                            unoptimized
-                            loading="lazy"
-                            className="h-auto max-h-full w-auto max-w-full rounded-md object-contain"
-                          />
-                        </span>
-                        <span className="line-clamp-2 text-xs leading-tight">
-                          {photo.numero && <span className="text-muted-foreground">{photo.numero} · </span>}
-                          {photo.nom}
-                          {photo.sous_set && <span className="block text-muted-foreground">{photo.sous_set}</span>}
-                        </span>
-                      </button>
-                    </li>
+                    <PhotoChoix key={photo.id} photo={photo} choisie={value} onChoisir={choisir} />
                   ))}
                 </ul>
                 {trouvees.length > MAX_AFFICHEES && (
@@ -239,5 +216,48 @@ export function PhotoField({
         </DialogContent>
       </Dialog>
     </Field>
+  );
+}
+
+// Une photo du catalogue (photo de secours TCGplayer si l'image TCGdex ne se charge pas).
+function PhotoChoix({
+  photo,
+  choisie,
+  onChoisir,
+}: {
+  photo: PhotoCatalogue;
+  choisie: string | null;
+  onChoisir: (url: string) => void;
+}) {
+  const { url, onError } = usePhotoCatalogue(photo);
+  if (!url) return null;
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onChoisir(url)}
+        aria-pressed={url === choisie || photo.url === choisie}
+        className="flex h-full w-full flex-col gap-1 rounded-lg p-1.5 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary/15 aria-pressed:ring-1 aria-pressed:ring-primary"
+      >
+        <span className="relative flex aspect-[3/4] items-center justify-center">
+          <Image
+            key={url}
+            src={url}
+            alt=""
+            width={245}
+            height={337}
+            unoptimized
+            loading="lazy"
+            onError={onError}
+            className="h-auto max-h-full w-auto max-w-full rounded-md object-contain"
+          />
+        </span>
+        <span className="line-clamp-2 text-xs leading-tight">
+          {photo.numero && <span className="text-muted-foreground">{photo.numero} · </span>}
+          {photo.nom}
+          {photo.sous_set && <span className="block text-muted-foreground">{photo.sous_set}</span>}
+        </span>
+      </button>
+    </li>
   );
 }

@@ -28,10 +28,13 @@ function mots(texte: string): Set<string> {
   return new Set(normaliser(texte).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((m) => m.replace(/^0+(?=\d)/, "")));
 }
 
-// Un lot correspond à une carte : même photo du catalogue (exact), sinon son nom contient
+// Un lot correspond à une carte : même photo du catalogue (exact, ou sa photo de secours TCGplayer), sinon son nom contient
 // le nom de la carte et son numéro (ex. « Dracaufeu ex 199/165 » pour Dracaufeu ex n° 199).
 function correspond(lot: LotCarte, carte: PhotoCatalogue): boolean {
-  if (lot.image_catalogue) return sansLangue(lot.image_catalogue) === sansLangue(carte.url);
+  if (lot.image_catalogue) {
+    const image = sansLangue(lot.image_catalogue);
+    return image === sansLangue(carte.url) || (carte.secours !== undefined && image === carte.secours);
+  }
   if (!lot.nom_libre || !carte.numero) return false;
   return normaliser(lot.nom_libre).includes(normaliser(carte.nom)) && mots(lot.nom_libre).has(numeroCourt(carte.numero));
 }

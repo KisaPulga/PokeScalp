@@ -75,19 +75,20 @@ async function cartesDuSet(idTcgdex: string | null, idGroupe: number | null): Pr
     const [fr, en] = await Promise.all([ouVide(setTcgdex("fr", idTcgdex), SET_VIDE), ouVide(setTcgdex("en", idTcgdex), SET_VIDE)]);
     nom = fr.name ?? en.name;
     const anglaises = new Map(en.cards.map((c) => [c.localId, c]));
-    const cartes = (fr.cards.length > 0 ? fr.cards : en.cards).map((c) => {
+    const cartes = fr.cards.length > 0 ? fr.cards : en.cards;
+    // Photo TCGplayer de chaque carte : sa photo si TCGdex n'en a pas, sinon une photo de secours
+    // (TCGdex annonce parfois des images pas encore en ligne, ex. Mew R/G/B du 30ᵉ Anniversaire).
+    const tcgplayer = imagesTcgplayer(
+      cartes.map((c) => ({ nomAnglais: anglaises.get(c.localId)?.name ?? c.name, numero: c.localId })),
+      (await produits()).filter((p) => p.numero !== null)
+    );
+    const photos = cartes.flatMap((c, i): PhotoCatalogue[] => {
       const image = c.image ?? anglaises.get(c.localId)?.image;
-      return { carte: c, url: image ? `${image}/low.webp` : null };
+      const secours = tcgplayer[i];
+      const url = image ? `${image}/low.webp` : secours;
+      if (!url) return [];
+      return [{ id: c.id, nom: c.name, numero: c.localId, url, ...(image && secours ? { secours } : {}) }];
     });
-    const sansImage = cartes.filter((c) => c.url === null);
-    if (sansImage.length > 0) {
-      const urls = imagesTcgplayer(
-        sansImage.map(({ carte }) => ({ nomAnglais: anglaises.get(carte.localId)?.name ?? carte.name, numero: carte.localId })),
-        (await produits()).filter((p) => p.numero !== null)
-      );
-      sansImage.forEach((c, i) => (c.url = urls[i]));
-    }
-    const photos = cartes.flatMap(({ carte, url }) => (url ? [{ id: carte.id, nom: carte.name, numero: carte.localId, url }] : []));
     if (photos.length > 0) return { nom, cartes: photos };
   }
   const tous = await produits();
