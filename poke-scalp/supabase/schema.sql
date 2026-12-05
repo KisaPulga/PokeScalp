@@ -72,7 +72,10 @@ create table public.serie (
   symbole_url text check (symbole_url is null or symbole_url ~ '^(https://|/logos/)'),
   -- Catalogues de photos : extension TCGdex (cartes) et groupe TCGplayer (produits scellés).
   tcgdex_id   text check (tcgdex_id is null or tcgdex_id ~ '^[a-z0-9.-]{1,30}$'),
-  tcgplayer_group_id integer check (tcgplayer_group_id is null or tcgplayer_group_id > 0)
+  tcgplayer_group_id integer check (tcgplayer_group_id is null or tcgplayer_group_id > 0),
+  -- Sous-set de cartes vendu avec l'extension (Collection Classique, Galerie de Dresseurs, Coffret Étincelant...).
+  tcgdex_complement text check (tcgdex_complement is null or tcgdex_complement ~ '^[a-z0-9.-]{1,30}$'),
+  tcgplayer_complement integer check (tcgplayer_complement is null or tcgplayer_complement > 0)
 );
 
 create table public.source (
@@ -912,6 +915,7 @@ insert into public.source (libelle, est_plateforme) values
   ('Leboncoin', true),
   ('Boutique', false),
   ('RMP', false),
+  ('Booster ouvert', false),
   ('Autre', false);
 
 -- Produit générique pour les cartes (le nom précis va dans operation.nom_libre).
@@ -1295,6 +1299,22 @@ from (values
   ('2013 Promo McDonald''s', '2013bw', null),
   ('2012 Promo McDonald''s', '2012bw', 1427),
   ('2011 Promo McDonald''s', '2011bw', 1401)
+) as v(nom, tcgdex_id, groupe)
+where s.nom = v.nom;
+
+-- Sous-sets de cartes (TCGdex : noms français, TCGplayer : photos quand TCGdex n'en a pas).
+update public.serie s set tcgdex_complement = v.tcgdex_id, tcgplayer_complement = v.groupe
+from (values
+  ('30ᵉ Anniversaire', '30th-c', 24837),
+  ('Zénith Suprême', 'swsh12.5gg', 17689),
+  ('Tempête Argentée', 'swsh12tg', 17674),
+  ('Origine Perdue', 'swsh11tg', 3172),
+  ('Astres Radieux', 'swsh10tg', 3068),
+  ('Stars Étincelantes', 'swsh9tg', 3020),
+  ('Célébrations', 'cel25cc', 2931),
+  ('Destinées Radieuses', 'swsh4.5sv', 2781),
+  ('Destinées Occultes', 'sma', 2594),
+  ('Générations', 'rc', 1729)
 ) as v(nom, tcgdex_id, groupe)
 where s.nom = v.nom;
 

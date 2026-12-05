@@ -127,6 +127,7 @@ export const operationService = {
       serie_libelle: o.serie_libelle,
       // Photo de l'utilisateur en priorité, sinon celle choisie dans le catalogue ou celle du produit.
       image_url: (o.photo_perso && photos.get(o.photo_perso)) || o.image_affichee,
+      image_catalogue: o.image_url,
       source_libelle: o.source_libelle,
       date_operation: o.date_operation,
       quantite_restante: o.quantite_restante ?? 0,

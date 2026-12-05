@@ -15,6 +15,7 @@ import { listeFiltresSchema } from "@/schemas/operation.schema";
 import { idSchema } from "@/schemas/serie.schema";
 import { catalogueService } from "@/server/services/catalogue.service";
 import { operationService } from "@/server/services/operation.service";
+import { photoService } from "@/server/services/photo.service";
 import { requireUser } from "@/server/services/user.service";
 
 type Props = PageProps<"/blocs/[id]">;
@@ -84,13 +85,23 @@ async function EnTete({ params }: Pick<Props, "params">) {
 
 async function Stock({ params, searchParams }: Props) {
   await requireUser();
-  const [id, { flux }, lots] = await Promise.all([
-    idSerie(params),
-    searchParams.then((p) => listeFiltresSchema.parse(p)),
+  const id = await idSerie(params);
+  const [p, lots, cartes] = await Promise.all([
+    searchParams,
     operationService.stock(),
+    // Catalogue indisponible : la page reste utilisable, sans onglet « Set ».
+    photoService.catalogue(id, "carte").catch(() => []),
   ]);
+  // ?flux=set : onglet « Set » (toutes les cartes de l'extension).
+  const onglet = p.flux === "set" ? "set" : listeFiltresSchema.parse(p).flux;
   return (
-    <StockView key={flux} lots={lots.filter((l) => l.id_serie === id)} fluxInitial={flux} chemin={`/blocs/${id}`} />
+    <StockView
+      key={onglet}
+      lots={lots.filter((l) => l.id_serie === id)}
+      fluxInitial={onglet}
+      chemin={`/blocs/${id}`}
+      set={{ idSerie: id, cartes }}
+    />
   );
 }
 

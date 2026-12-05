@@ -20,6 +20,8 @@ const prefillSchema = z.object({
   label: z.enum(["gold", "black"]).optional().catch(undefined),
   serie: z.uuid().optional().catch(undefined),
   image: z.string().refine(estPhotoValide).optional().catch(undefined),
+  // Depuis l'onglet « Set » : une carte (le produit générique « Carte » est choisi d'office).
+  carte: z.literal("1").optional().catch(undefined),
 });
 
 export default function NouvelleOperationPage({ searchParams }: PageProps<"/operations/nouvelle">) {
@@ -39,7 +41,12 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
     catalogueService.getCatalogue(),
     searchParams.then((p) => prefillSchema.parse(p)),
   ]);
-  const produit = catalogue.produits.find((p) => p.id_produit === prefill.produit);
+  const typesCarte = new Set(catalogue.types.filter((t) => t.nom_libre_requis).map((t) => t.id_type_item));
+  const produit = prefill.produit
+    ? catalogue.produits.find((p) => p.id_produit === prefill.produit)
+    : prefill.carte
+      ? catalogue.produits.find((p) => typesCarte.has(p.id_type_item) && p.statut === "approved")
+      : undefined;
   const gradation = catalogue.gradations.find((g) => g.id_gradation === prefill.gradation);
   const serie = catalogue.series.find((s) => s.id_serie === prefill.serie);
 
