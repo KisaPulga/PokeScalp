@@ -10,8 +10,10 @@ import { FLUX_LABEL } from "@/lib/labels";
 import type { LigneStock } from "@/lib/stock";
 import { sousTitre } from "@/lib/operation";
 import { hrefAvec } from "@/lib/url";
+import { OuvertureButton } from "./ouverture-button";
 
 // Détail d'un article en stock : un lot par achat (date, source, quantité restante × prix d'achat).
+// Scellé / booster de la Collection : chaque achat a son bouton « Ouvrir », pour choisir exactement lequel on ouvre.
 // retour : page du stock affichée (stock ou extension, avec son onglet), où ramène une modification.
 export function StockDetailDialog({
   ligne,
@@ -54,10 +56,10 @@ export function StockDetailDialog({
             </div>
             <ul className="divide-y divide-border rounded-lg border border-border">
               {ligne.lots.map((lot) => (
-                <li key={lot.id_operation}>
+                <li key={lot.id_operation} className="flex items-center">
                   <Link
                     href={hrefAvec(`/operations/${lot.id_operation}`, {}, { retour })}
-                    className="flex items-center gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40"
+                    className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40"
                   >
                     <span className="min-w-0 flex-1 truncate text-muted-foreground">
                       {formatDate(lot.date_operation)} · {lot.source_libelle}
@@ -67,6 +69,15 @@ export function StockDetailDialog({
                     </span>
                     <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
                   </Link>
+                  {lot.ouvrable && (
+                    <OuvertureButton
+                      idOperation={lot.id_operation}
+                      maximum={lot.quantite_restante}
+                      nom={ligne.nom}
+                      detail={`Achat du ${formatDate(lot.date_operation)} à ${formatEuro(lot.prix_unitaire)}`}
+                      className="mr-2 shrink-0"
+                    />
+                  )}
                 </li>
               ))}
             </ul>

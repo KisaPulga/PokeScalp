@@ -161,6 +161,7 @@ export type Database = {
           photo_perso: string | null;
           prix_gradation: number;
           photo_perso_dos: string | null;
+          quantite_ouverte: number;
           created_at: string;
         };
         Insert: {
@@ -182,6 +183,7 @@ export type Database = {
           photo_perso?: string | null;
           prix_gradation?: number;
           photo_perso_dos?: string | null;
+          quantite_ouverte?: number;
         };
         Update: {
           flux?: Database["public"]["Enums"]["flux_operation"];
@@ -199,6 +201,7 @@ export type Database = {
           photo_perso?: string | null;
           prix_gradation?: number;
           photo_perso_dos?: string | null;
+          quantite_ouverte?: number;
         };
         Relationships: [
           FK<"operation_id_user_fkey", "id_user", "profil", "id_user">,
@@ -280,6 +283,8 @@ export type Database = {
           photo_perso: string | null;
           prix_gradation: number | null;
           photo_perso_dos: string | null;
+          // achat : articles ouverts (scellé / booster Collection), sortis du stock
+          quantite_ouverte: number;
         };
         Relationships: [];
       };
@@ -297,6 +302,7 @@ export type Database = {
           prix_unitaire: number;
           quantite_vendue: number;
           quantite_restante: number;
+          quantite_ouverte: number;
         };
         Relationships: [
           FK<"operation_id_produit_fkey", "id_produit", "produit", "id_produit">,
@@ -312,6 +318,7 @@ export type Database = {
       enregistrer_vente: { Args: VenteArgs; Returns: string };
       modifier_vente: { Args: VenteArgs & { p_id_operation: string }; Returns: undefined };
       fusionner_produit: { Args: { p_id_source: string; p_id_cible: string }; Returns: undefined };
+      ouvrir_achat: { Args: { p_id_operation: string; p_quantite: number }; Returns: number };
       creer_groupe: { Args: { p_nom: string }; Returns: string };
       rejoindre_groupe: { Args: { p_code: string }; Returns: string };
       quitter_groupe: { Args: { p_id_groupe: string }; Returns: undefined };

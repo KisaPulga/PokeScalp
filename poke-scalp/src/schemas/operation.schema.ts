@@ -98,6 +98,19 @@ export const achatsDisponiblesSchema = z.object({
 
 export type AchatsDisponiblesInput = z.input<typeof achatsDisponiblesSchema>;
 
+// Ouvrir des articles d'un achat (scellé / booster Collection) ; quantité négative = les remettre en stock.
+export const ouvertureSchema = z.object({
+  id_operation: z.uuid(),
+  quantite: z
+    .number()
+    .int("Quantité invalide")
+    .min(-10_000, "Quantité invalide")
+    .max(10_000, "Quantité invalide")
+    .refine((n) => n !== 0, "Quantité invalide"),
+});
+
+export type OuvertureInput = z.input<typeof ouvertureSchema>;
+
 // Produit proposé par un utilisateur (créé "en attente").
 export const produitSchema = z.object({
   nom: z.string().trim().min(1, "Nom obligatoire").max(120, "120 caractères maximum"),

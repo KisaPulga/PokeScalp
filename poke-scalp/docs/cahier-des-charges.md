@@ -121,6 +121,13 @@ Contraintes sur Lier :
 
 FIFO : à la création d'une vente, proposer les achats les plus anciens en premier ; liens modifiables à la main.
 
+Ouverture (**décision du 2026-12-05**) : un scellé ou un booster acheté en Collection (jamais une carte, jamais
+en Scalp) peut être ouvert à la main, achat par achat (on choisit exactement quel achat / prix on ouvre, et combien).
+`operation.quantite_ouverte` : les articles ouverts sortent du stock (quantite_restante = quantité − vendus − ouverts)
+mais restent dans les achats et les statistiques. Pas de date d'ouverture. On peut les remettre en stock (« Annuler »).
+Plus aucune règle automatique « booster Collection = ouvert » (on peut garder des boosters fermés). Fonction SQL
+`ouvrir_achat(id, quantité)` (quantité négative = remettre en stock), vérifiée par les triggers.
+
 Suppression : supprimer une vente supprime ses liens et libère le stock ; un achat lié à des ventes ne peut pas
 être supprimé ; une modification d'achat ou de vente recalcule les données concernées.
 
@@ -133,7 +140,9 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   absentes du stock, en couleur sinon ; barre de progression (cartes en stock / cartes existantes) ; bouton « + » sur
   chaque carte vers le formulaire d'ajout pré-rempli (provenance « Ouverte d'un booster » par défaut : prix 0, source « Booster ouvert »).
 - **Stock** : onglets Scalp / Collection / Tout ; articles en stock avec nom, type, quantité restante, prix d'achat
-  associé, valeur totale du stock.
+  associé, valeur totale du stock. Le détail d'un article liste ses achats, chacun avec son bouton « Ouvrir »
+  (scellé / booster Collection). Tuile « Ouverts · hors stock » : achats ouverts, « Remettre en stock », lien
+  « Ajouter les cartes tirées » vers l'onglet Set de l'extension. « Ouvrir » aussi sur la page d'un achat.
 - **Historique** : onglets Scalp / Collection / Tout, filtres Tout / Achats / Ventes ; recherche, modification,
   suppression, détail d'une opération.
 - **Ajouter une opération** : flux, type, produit, type d'article, quantité, prix unitaire, date, source,

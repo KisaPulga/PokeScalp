@@ -130,7 +130,7 @@ export default function MainPage() {
           <Card className="gap-1 px-4">
             <h3 className="font-medium text-sky-300">Collection</h3>
             <p className="text-muted-foreground">
-              Ce que tu gardes pour toi. Les boosters ouverts sont résumés à part, sans compter dans le stock.
+              Ce que tu gardes pour toi. Un scellé ou un booster ouvert sort du stock mais reste dans tes achats.
             </p>
           </Card>
         </div>

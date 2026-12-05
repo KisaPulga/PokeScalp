@@ -3,7 +3,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BlocsView } from "@/components/blocs/blocs-view";
 import { PageHeader } from "@/components/layout/page-header";
 import { stockParSerie } from "@/lib/blocs";
-import { estBoosterOuvert } from "@/lib/stock";
 import { catalogueService } from "@/server/services/catalogue.service";
 import { operationService } from "@/server/services/operation.service";
 import { requireUser } from "@/server/services/user.service";
@@ -30,6 +29,6 @@ export default function BlocsPage() {
 async function Blocs() {
   await requireUser();
   const [{ blocs, series }, lots] = await Promise.all([catalogueService.getBlocsEtSeries(), operationService.stock()]);
-  const stock = Object.fromEntries(stockParSerie(lots, estBoosterOuvert));
+  const stock = Object.fromEntries(stockParSerie(lots));
   return <BlocsView blocs={blocs} series={series} stock={stock} />;
 }

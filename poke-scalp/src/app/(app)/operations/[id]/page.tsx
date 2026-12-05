@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PencilIcon, ShoppingCartIcon } from "lucide-react";
+import { LayersIcon, PencilIcon, ShoppingCartIcon } from "lucide-react";
 import { ArticlePhoto } from "@/components/article-photo";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -9,9 +9,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { BackButton } from "@/components/back-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { DeleteOperationButton } from "@/components/operations/delete-operation-button";
+import { OuvertureButton } from "@/components/stock/ouverture-button";
 import { FluxBadge, PendingBadge, TypeBadge } from "@/components/operations/operation-badges";
 import { formatDate, formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
 import { beneficeOperation, nomOperation, sousTitre } from "@/lib/operation";
+import { peutOuvrir } from "@/lib/stock";
 import { cheminRetour, hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { idSchema } from "@/schemas/serie.schema";
@@ -48,6 +50,8 @@ async function Detail({ params, searchParams }: PageProps<"/operations/[id]">) {
   const achat = o.type_operation === "achat";
   const vendu = o.quantite_vendue ?? 0;
   const restant = o.quantite_restante ?? 0;
+  const ouvert = achat ? o.quantite_ouverte : 0;
+  const ouvrable = achat && peutOuvrir(o);
   // Photo de l'utilisateur en priorité, sinon celle du catalogue ou du produit.
   const photo = detail.photoPerso ?? o.image_affichee;
 
@@ -131,12 +135,33 @@ async function Detail({ params, searchParams }: PageProps<"/operations/[id]">) {
             <>
               <Info label="Vendus">{vendu}</Info>
               <Info label="En stock">{restant}</Info>
+              {(ouvrable || ouvert > 0) && <Info label="Ouverts">{ouvert}</Info>}
             </>
           ) : (
             <ResumeVente operation={o} />
           )}
         </dl>
       </Card>
+
+      {ouvrable && (restant > 0 || ouvert > 0) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {restant > 0 && (
+            <OuvertureButton idOperation={o.id_operation} maximum={restant} nom={nomOperation(o)} large />
+          )}
+          {ouvert > 0 && (
+            <OuvertureButton idOperation={o.id_operation} maximum={ouvert} nom={nomOperation(o)} sens="remettre" large />
+          )}
+          {ouvert > 0 && o.id_serie && (
+            <Link
+              href={hrefAvec(`/blocs/${o.id_serie}`, {}, { flux: "set" })}
+              className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-11 md:h-9")}
+            >
+              <LayersIcon />
+              Ajouter les cartes tirées
+            </Link>
+          )}
+        </div>
+      )}
 
       {achat && vendu > 0 && (
         <p className="text-sm text-muted-foreground">

@@ -139,6 +139,8 @@ create table public.operation (
   prix_gradation numeric(10, 2) not null default 0,
   -- Achat d'une carte : photo du dos prise par l'utilisateur (même règle que photo_perso).
   photo_perso_dos text,
+  -- Achat Collection d'un scellé / booster : nombre d'articles ouverts, sortis du stock (0 sinon).
+  quantite_ouverte integer not null default 0,
   -- Une carte loose n'a ni note ni label.
   constraint operation_gradation_check
     check (id_gradation is not null or (note_gradation is null and label_gradation is null)),
@@ -153,7 +155,10 @@ create table public.operation (
     )),
   constraint operation_prix_gradation_check
     check (prix_gradation >= 0 and prix_gradation <= prix_unitaire
-           and (prix_gradation = 0 or (type_operation = 'achat' and id_gradation is not null)))
+           and (prix_gradation = 0 or (type_operation = 'achat' and id_gradation is not null))),
+  constraint operation_quantite_ouverte_check
+    check (quantite_ouverte >= 0 and quantite_ouverte <= quantite
+           and (quantite_ouverte = 0 or (type_operation = 'achat' and flux = 'collection')))
 );
 
 -- Lien vente -> achat(s). Supprimer une vente supprime ses liens (cascade).
@@ -304,6 +309,12 @@ begin
   if v_requis and new.nom_libre is null then
     raise exception 'Le nom de la carte est obligatoire pour ce produit';
   end if;
+  if tg_op = 'UPDATE' and old.quantite_ouverte > 0 and new.flux <> old.flux then
+    raise exception 'Remets d''abord en stock les articles ouverts de cet achat pour changer son flux';
+  end if;
+  if new.quantite_ouverte > 0 and (v_requis or new.type_operation <> 'achat' or new.flux <> 'collection') then
+    raise exception 'Seul un scellé ou un booster acheté en Collection peut être ouvert';
+  end if;
   if not v_requis and new.id_gradation is not null then
     raise exception 'La gradation ne concerne que les cartes';
   end if;
@@ -325,10 +336,16 @@ begin
       join public.operation v on v.id_operation = l.id_operation_vente
       where l.id_operation_achat = new.id_operation;
 
-      if v_quantite_lie > 0 then
-        if new.quantite < v_quantite_lie then
-          raise exception 'Quantité trop faible : % article(s) de cet achat sont déjà vendus', v_quantite_lie;
+      if new.quantite < v_quantite_lie + new.quantite_ouverte then
+        if new.quantite_ouverte > old.quantite_ouverte then
+          raise exception 'Il ne reste que % article(s) de cet achat en stock',
+            greatest(old.quantite - v_quantite_lie - old.quantite_ouverte, 0);
         end if;
+        raise exception 'Quantité trop faible : % article(s) de cet achat sont déjà vendus ou ouverts',
+          v_quantite_lie + new.quantite_ouverte;
+      end if;
+
+      if v_quantite_lie > 0 then
         if new.flux <> old.flux or new.id_produit <> old.id_produit
            or (v_requis and new.nom_libre is distinct from old.nom_libre)
            or new.id_gradation is distinct from old.id_gradation
@@ -429,9 +446,9 @@ begin
     and (tg_op = 'INSERT'
          or (id_operation_vente, id_operation_achat) <> (old.id_operation_vente, old.id_operation_achat));
 
-  if v_deja + new.quantite > v_achat.quantite then
+  if v_deja + new.quantite + v_achat.quantite_ouverte > v_achat.quantite then
     raise exception 'Stock insuffisant sur l''achat du % : % article(s) disponible(s)',
-      v_achat.date_operation, v_achat.quantite - v_deja;
+      v_achat.date_operation, greatest(v_achat.quantite - v_deja - v_achat.quantite_ouverte, 0);
   end if;
 
   return new;
@@ -505,7 +522,8 @@ select
   o.quantite,
   o.prix_unitaire,
   coalesce(sum(l.quantite), 0)::integer              as quantite_vendue,
-  (o.quantite - coalesce(sum(l.quantite), 0))::integer as quantite_restante
+  (o.quantite - coalesce(sum(l.quantite), 0) - o.quantite_ouverte)::integer as quantite_restante,
+  o.quantite_ouverte
 from public.operation o
 left join public.lier l on l.id_operation_achat = o.id_operation
 where o.type_operation = 'achat'
@@ -517,7 +535,7 @@ group by o.id_operation;
 --   sous_type_libelle : précision éventuelle (ex. ETB pour un scellé)
 --   gradation_libelle : société de gradation d'une carte (null = loose)
 --   note_gradation / label_gradation : note sur 10 et Gold / Black Label
---   achat : quantite_vendue / quantite_restante (articles encore en stock)
+--   achat : quantite_vendue / quantite_restante (articles encore en stock, hors ouverts) / quantite_ouverte
 --   vente : quantite_liee (articles rattachés à des achats) et cout_lie
 --           (coût d'acquisition réel de ces articles, sans prix moyen)
 -- security_invoker : la RLS de l'utilisateur s'applique (il ne voit que ses opérations).
@@ -545,7 +563,7 @@ select
   src.libelle                                                          as source_libelle,
   src.est_plateforme,
   case when o.type_operation = 'achat' then coalesce(va.quantite, 0) end::integer              as quantite_vendue,
-  case when o.type_operation = 'achat' then o.quantite - coalesce(va.quantite, 0) end::integer as quantite_restante,
+  case when o.type_operation = 'achat' then o.quantite - coalesce(va.quantite, 0) - o.quantite_ouverte end::integer as quantite_restante,
   case when o.type_operation = 'vente' then coalesce(lv.quantite, 0) end::integer              as quantite_liee,
   case when o.type_operation = 'vente' then coalesce(lv.cout, 0) end::numeric(12, 2)           as cout_lie,
   case when t.id_parent is not null then t.libelle end                 as sous_type_libelle,
@@ -558,7 +576,8 @@ select
   coalesce(o.image_url, p.image_url)                                   as image_affichee,
   o.photo_perso,
   o.prix_gradation,
-  o.photo_perso_dos
+  o.photo_perso_dos,
+  o.quantite_ouverte
 from public.operation o
 join public.produit p        on p.id_produit = o.id_produit
 join public.type_item t      on t.id_type_item = p.id_type_item
@@ -766,6 +785,35 @@ end;
 $$;
 
 -- =====================================================================
+-- 9 bis. Ouvrir un scellé / booster acheté en Collection (p_quantite < 0 : le remettre en stock)
+--    Incrément atomique ; le trigger valider_operation vérifie le stock restant.
+-- =====================================================================
+create function public.ouvrir_achat(p_id_operation uuid, p_quantite integer)
+returns integer language plpgsql set search_path = ''
+as $$
+declare
+  v_ouverte integer;
+begin
+  if p_quantite is null or p_quantite = 0 then
+    raise exception 'Quantité invalide';
+  end if;
+  select quantite_ouverte into v_ouverte
+  from public.operation
+  where id_operation = p_id_operation and type_operation = 'achat'
+  for update;
+  if not found then
+    raise exception 'Achat introuvable';
+  end if;
+  if v_ouverte + p_quantite < 0 then
+    raise exception 'Seulement % article(s) de cet achat sont ouverts', v_ouverte;
+  end if;
+  update public.operation set quantite_ouverte = v_ouverte + p_quantite
+  where id_operation = p_id_operation;
+  return v_ouverte + p_quantite;
+end;
+$$;
+
+-- =====================================================================
 -- 10. Droits
 -- =====================================================================
 -- Rien pour les visiteurs non connectés, sauf la vérification du pseudo.
@@ -781,6 +829,7 @@ grant execute on function
   public.enregistrer_vente(public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, text, text, jsonb),
   public.modifier_vente(uuid, public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, text, text, jsonb),
   public.fusionner_produit(uuid, uuid),
+  public.ouvrir_achat(uuid, integer),
   public.creer_groupe(text),
   public.rejoindre_groupe(text),
   public.quitter_groupe(uuid)
