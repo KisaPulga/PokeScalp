@@ -55,6 +55,7 @@ export function OperationForm({
   defaultValues,
   photoPersoUrl = null,
   photoPersoDosUrl = null,
+  retour = null,
 }: {
   catalogue: Catalogue;
   mode: OperationFormMode;
@@ -62,6 +63,8 @@ export function OperationForm({
   // Lien d'affichage de la photo de l'utilisateur déjà enregistrée (modification).
   photoPersoUrl?: string | null;
   photoPersoDosUrl?: string | null;
+  // Page d'où l'on vient (stock, extension) : on y revient après l'enregistrement.
+  retour?: string | null;
 }) {
   const router = useRouter();
   const enModification = mode.kind === "modification";
@@ -86,7 +89,9 @@ export function OperationForm({
     (values) => (mode.kind === "creation" ? createOperationAction(values) : updateOperationAction(mode.id, values)),
     (id) => {
       toast.success(mode.kind === "creation" ? "Opération enregistrée" : "Opération modifiée");
-      router.push(`/operations/${id}`);
+      // replace : le bouton retour ne ramène pas au formulaire déjà enregistré.
+      if (retour) router.replace(retour);
+      else router.push(`/operations/${id}`);
     }
   );
 

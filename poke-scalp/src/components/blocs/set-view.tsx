@@ -11,6 +11,7 @@ import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
 import { type PhotoCatalogue, filtrerPhotos, nomDeCarte } from "@/lib/photo";
 import { type CarteDuSet, etatDuSet } from "@/lib/set";
 import type { LotStock } from "@/lib/stock";
+import { SOURCE_BOOSTER } from "@/lib/labels";
 import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
@@ -176,9 +177,11 @@ function CarteSet({ carte, idSerie }: { carte: CarteDuSet; idSerie: string }) {
             nom: nomDeCarte(carte),
             serie: idSerie,
             image: photo.url ?? undefined,
-            // Ajout rapide : prix 0 et source « Autre », modifiables dans le formulaire.
+            // Ajout rapide : carte ouverte d'un booster (prix 0), modifiable dans le formulaire.
             prix: 0,
-            source: "Autre",
+            source: SOURCE_BOOSTER,
+            // Après l'enregistrement : retour à l'onglet Set de l'extension.
+            retour: `/blocs/${idSerie}?flux=set`,
           })}
           aria-label={`Ajouter ${titre}`}
           className={cn(buttonVariants({ size: "icon" }), "absolute right-1 bottom-1 rounded-full shadow-md")}

@@ -6,6 +6,7 @@ import { NouvelleVisite } from "@/components/forms/nouvelle-visite";
 import { OperationForm } from "@/components/operations/operation-form";
 import { estNoteValide } from "@/lib/gradation";
 import { estPhotoValide } from "@/lib/photo";
+import { cheminRetour } from "@/lib/url";
 import { FLUX, TYPES_OPERATION, type OperationValues } from "@/schemas/operation.schema";
 import { catalogueService } from "@/server/services/catalogue.service";
 import { requireUser } from "@/server/services/user.service";
@@ -26,6 +27,8 @@ const prefillSchema = z.object({
   // Ajout rapide depuis l'onglet « Set » : prix unitaire (ex. 0) et source par son nom (ex. Autre).
   prix: z.coerce.number().min(0).max(99_999_999.99).optional().catch(undefined),
   source: z.string().trim().max(50).optional().catch(undefined),
+  // Page où revenir après l'enregistrement (ex. l'extension d'où vient la carte).
+  retour: z.string().optional().catch(undefined),
 });
 
 export default function NouvelleOperationPage({ searchParams }: PageProps<"/operations/nouvelle">) {
@@ -87,6 +90,7 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
         catalogue={catalogue}
         mode={{ kind: "creation" }}
         defaultValues={defaultValues}
+        retour={cheminRetour(prefill.retour)}
       />
     </NouvelleVisite>
   );
