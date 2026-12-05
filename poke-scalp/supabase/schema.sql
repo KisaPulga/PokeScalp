@@ -46,6 +46,7 @@ create table public.type_item (
 );
 
 -- Bloc = génération du JCC (Méga-Évolution, Écarlate & Violet...), regroupe des extensions.
+-- Logos : lien https (TCGdex) ou fichier de l'app (public/logos/...).
 create table public.bloc (
   id_bloc  uuid primary key default gen_random_uuid(),
   nom      text not null unique check (char_length(trim(nom)) between 1 and 50),
@@ -53,7 +54,7 @@ create table public.bloc (
   ordre    smallint not null unique check (ordre > 0),
   -- Bloc encore en cours (affiché « 2025 → »).
   en_cours boolean not null default false,
-  logo_url text check (logo_url is null or logo_url ~ '^https://')
+  logo_url text check (logo_url is null or logo_url ~ '^(https://|/logos/)')
 );
 
 -- Série = extension (Nuit Noire, Pokémon 151...).
@@ -65,8 +66,8 @@ create table public.serie (
   id_bloc     uuid references public.bloc (id_bloc),
   date_sortie date,
   nb_cartes   integer check (nb_cartes is null or nb_cartes > 0),
-  logo_url    text check (logo_url is null or logo_url ~ '^https://'),
-  symbole_url text check (symbole_url is null or symbole_url ~ '^https://')
+  logo_url    text check (logo_url is null or logo_url ~ '^(https://|/logos/)'),
+  symbole_url text check (symbole_url is null or symbole_url ~ '^(https://|/logos/)')
 );
 
 create table public.source (
@@ -854,7 +855,7 @@ insert into public.bloc (nom, ordre, en_cours, logo_url) values
   ('L''Appel des Légendes', 7, false, 'https://assets.tcgdex.net/fr/col/col1/logo.png'),
   ('HeartGold SoulSilver', 8, false, 'https://assets.tcgdex.net/fr/hgss/hgss1/logo.png'),
   ('Platine', 9, false, 'https://assets.tcgdex.net/fr/pl/pl1/logo.png'),
-  ('Diamant & Perle', 10, false, null),
+  ('Diamant & Perle', 10, false, 'https://assets.tcgdex.net/en/dp/dp1/logo.png'),
   ('EX', 11, false, 'https://assets.tcgdex.net/fr/ex/ex1/logo.png'),
   ('Wizards', 12, false, null),
   ('McDonald''s', 13, true, null);
@@ -862,13 +863,13 @@ insert into public.bloc (nom, ordre, en_cours, logo_url) values
 insert into public.serie (nom, code, id_bloc, date_sortie, nb_cartes, logo_url, symbole_url)
 select v.nom, v.code, b.id_bloc, v.date_sortie::date, v.nb_cartes, v.logo_url, v.symbole_url
 from (values
-  ('Règne Delta', 'DLR', 'Méga-Évolution', '2026-11-06', 141, null, null),
-  ('30ᵉ Anniversaire', '30C', 'Méga-Évolution', '2026-09-16', 191, null, null),
+  ('Règne Delta', 'DLR', 'Méga-Évolution', '2026-11-06', 141, '/logos/regne-delta.webp', null),
+  ('30ᵉ Anniversaire', '30C', 'Méga-Évolution', '2026-09-16', 191, 'https://assets.tcgdex.net/fr/me/30th/logo.png', null),
   ('Nuit Noire', 'PBL', 'Méga-Évolution', '2026-07-17', 120, 'https://assets.tcgdex.net/fr/me/me05/logo.png', null),
   ('Chaos Ascendant', 'CRI', 'Méga-Évolution', '2026-05-22', 122, 'https://assets.tcgdex.net/fr/me/me04/logo.png', 'https://assets.tcgdex.net/univ/me/me04/symbol.png'),
   ('Équilibre Parfait', 'POR', 'Méga-Évolution', '2026-03-27', 124, 'https://assets.tcgdex.net/fr/me/me03/logo.png', 'https://assets.tcgdex.net/univ/me/me03/symbol.png'),
   ('Héros Transcendants', 'ASC', 'Méga-Évolution', '2026-01-30', 295, 'https://assets.tcgdex.net/fr/me/me02.5/logo.png', 'https://assets.tcgdex.net/univ/me/me02.5/symbol.png'),
-  ('Flammes Fantasmagoriques', 'PFL', 'Méga-Évolution', '2025-11-14', 130, 'https://assets.tcgdex.net/fr/me/me02/logo.png', null),
+  ('Flammes Fantasmagoriques', 'PFL', 'Méga-Évolution', '2025-11-14', 130, 'https://assets.tcgdex.net/fr/me/me02/logo.png', 'https://assets.tcgdex.net/univ/me/me02/symbol.png'),
   ('Méga-Évolution', 'MEG', 'Méga-Évolution', '2025-09-26', 188, 'https://assets.tcgdex.net/fr/me/me01/logo.png', 'https://assets.tcgdex.net/univ/me/me01/symbol.png'),
   ('Énergies Méga-Évolution', 'MEE', 'Méga-Évolution', '2025-09-25', 16, null, null),
   ('Promos Méga-Évolution', 'MEP', 'Méga-Évolution', '2025-09-26', 115, null, null),
@@ -884,7 +885,7 @@ from (values
   ('Forces Temporelles', 'TEF', 'Écarlate & Violet', '2024-03-22', 218, 'https://assets.tcgdex.net/fr/sv/sv05/logo.png', 'https://assets.tcgdex.net/univ/sv/sv05/symbol.png'),
   ('Destinées de Paldea', 'PAF', 'Écarlate & Violet', '2024-01-26', 245, 'https://assets.tcgdex.net/fr/sv/sv04.5/logo.png', 'https://assets.tcgdex.net/univ/sv/sv04.5/symbol.png'),
   ('Faille Paradoxe', 'PAR', 'Écarlate & Violet', '2023-11-03', 266, 'https://assets.tcgdex.net/fr/sv/sv04/logo.png', 'https://assets.tcgdex.net/univ/sv/sv04/symbol.png'),
-  ('Mon premier combat', null, 'Écarlate & Violet', '2023-09-01', 48, null, null),
+  ('Mon premier combat', null, 'Écarlate & Violet', '2023-09-01', 48, '/logos/my-first-battle.webp', null),
   ('Pokémon 151', 'MEW', 'Écarlate & Violet', '2023-09-22', 208, 'https://assets.tcgdex.net/fr/sv/sv03.5/logo.png', 'https://assets.tcgdex.net/univ/sv/sv03.5/symbol.png'),
   ('Flammes Obsidiennes', 'OBF', 'Écarlate & Violet', '2023-08-11', 230, 'https://assets.tcgdex.net/fr/sv/sv03/logo.png', 'https://assets.tcgdex.net/univ/sv/sv03/symbol.png'),
   ('Évolutions à Paldea', 'PAL', 'Écarlate & Violet', '2023-06-09', 279, 'https://assets.tcgdex.net/fr/sv/sv02/logo.png', 'https://assets.tcgdex.net/univ/sv/sv02/symbol.png'),
@@ -929,7 +930,7 @@ from (values
   ('Gardiens Ascendants', 'GRI', 'Soleil & Lune', '2017-05-05', 180, 'https://assets.tcgdex.net/fr/sm/sm2/logo.png', 'https://assets.tcgdex.net/univ/sm/sm2/symbol.png'),
   ('Soleil et Lune', 'SUM', 'Soleil & Lune', '2017-02-03', 173, 'https://assets.tcgdex.net/fr/sm/sm1/logo.png', 'https://assets.tcgdex.net/univ/sm/sm1/symbol.png'),
   ('Énergies Soleil et Lune', null, 'Soleil & Lune', '2017-02-01', 18, null, null),
-  ('Promos Soleil et Lune', 'SMP', 'Soleil & Lune', '2016-11-01', 196, null, 'https://assets.tcgdex.net/univ/sm/smp/symbol.png'),
+  ('Promos Soleil et Lune', 'SMP', 'Soleil & Lune', '2016-11-01', 196, 'https://assets.tcgdex.net/en/sm/smp/logo.png', 'https://assets.tcgdex.net/univ/sm/smp/symbol.png'),
   ('Évolutions', 'EVO', 'XY', '2016-11-02', 113, 'https://assets.tcgdex.net/fr/xy/xy12/logo.png', 'https://assets.tcgdex.net/univ/xy/xy12/symbol.png'),
   ('Offensive Vapeur', 'STS', 'XY', '2016-08-03', 116, 'https://assets.tcgdex.net/fr/xy/xy11/logo.png', 'https://assets.tcgdex.net/univ/xy/xy11/symbol.png'),
   ('Kit du Dresseur XY (Pikachu Catcheur)', 'TK9P', 'XY', '2016-07-01', 30, null, null),
@@ -953,7 +954,7 @@ from (values
   ('Étincelles', 'FLF', 'XY', '2014-05-07', 110, 'https://assets.tcgdex.net/fr/xy/xy2/logo.png', 'https://assets.tcgdex.net/univ/xy/xy2/symbol.png'),
   ('XY', 'XY', 'XY', '2014-02-05', 146, 'https://assets.tcgdex.net/fr/xy/xy1/logo.png', 'https://assets.tcgdex.net/univ/xy/xy1/symbol.png'),
   ('Bienvenue à Kalos', 'KSS', 'XY', '2013-11-08', 39, 'https://assets.tcgdex.net/fr/xy/xy0/logo.png', 'https://assets.tcgdex.net/univ/xy/xy0/symbol.png'),
-  ('Promos X&Y', 'XYP', 'XY', '2013-10-12', 211, null, 'https://assets.tcgdex.net/univ/xy/xyp/symbol.png'),
+  ('Promos X&Y', 'XYP', 'XY', '2013-10-12', 211, 'https://assets.tcgdex.net/en/xy/xyp/logo.png', 'https://assets.tcgdex.net/univ/xy/xyp/symbol.png'),
   ('Explosion Plasma', 'PLB', 'Noir & Blanc', '2013-08-14', 105, 'https://assets.tcgdex.net/fr/bw/bw10/logo.png', 'https://assets.tcgdex.net/univ/bw/bw10/symbol.png'),
   ('Glaciation Plasma', 'PLF', 'Noir & Blanc', '2013-05-08', 122, 'https://assets.tcgdex.net/fr/bw/bw9/logo.png', 'https://assets.tcgdex.net/univ/bw/bw9/symbol.png'),
   ('Tempête Plasma', 'PLS', 'Noir & Blanc', '2013-02-06', 138, 'https://assets.tcgdex.net/fr/bw/bw8/logo.png', 'https://assets.tcgdex.net/univ/bw/bw8/symbol.png'),
@@ -966,7 +967,7 @@ from (values
   ('Kit du Dresseur NB (Excadrill)', 'TK5E', 'Noir & Blanc', '2011-11-01', 30, null, null),
   ('Kit du Dresseur NB (Zoroark)', 'TK5Z', 'Noir & Blanc', '2011-11-01', 30, null, null),
   ('Pouvoirs Émergents', 'EP', 'Noir & Blanc', '2011-08-31', 98, 'https://assets.tcgdex.net/fr/bw/bw2/logo.png', 'https://assets.tcgdex.net/univ/bw/bw2/symbol.png'),
-  ('Promos Noir et Blanc', 'BWP', 'Noir & Blanc', '2011-03-01', 89, null, 'https://assets.tcgdex.net/univ/bw/bwp/symbol.png'),
+  ('Promos Noir et Blanc', 'BWP', 'Noir & Blanc', '2011-03-01', 89, 'https://assets.tcgdex.net/en/bw/bwp/logo.png', 'https://assets.tcgdex.net/univ/bw/bwp/symbol.png'),
   ('Noir & Blanc', 'BLW', 'Noir & Blanc', '2011-03-01', 115, 'https://assets.tcgdex.net/fr/bw/bw1/logo.png', 'https://assets.tcgdex.net/univ/bw/bw1/symbol.png'),
   ('L''Appel des Légendes', 'COL', 'L''Appel des Légendes', '2011-02-09', 106, 'https://assets.tcgdex.net/fr/col/col1/logo.png', 'https://assets.tcgdex.net/univ/col/col1/symbol.png'),
   ('Triomphe', 'TRI', 'HeartGold SoulSilver', '2010-11-03', 103, 'https://assets.tcgdex.net/fr/hgss/hgss4/logo.png', 'https://assets.tcgdex.net/univ/hgss/hgss4/symbol.png'),
@@ -976,7 +977,7 @@ from (values
   ('Kit du Dresseur HS (Léviator)', 'TK4G', 'HeartGold SoulSilver', '2010-05-01', 30, null, null),
   ('Kit du Dresseur HS (Raichu)', 'TK4R', 'HeartGold SoulSilver', '2010-05-01', 30, null, null),
   ('HeartGold SoulSilver', 'HS', 'HeartGold SoulSilver', '2010-02-10', 124, 'https://assets.tcgdex.net/fr/hgss/hgss1/logo.png', 'https://assets.tcgdex.net/univ/hgss/hgss1/symbol.png'),
-  ('Promos HeartGold SoulSilver', null, 'HeartGold SoulSilver', '2010-02-11', 25, null, 'https://assets.tcgdex.net/univ/hgss/hgssp/symbol.png'),
+  ('Promos HeartGold SoulSilver', null, 'HeartGold SoulSilver', '2010-02-11', 25, 'https://assets.tcgdex.net/en/hgss/hgssp/logo.png', 'https://assets.tcgdex.net/univ/hgss/hgssp/symbol.png'),
   ('Pokémon Rumble', null, 'Platine', '2009-12-01', 16, null, null),
   ('Arceus', null, 'Platine', '2009-11-01', 111, null, null),
   ('Rivaux Émergeants', 'RR', 'Platine', '2009-08-01', 120, 'https://assets.tcgdex.net/fr/pl/pl2/logo.png', 'https://assets.tcgdex.net/univ/pl/pl2/symbol.png'),
@@ -990,12 +991,12 @@ from (values
   ('Kit du Dresseur DP (Manaphy)', 'TK3M', 'Diamant & Perle', '2007-11-01', 12, null, null),
   ('Kit du Dresseur DP (Lucario)', 'TK3L', 'Diamant & Perle', '2007-11-01', 11, null, null),
   ('Trésors Mystérieux', 'MT', 'Diamant & Perle', '2007-08-01', 124, 'https://assets.tcgdex.net/fr/dp/dp2/logo.png', 'https://assets.tcgdex.net/univ/dp/dp2/symbol.png'),
-  ('Promos Diamant et Perle', null, 'Diamant & Perle', '2007-08-01', 53, null, 'https://assets.tcgdex.net/univ/dp/dpp/symbol.png'),
-  ('Diamant & Perle', 'DP', 'Diamant & Perle', '2007-05-01', 130, null, 'https://assets.tcgdex.net/univ/dp/dp1/symbol.png'),
-  ('Promos Nintendo', null, 'EX', '2007-03-01', 50, null, 'https://assets.tcgdex.net/univ/pop/np/symbol.png'),
+  ('Promos Diamant et Perle', null, 'Diamant & Perle', '2007-08-01', 53, 'https://assets.tcgdex.net/en/dp/dpp/logo.png', 'https://assets.tcgdex.net/univ/dp/dpp/symbol.png'),
+  ('Diamant & Perle', 'DP', 'Diamant & Perle', '2007-05-01', 130, 'https://assets.tcgdex.net/en/dp/dp1/logo.png', 'https://assets.tcgdex.net/univ/dp/dp1/symbol.png'),
+  ('Promos Nintendo', null, 'EX', '2007-03-01', 50, 'https://assets.tcgdex.net/en/pop/np/logo.png', 'https://assets.tcgdex.net/univ/pop/np/symbol.png'),
   ('Gardiens du Pouvoir', 'PK', 'EX', '2006-11-01', 108, 'https://assets.tcgdex.net/fr/ex/ex16/logo.png', 'https://assets.tcgdex.net/univ/ex/ex16/symbol.png'),
   ('Île des Dragons', 'DF', 'EX', '2006-11-08', 101, 'https://assets.tcgdex.net/fr/ex/ex15/logo.png', 'https://assets.tcgdex.net/univ/ex/ex15/symbol.png'),
-  ('Créateurs de Légendes', 'LM', 'EX', '2006-08-01', 93, null, 'https://assets.tcgdex.net/univ/ex/ex12/symbol.png'),
+  ('Créateurs de Légendes', 'LM', 'EX', '2006-08-01', 93, 'https://assets.tcgdex.net/en/ex/ex12/logo.png', 'https://assets.tcgdex.net/univ/ex/ex12/symbol.png'),
   ('Fantômes Holon', 'HP', 'EX', '2006-05-03', 111, 'https://assets.tcgdex.net/fr/ex/ex13/logo.png', 'https://assets.tcgdex.net/univ/ex/ex13/symbol.png'),
   ('Kit du Dresseur EX 2 (Posipi)', 'TK2P', 'EX', '2006-03-01', 12, null, null),
   ('Kit du Dresseur EX 2 (Négapi)', 'TK2M', 'EX', '2006-03-01', 12, null, null),
@@ -1022,8 +1023,8 @@ from (values
   ('Team Rocket', 'RO', 'Wizards', '2000-04-24', 83, 'https://assets.tcgdex.net/fr/base/base5/logo.png', 'https://assets.tcgdex.net/univ/base/base5/symbol.png'),
   ('Fossile', 'FO', 'Wizards', '1999-10-10', 62, 'https://assets.tcgdex.net/fr/base/base3/logo.png', 'https://assets.tcgdex.net/univ/base/base3/symbol.png'),
   ('Jungle', 'JU', 'Wizards', '1999-06-16', 64, 'https://assets.tcgdex.net/fr/base/base2/logo.png', 'https://assets.tcgdex.net/univ/base/base2/symbol.png'),
-  ('Set de base', 'BS', 'Wizards', '1999-01-09', 102, null, null),
-  ('Promos Wizards', null, 'Wizards', '1999-01-01', 53, null, 'https://assets.tcgdex.net/univ/base/basep/symbol.png'),
+  ('Set de base', 'BS', 'Wizards', '1999-01-09', 102, 'https://assets.tcgdex.net/en/base/base1/logo.png', null),
+  ('Promos Wizards', null, 'Wizards', '1999-01-01', 53, 'https://assets.tcgdex.net/en/base/basep/logo.png', 'https://assets.tcgdex.net/univ/base/basep/symbol.png'),
   ('2026 Promo McDonald''s', null, 'McDonald''s', '2026-11-01', 15, null, null),
   ('2024 Promo McDonald''s', 'MCD24', 'McDonald''s', '2024-12-04', 15, null, null),
   ('2023 Promo McDonald''s', 'MCD23', 'McDonald''s', '2023-08-01', 15, null, null),

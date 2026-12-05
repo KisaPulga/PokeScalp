@@ -1,8 +1,11 @@
+"use client";
+
+import { useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 // Logo d'une extension ou d'un bloc (images TCGdex, servies telles quelles).
-// Sans logo : celui du bloc en filigrane, sinon le nom en texte.
+// Sans logo : celui du bloc en filigrane, sinon le nom en texte (aussi si l'image ne se charge pas).
 export function SerieLogo({
   logo,
   logoSecours,
@@ -16,20 +19,24 @@ export function SerieLogo({
   className?: string;
   sizes?: string;
 }) {
-  const src = logo ?? logoSecours ?? null;
+  const [enErreur, setEnErreur] = useState<string | null>(null);
+  const candidat = logo ?? logoSecours ?? null;
+  const src = candidat !== enErreur ? candidat : null;
+  const afficheLogo = src !== null && src === logo;
   return (
     <div className={cn("relative flex items-center justify-center overflow-hidden", className)}>
       {src ? (
         <Image
           src={src}
-          alt={logo ? nom : ""}
+          alt={afficheLogo ? nom : ""}
           fill
           unoptimized
           sizes={sizes}
-          className={cn("object-contain", !logo && "opacity-40")}
+          className={cn("object-contain", !afficheLogo && "opacity-40")}
+          onError={() => setEnErreur(src)}
         />
       ) : null}
-      {!logo && (
+      {!afficheLogo && (
         <span className="relative line-clamp-2 px-2 text-center text-sm font-bold tracking-tight text-foreground/90 drop-shadow">
           {nom}
         </span>
