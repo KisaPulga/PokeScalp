@@ -12,16 +12,16 @@ import { DeleteOperationButton } from "@/components/operations/delete-operation-
 import { FluxBadge, PendingBadge, TypeBadge } from "@/components/operations/operation-badges";
 import { formatDate, formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
 import { beneficeOperation, nomOperation, sousTitre } from "@/lib/operation";
-import { hrefAvec } from "@/lib/url";
+import { cheminRetour, hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { idSchema } from "@/schemas/serie.schema";
 import { operationService, type OperationAvecLiens } from "@/server/services/operation.service";
 import { requireUser } from "@/server/services/user.service";
 
-export default function OperationPage({ params }: PageProps<"/operations/[id]">) {
+export default function OperationPage({ params, searchParams }: PageProps<"/operations/[id]">) {
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full max-w-3xl rounded-xl" />}>
-      <Detail params={params} />
+      <Detail params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -35,8 +35,10 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">) {
+async function Detail({ params, searchParams }: PageProps<"/operations/[id]">) {
   await requireUser();
+  // Arrivé depuis le stock ou une extension : la modification y ramènera.
+  const retour = cheminRetour((await searchParams).retour);
   const id = idSchema.safeParse((await params).id);
   if (!id.success) notFound();
   const detail = await operationService.detail(id.data);
@@ -63,7 +65,7 @@ async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">)
         actions={
           <div className="flex w-full gap-2 sm:w-auto">
             <Link
-              href={`/operations/${o.id_operation}/modifier`}
+              href={hrefAvec(`/operations/${o.id_operation}/modifier`, {}, { retour })}
               className={cn(buttonVariants({ size: "lg" }), "h-11 flex-1 md:h-9")}
             >
               <PencilIcon />

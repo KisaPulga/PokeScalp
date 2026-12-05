@@ -131,7 +131,7 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
 - **Extension** : onglets Tout / Scalp / Collection / Set. Dans Tout / Scalp / Collection, les cartes en stock
   tiennent sur une seule tuile « Cartes » (valeur totale, nombre) qu'on déplie pour les voir (une recherche les montre). Set = toutes les cartes (et sous-sets), en gris si
   absentes du stock, en couleur sinon ; barre de progression (cartes en stock / cartes existantes) ; bouton « + » sur
-  chaque carte vers le formulaire d'ajout pré-rempli (prix 0 et source « Autre » pour un ajout rapide).
+  chaque carte vers le formulaire d'ajout pré-rempli (provenance « Ouverte d'un booster » par défaut : prix 0, source « Booster ouvert »).
 - **Stock** : onglets Scalp / Collection / Tout ; articles en stock avec nom, type, quantité restante, prix d'achat
   associé, valeur totale du stock.
 - **Historique** : onglets Scalp / Collection / Tout, filtres Tout / Achats / Ventes ; recherche, modification,

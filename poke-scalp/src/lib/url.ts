@@ -14,3 +14,10 @@ export function hrefAvec(
   const query = params.toString();
   return query ? `${pathname}?${query}` : pathname;
 }
+
+// Page où revenir après un formulaire (ex. « /stock?flux=scalp ») : seulement un chemin de l'application,
+// jamais une autre adresse (« //site », « /\site » ou « https://… » sont refusés).
+export function cheminRetour(valeur: unknown): string | null {
+  if (typeof valeur !== "string" || valeur.length > 300) return null;
+  return /^\/(?![/\\])[^\s\\]*$/.test(valeur) ? valeur : null;
+}

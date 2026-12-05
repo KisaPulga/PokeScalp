@@ -210,7 +210,11 @@ export function StockView({
         </section>
       )}
 
-      <StockDetailDialog ligne={detail} onClose={() => setDetail(null)} />
+      <StockDetailDialog
+        ligne={detail}
+        onClose={() => setDetail(null)}
+        retour={hrefAvec(chemin, {}, { flux: onglet }, { flux: "tout" })}
+      />
     </div>
   );
 }

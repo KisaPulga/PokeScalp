@@ -12,7 +12,16 @@ import { sousTitre } from "@/lib/operation";
 import { hrefAvec } from "@/lib/url";
 
 // Détail d'un article en stock : un lot par achat (date, source, quantité restante × prix d'achat).
-export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null; onClose: () => void }) {
+// retour : page du stock affichée (stock ou extension, avec son onglet), où ramène une modification.
+export function StockDetailDialog({
+  ligne,
+  onClose,
+  retour,
+}: {
+  ligne: LigneStock | null;
+  onClose: () => void;
+  retour: string;
+}) {
   const photo = ligne?.image_url ?? null;
   return (
     <Dialog open={ligne !== null} onOpenChange={(open) => !open && onClose()}>
@@ -47,7 +56,7 @@ export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null
               {ligne.lots.map((lot) => (
                 <li key={lot.id_operation}>
                   <Link
-                    href={`/operations/${lot.id_operation}`}
+                    href={hrefAvec(`/operations/${lot.id_operation}`, {}, { retour })}
                     className="flex items-center gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40"
                   >
                     <span className="min-w-0 flex-1 truncate text-muted-foreground">
@@ -64,7 +73,10 @@ export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null
             <DialogFooter>
               {/* Un seul achat : on peut le modifier directement. Plusieurs : chaque ligne ci-dessus mène à son achat. */}
               {ligne.lots.length === 1 && (
-                <Link href={`/operations/${ligne.lots[0].id_operation}/modifier`} className={buttonVariants({ size: "lg" })}>
+                <Link
+                  href={hrefAvec(`/operations/${ligne.lots[0].id_operation}/modifier`, {}, { retour })}
+                  className={buttonVariants({ size: "lg" })}
+                >
                   <PencilIcon />
                   Modifier
                 </Link>
