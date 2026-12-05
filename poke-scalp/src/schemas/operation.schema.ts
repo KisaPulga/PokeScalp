@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { estNoteValide } from "@/lib/gradation";
-import { estPhotoValide } from "@/lib/photo";
+import { PHOTO_PERSO, estPhotoValide } from "@/lib/photo";
 
 const noteSchema = z.number().refine(estNoteValide, "Note entre 1 et 10, par demi-point");
 const labelSchema = z.enum(["gold", "black"]);
@@ -31,6 +31,8 @@ export const operationSchema = z
     id_serie: z.union([z.uuid(), z.literal("")]),
     // Photo choisie (null = celle du produit).
     image_url: z.string().refine(estPhotoValide, "Photo non autorisée").nullable(),
+    // Photo prise par l'utilisateur (chemin dans son dossier privé), prioritaire sur image_url.
+    photo_perso: z.string().regex(PHOTO_PERSO, "Photo invalide").nullable(),
     quantite: z
       .number({ error: "Indique une quantité" })
       .int("Nombre entier attendu")

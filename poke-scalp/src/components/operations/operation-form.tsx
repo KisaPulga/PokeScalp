@@ -47,10 +47,13 @@ export function OperationForm({
   catalogue,
   mode,
   defaultValues,
+  photoPersoUrl = null,
 }: {
   catalogue: Catalogue;
   mode: OperationFormMode;
   defaultValues: OperationValues;
+  // Lien d'affichage de la photo de l'utilisateur déjà enregistrée (modification).
+  photoPersoUrl?: string | null;
 }) {
   const router = useRouter();
   const enModification = mode.kind === "modification";
@@ -95,6 +98,7 @@ export function OperationForm({
     labelGradation,
     idSerie,
     imageUrl,
+    photoPerso,
     quantite,
     prixUnitaire,
     dateOperation,
@@ -112,6 +116,7 @@ export function OperationForm({
       "label_gradation",
       "id_serie",
       "image_url",
+      "photo_perso",
       "quantite",
       "prix_unitaire",
       "date_operation",
@@ -334,6 +339,9 @@ export function OperationForm({
         <PhotoField
           value={imageUrl}
           onChange={(url) => setValue("image_url", url)}
+          photoPerso={photoPerso}
+          onPhotoPersoChange={(chemin) => setValue("photo_perso", chemin)}
+          photoPersoUrl={photoPersoUrl}
           photoProduit={produitChoisi?.image_url ?? null}
           idSerie={idSerieEffective}
           serieNom={catalogue.series.find((s) => s.id_serie === idSerieEffective)?.nom ?? null}

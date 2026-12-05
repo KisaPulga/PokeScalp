@@ -42,6 +42,7 @@ export function valeursDepuisOperation(o: Detail, liens: { id_operation_achat: s
     label_gradation: o.label_gradation,
     id_serie: o.id_serie ?? "",
     image_url: o.image_url,
+    photo_perso: o.photo_perso,
     quantite: o.quantite,
     prix_unitaire: Number(o.prix_unitaire),
     date_operation: o.date_operation,

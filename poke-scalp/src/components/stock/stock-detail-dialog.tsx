@@ -13,6 +13,7 @@ import { hrefAvec } from "@/lib/url";
 
 // Détail d'un article en stock : un lot par achat (date, source, quantité restante × prix d'achat).
 export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null; onClose: () => void }) {
+  const photo = ligne?.image_url ?? null;
   return (
     <Dialog open={ligne !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
@@ -29,9 +30,9 @@ export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null
                 <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
                 <span className="text-muted-foreground"> · {pluriel(ligne.quantite, "article")}</span>
               </p>
-              {ligne.image_url && (
+              {photo && (
                 <span className="relative h-36 w-32 shrink-0">
-                  <ArticlePhoto url={ligne.image_url} alt={ligne.nom} />
+                  <ArticlePhoto url={photo} alt={ligne.nom} />
                 </span>
               )}
             </div>

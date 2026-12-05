@@ -128,11 +128,17 @@ create table public.operation (
   id_serie       uuid references public.serie (id_serie),
   -- Photo choisie pour l'article (null = celle du produit).
   image_url      text check (image_url is null or image_url ~ '^https://(assets\.tcgdex\.net|tcgplayer-cdn\.tcgplayer\.com)/'),
+  -- Photo prise par l'utilisateur : chemin dans le bucket privé "photos", dans son propre dossier.
+  photo_perso    text,
   -- Départage les achats du même jour pour le FIFO.
   created_at     timestamptz not null default now(),
   -- Une carte loose n'a ni note ni label.
   constraint operation_gradation_check
-    check (id_gradation is not null or (note_gradation is null and label_gradation is null))
+    check (id_gradation is not null or (note_gradation is null and label_gradation is null)),
+  constraint operation_photo_perso_check
+    check (photo_perso is null or (
+      photo_perso ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(webp|jpg)$' and split_part(photo_perso, '/', 1) = id_user::text
+    ))
 );
 
 -- Lien vente -> achat(s). Supprimer une vente supprime ses liens (cascade).
@@ -534,7 +540,8 @@ select
   o.label_gradation,
   o.image_url,
   -- Photo affichée : celle de l'opération, sinon celle du produit.
-  coalesce(o.image_url, p.image_url)                                   as image_affichee
+  coalesce(o.image_url, p.image_url)                                   as image_affichee,
+  o.photo_perso
 from public.operation o
 join public.produit p        on p.id_produit = o.id_produit
 join public.type_item t      on t.id_type_item = p.id_type_item
@@ -572,6 +579,7 @@ create function public.enregistrer_vente(
   p_label_gradation public.label_gradation,
   p_id_serie       uuid,
   p_image_url      text,
+  p_photo_perso    text,
   p_liens          jsonb
 )
 returns uuid language plpgsql set search_path = ''
@@ -581,10 +589,10 @@ declare
 begin
   insert into public.operation
     (type_operation, flux, id_produit, id_source, quantite, prix_unitaire, date_operation, nom_libre, id_gradation,
-     note_gradation, label_gradation, id_serie, image_url)
+     note_gradation, label_gradation, id_serie, image_url, photo_perso)
   values
     ('vente', p_flux, p_id_produit, p_id_source, p_quantite, p_prix_unitaire, p_date_operation, p_nom_libre, p_id_gradation,
-     p_note_gradation, p_label_gradation, p_id_serie, p_image_url)
+     p_note_gradation, p_label_gradation, p_id_serie, p_image_url, p_photo_perso)
   returning id_operation into v_id;
 
   insert into public.lier (id_operation_vente, id_operation_achat, quantite)
@@ -609,6 +617,7 @@ create function public.modifier_vente(
   p_label_gradation public.label_gradation,
   p_id_serie       uuid,
   p_image_url      text,
+  p_photo_perso    text,
   p_liens          jsonb
 )
 returns void language plpgsql set search_path = ''
@@ -635,7 +644,8 @@ begin
     note_gradation = p_note_gradation,
     label_gradation = p_label_gradation,
     id_serie = p_id_serie,
-    image_url = p_image_url
+    image_url = p_image_url,
+    photo_perso = p_photo_perso
   where id_operation = p_id_operation;
 
   insert into public.lier (id_operation_vente, id_operation_achat, quantite)
@@ -751,8 +761,8 @@ grant execute on function
   public.is_admin(),
   public.est_membre(uuid),
   public.partage_groupe(uuid),
-  public.enregistrer_vente(public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, text, jsonb),
-  public.modifier_vente(uuid, public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, text, jsonb),
+  public.enregistrer_vente(public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, text, text, jsonb),
+  public.modifier_vente(uuid, public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, text, text, jsonb),
   public.fusionner_produit(uuid, uuid),
   public.creer_groupe(text),
   public.rejoindre_groupe(text),
@@ -860,7 +870,26 @@ create policy appartenir_select on public.appartenir for select to authenticated
   using (public.est_membre(id_groupe));
 
 -- =====================================================================
--- 12. Données de référence
+-- 12. Photos des utilisateurs (Supabase Storage)
+--     Bucket privé : chaque utilisateur lit et écrit seulement son dossier (<id_user>/...).
+--     L'app affiche les photos par des liens signés temporaires.
+-- =====================================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('photos', 'photos', false, 2097152, array['image/webp', 'image/jpeg'])
+on conflict (id) do nothing;
+
+create policy photos_perso_select on storage.objects for select to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy photos_perso_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy photos_perso_update on storage.objects for update to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy photos_perso_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- =====================================================================
+-- 13. Données de référence
 -- =====================================================================
 -- Types principaux.
 insert into public.type_item (libelle, nom_libre_requis) values

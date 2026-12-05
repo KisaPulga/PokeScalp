@@ -113,7 +113,9 @@ export function StockView({
               </p>
             </li>
           )}
-          {lignes.map((ligne) => (
+          {lignes.map((ligne) => {
+            const photo = ligne.image_url;
+            return (
             <li key={ligne.cle}>
               <button
                 type="button"
@@ -133,15 +135,16 @@ export function StockView({
                     <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
                     <span className="text-xs text-muted-foreground">{pluriel(ligne.quantite, "article")}</span>
                   </span>
-                  {ligne.image_url && (
+                  {photo && (
                     <span className="relative -mr-1 -mb-1 flex-1 self-stretch">
-                      <ArticlePhoto url={ligne.image_url} />
+                      <ArticlePhoto url={photo} />
                     </span>
                   )}
                 </span>
               </button>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 

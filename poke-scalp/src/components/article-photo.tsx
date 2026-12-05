@@ -5,7 +5,8 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 // Photo d'un article, la plus grande possible dans son cadre (que le parent positionne et dimensionne),
-// sans déformation. Les cartes TCGdex sont détourées ; les photos TCGplayer ont un fond : coins arrondis.
+// sans déformation. Les cartes TCGdex sont détourées ; les photos TCGplayer et celles des utilisateurs
+// ont un fond : coins arrondis.
 // Une image qui ne se charge pas disparaît simplement.
 export function ArticlePhoto({ url, alt = "", className }: { url: string; alt?: string; className?: string }) {
   const [enErreur, setEnErreur] = useState<string | null>(null);

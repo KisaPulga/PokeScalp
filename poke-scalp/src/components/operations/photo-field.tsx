@@ -1,27 +1,34 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import Image from "next/image";
-import { ImageIcon, SearchIcon, XIcon } from "lucide-react";
+import { CameraIcon, ImageIcon, Loader2Icon, SearchIcon, XIcon } from "lucide-react";
+import { toast } from "sonner";
 import { ArticlePhoto } from "@/components/article-photo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
+import { compresserPhoto } from "@/lib/compresser-photo";
 import { type GenrePhoto, type PhotoCatalogue, filtrerPhotos } from "@/lib/photo";
-import { photosSerieAction } from "@/server/actions/photo.action";
+import { deposerPhotoAction, photosSerieAction, supprimerPhotoAction } from "@/server/actions/photo.action";
 
 // Au-delà, on demande d'affiner la recherche (une extension peut compter plusieurs centaines de cartes).
 const MAX_AFFICHEES = 120;
 
 type Chargement = { cle: string } & ({ etat: "ok"; photos: PhotoCatalogue[] } | { etat: "erreur"; message: string });
 
-// Photo de l'article : choisie dans le catalogue de l'extension (cartes, ou produits scellés),
-// sinon celle du produit. value : URL choisie (null = celle du produit).
+// Photo de l'article, par ordre de priorité :
+// 1. photoPerso : photo prise par l'utilisateur (depuis son téléphone), chemin dans son dossier privé ;
+// 2. value : photo choisie dans le catalogue de l'extension (cartes, ou produits scellés) ;
+// 3. photoProduit : celle du produit.
 export function PhotoField({
   value,
   onChange,
+  photoPerso,
+  onPhotoPersoChange,
+  photoPersoUrl,
   photoProduit,
   idSerie,
   serieNom,
@@ -31,6 +38,10 @@ export function PhotoField({
 }: {
   value: string | null;
   onChange: (url: string | null) => void;
+  photoPerso: string | null;
+  onPhotoPersoChange: (chemin: string | null) => void;
+  // Lien d'affichage de la photo déjà enregistrée (modification).
+  photoPersoUrl: string | null;
   photoProduit: string | null;
   idSerie: string;
   serieNom: string | null;
@@ -42,10 +53,48 @@ export function PhotoField({
   const [recherche, setRecherche] = useState("");
   const [chargement, setChargement] = useState<Chargement | null>(null);
   const [pending, startTransition] = useTransition();
+  const [apercuPerso, setApercuPerso] = useState<string | null>(photoPersoUrl);
+  const [envoi, startEnvoi] = useTransition();
+  const fichierRef = useRef<HTMLInputElement>(null);
+  // Photos envoyées pendant cette saisie (pas encore enregistrées avec l'opération).
+  const envoyees = useRef(new Set<string>());
 
   const cle = `${idSerie}|${genre}`;
-  const affichee = value ?? photoProduit;
+  const affichee = (photoPerso ? apercuPerso : null) ?? value ?? photoProduit;
   const actuel = chargement?.cle === cle ? chargement : null;
+
+  // Retire la photo de l'utilisateur ; envoyée pendant cette saisie, elle ne sert plus : supprimée.
+  const retirerPerso = () => {
+    if (photoPerso && envoyees.current.delete(photoPerso)) void supprimerPhotoAction(photoPerso);
+    onPhotoPersoChange(null);
+    setApercuPerso(null);
+  };
+
+  const envoyer = (e: ChangeEvent<HTMLInputElement>) => {
+    const fichier = e.target.files?.[0];
+    e.target.value = "";
+    if (!fichier) return;
+    startEnvoi(async () => {
+      let photo: Blob;
+      try {
+        photo = await compresserPhoto(fichier);
+      } catch {
+        toast.error("Cette photo ne peut pas être lue. Essaie avec une autre (JPEG ou PNG).");
+        return;
+      }
+      const donnees = new FormData();
+      donnees.append("photo", photo, photo.type === "image/webp" ? "photo.webp" : "photo.jpg");
+      const res = await deposerPhotoAction(donnees);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      retirerPerso();
+      envoyees.current.add(res.data.chemin);
+      onPhotoPersoChange(res.data.chemin);
+      setApercuPerso(res.data.url);
+    });
+  };
 
   const ouvrir = () => {
     setRecherche(rechercheInitiale);
@@ -57,35 +106,49 @@ export function PhotoField({
     });
   };
 
+  // Une photo du catalogue remplace celle de l'utilisateur.
   const choisir = (url: string) => {
+    retirerPerso();
     onChange(url);
     setOuvert(false);
   };
 
   const trouvees = actuel?.etat === "ok" ? filtrerPhotos(actuel.photos, recherche) : [];
+  const libelle = photoPerso ? "Ta photo" : value ? "Photo du catalogue" : photoProduit ? "Photo du produit" : "Aucune photo";
 
   return (
     <Field>
       <FieldLabel>Photo (facultatif)</FieldLabel>
       <div className="flex items-center gap-4">
         <div className="relative flex h-24 w-20 shrink-0 items-center justify-center rounded-lg bg-muted/40">
-          {affichee ? (
+          {envoi ? (
+            <Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-label="Envoi de la photo" />
+          ) : affichee ? (
             <ArticlePhoto url={affichee} className="items-center justify-center p-1" />
           ) : (
             <ImageIcon className="size-6 text-muted-foreground" aria-hidden />
           )}
         </div>
         <div className="flex min-w-0 flex-col items-start gap-1.5">
-          <p className="text-sm text-muted-foreground">
-            {value ? "Photo choisie" : photoProduit ? "Photo du produit" : "Aucune photo"}
-          </p>
+          <p className="text-sm text-muted-foreground">{libelle}</p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={ouvrir} disabled={disabled || !idSerie}>
-              <ImageIcon />
-              {affichee ? "Changer" : "Choisir une photo"}
+            {/* Sur téléphone : appareil photo ou galerie, au choix. */}
+            <input ref={fichierRef} type="file" accept="image/*" hidden onChange={envoyer} />
+            <Button type="button" variant="outline" onClick={() => fichierRef.current?.click()} disabled={disabled || envoi}>
+              <CameraIcon />
+              {photoPerso ? "Changer ma photo" : "Ma photo"}
             </Button>
-            {value && (
-              <Button type="button" variant="ghost" onClick={() => onChange(null)} disabled={disabled}>
+            <Button type="button" variant="outline" onClick={ouvrir} disabled={disabled || envoi || !idSerie}>
+              <ImageIcon />
+              Catalogue
+            </Button>
+            {(photoPerso || value) && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => (photoPerso ? retirerPerso() : onChange(null))}
+                disabled={disabled || envoi}
+              >
                 <XIcon />
                 Retirer
               </Button>
@@ -93,7 +156,9 @@ export function PhotoField({
           </div>
         </div>
       </div>
-      {!idSerie && <FieldDescription>Choisis d&apos;abord la série pour voir ses photos.</FieldDescription>}
+      {!idSerie && (
+        <FieldDescription>Prends ta propre photo, ou choisis la série pour voir les photos du catalogue.</FieldDescription>
+      )}
 
       <Dialog open={ouvert} onOpenChange={setOuvert}>
         <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-2xl">

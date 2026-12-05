@@ -46,6 +46,8 @@ async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">)
   const achat = o.type_operation === "achat";
   const vendu = o.quantite_vendue ?? 0;
   const restant = o.quantite_restante ?? 0;
+  // Photo de l'utilisateur en priorité, sinon celle du catalogue ou du produit.
+  const photo = detail.photoPerso ?? o.image_affichee;
 
   return (
     <div className="flex max-w-3xl flex-col gap-4">
@@ -101,9 +103,9 @@ async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">)
       />
 
       <Card className="gap-5 p-5 sm:flex-row sm:items-start">
-        {o.image_affichee && (
+        {photo && (
           <span className="relative h-44 w-36 shrink-0 self-center sm:self-start">
-            <ArticlePhoto url={o.image_affichee} alt={nomOperation(o)} className="items-start justify-center" />
+            <ArticlePhoto url={photo} alt={nomOperation(o)} className="items-start justify-center" />
           </span>
         )}
         <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">

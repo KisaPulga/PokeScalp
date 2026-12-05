@@ -54,6 +54,7 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
     label_gradation: gradation?.avec_label ? (prefill.label ?? null) : null,
     id_serie: serie?.id_serie ?? "",
     image_url: prefill.image ?? null,
+    photo_perso: null,
     quantite: 1,
     prix_unitaire: NaN,
     date_operation: "",

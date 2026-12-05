@@ -83,6 +83,12 @@ jamais modifier lui-même son statut administrateur.
   sont acceptées (contrainte en base + zod). Chaque série porte ses identifiants de catalogue (`tcgdex_id`,
   `tcgplayer_group_id`) : le formulaire propose les cartes de l'extension (TCGdex, en français si possible) ou ses
   produits scellés (TCGplayer via tcgcsv.com), mis en cache quelques jours côté serveur.
+  **Décision du 2026-12-05 — photos des utilisateurs :** chacun peut prendre sa propre photo (téléphone).
+  Compressée dans le navigateur (WebP/JPEG, < 900 Ko), envoyée par server action, rangée dans le bucket
+  Supabase Storage privé `photos`, dossier `<id_user>/` (RLS : chacun son dossier). `operation.photo_perso` garde
+  le chemin (contrainte : dossier de l'utilisateur) ; affichage par liens signés temporaires. Priorité : photo de
+  l'utilisateur, puis photo du catalogue, puis photo du produit. Une photo remplacée ou une opération supprimée
+  supprime le fichier.
 - **Lier** : id_operation_vente, id_operation_achat, quantite (entier > 0) — PK (vente, achat)
 
 ## 7. Règles métier (côté serveur ET base de données)
