@@ -1,11 +1,11 @@
-// Types d'article à deux niveaux : un type principal (Scellés, Booster, Cartes, Autres)
+// Types d'article à deux niveaux : un type principal (Scellé, Booster, Carte, Autre)
 // et, pour certains, une précision facultative (ex. ETB pour un scellé).
 import type { Tables } from "@/types/database.types";
 
 type TypeItem = Pick<Tables<"type_item">, "id_type_item" | "id_parent">;
 
 export function typesPrincipaux<T extends TypeItem>(types: T[]): T[] {
-  return types.filter((t) => t.id_parent === null);
+  return types.filter((t) => !t.id_parent);
 }
 
 export function precisionsDe<T extends TypeItem>(types: T[], idPrincipal: string): T[] {

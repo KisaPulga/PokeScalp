@@ -50,15 +50,19 @@ jamais modifier lui-même son statut administrateur.
 - **Groupe** : id_groupe (UUID), nom, date_creation, code_invitation (unique)
 - **Appartenir** : id_user, id_groupe, role (créateur | membre) — PK (id_user, id_groupe)
 - **TypeItem** : id_type_item (UUID), libelle, id_parent (nullable). **Décision du 2026-12-05 :** 4 types
-  principaux — Scellés, Booster, Cartes, Autres. Un scellé peut être précisé (ETB, Display, Coffret) : ces
-  précisions sont des TypeItem dont id_parent = Scellés, pas des types directs. Stats et filtres utilisent le
+  principaux, au singulier — Scellé, Booster, Carte, Autre. Un scellé peut être précisé (ETB, Display, Coffret) : ces
+  précisions sont des TypeItem dont id_parent = Scellé, pas des types directs. Stats et filtres utilisent le
   type principal.
 - **Serie** : id_serie (UUID), libelle_court, libelle_long
 - **Produit** : id_produit (UUID), nom, statut (pending | approved), id_type_item, id_serie (nullable),
   created_by (nullable)
   - Un produit proposé par un utilisateur est `pending` ; seul son créateur peut le voir et l'utiliser.
   - Un admin peut l'approuver ou le fusionner avec un produit existant.
-  - Les cartes ne sont pas cataloguées : produit générique « Carte » (type Cartes), nom précis dans `operation.nom_libre`.
+  - Les cartes ne sont pas cataloguées : produit générique « Carte » (type Carte), nom précis dans `operation.nom_libre`.
+- **Gradation** : id_gradation (UUID), libelle — sociétés de gradation (PSA, CCC, PCA, CollectAura), gérées par les admins.
+  **Décision du 2026-12-05 :** une opération sur une carte porte `operation.id_gradation` (null = carte loose,
+  non gradée). Une vente n'est liée qu'à des achats de la même carte avec la même gradation (loose avec loose,
+  PSA avec PSA) ; le stock distingue une même carte loose et gradée.
 - **Source** : id_source (UUID), libelle, est_plateforme (bool) — ex. Cardmarket, eBay, Vinted, Leboncoin,
   Boutique, RMP, Autre
 - **Operation** : id_operation (UUID), type_operation (achat | vente), flux (scalp | collection),

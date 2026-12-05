@@ -52,6 +52,7 @@ export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null
                   flux: ligne.flux,
                   produit: ligne.id_produit,
                   nom: ligne.nom_libre,
+                  gradation: ligne.id_gradation,
                 })}
                 className={buttonVariants({ size: "lg" })}
               >

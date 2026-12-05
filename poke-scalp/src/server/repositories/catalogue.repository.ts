@@ -42,6 +42,10 @@ export const catalogueRepository = {
     const supabase = await createClient();
     return supabase.from("source").select("*").order("libelle");
   },
+  async getGradations() {
+    const supabase = await createClient();
+    return supabase.from("gradation").select("*").order("libelle");
+  },
   async getSeries() {
     const supabase = await createClient();
     return supabase.from("serie").select("*").order("libelle_court");

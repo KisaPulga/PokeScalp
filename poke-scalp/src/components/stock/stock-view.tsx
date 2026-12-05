@@ -111,7 +111,7 @@ export function StockView({ lots, fluxInitial }: { lots: LotStock[]; fluxInitial
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="truncate text-xs text-muted-foreground">
-                    {[ligne.type_libelle, ligne.sous_type_libelle].filter(Boolean).join(" · ")}
+                    {[ligne.type_libelle, ligne.sous_type_libelle, ligne.gradation_libelle].filter(Boolean).join(" · ")}
                   </span>
                   {flux === "tout" && <FluxBadge flux={ligne.flux} />}
                 </span>

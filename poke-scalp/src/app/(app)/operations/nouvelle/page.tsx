@@ -13,6 +13,7 @@ const prefillSchema = z.object({
   flux: z.enum(FLUX).catch("scalp"),
   produit: z.uuid().optional().catch(undefined),
   nom: z.string().trim().max(120).catch(""),
+  gradation: z.uuid().optional().catch(undefined),
 });
 
 export default function NouvelleOperationPage({ searchParams }: PageProps<"/operations/nouvelle">) {
@@ -33,12 +34,15 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
     searchParams.then((p) => prefillSchema.parse(p)),
   ]);
   const produit = catalogue.produits.find((p) => p.id_produit === prefill.produit);
+  const gradation = catalogue.gradations.find((g) => g.id_gradation === prefill.gradation);
 
   const defaultValues: OperationValues = {
     type_operation: prefill.type,
     flux: prefill.flux,
     id_produit: produit?.id_produit ?? "",
     nom_libre: prefill.nom,
+    gradee: gradation !== undefined,
+    id_gradation: gradation?.id_gradation ?? "",
     quantite: 1,
     prix_unitaire: NaN,
     date_operation: "",

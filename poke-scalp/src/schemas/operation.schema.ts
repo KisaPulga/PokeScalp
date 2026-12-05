@@ -16,6 +16,9 @@ export const operationSchema = z
     flux: z.enum(FLUX),
     id_produit: z.uuid({ error: "Choisis un produit" }),
     nom_libre: z.string().trim().max(120, "120 caractères maximum"),
+    // Cartes : loose (non gradée) ou gradée par une société (PSA, CCC...).
+    gradee: z.boolean(),
+    id_gradation: z.union([z.uuid(), z.literal("")]),
     quantite: z
       .number({ error: "Indique une quantité" })
       .int("Nombre entier attendu")
@@ -31,6 +34,9 @@ export const operationSchema = z
     liens: z.array(lienSchema),
   })
   .superRefine((data, ctx) => {
+    if (data.gradee && !data.id_gradation) {
+      ctx.addIssue({ code: "custom", path: ["id_gradation"], message: "Choisis la société de gradation" });
+    }
     if (data.type_operation !== "vente") return;
     const ids = new Set(data.liens.map((l) => l.id_operation_achat));
     if (ids.size !== data.liens.length) {
@@ -54,6 +60,8 @@ export const achatsDisponiblesSchema = z.object({
   flux: z.enum(FLUX),
   id_produit: z.uuid(),
   nom_libre: z.string().trim().max(120),
+  // "" = carte loose (ignoré pour les autres produits).
+  id_gradation: z.union([z.uuid(), z.literal("")]),
   date_operation: z.iso.date(),
   // En modification : la vente dont les liens actuels restent disponibles.
   id_vente: z.uuid().optional(),

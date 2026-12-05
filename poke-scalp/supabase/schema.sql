@@ -37,10 +37,10 @@ create unique index profil_pseudo_unique on public.profil (lower(pseudo));
 create table public.type_item (
   id_type_item     uuid primary key default gen_random_uuid(),
   libelle          text not null unique check (char_length(trim(libelle)) between 1 and 50),
-  -- true pour "Cartes" : le nom précis est obligatoire dans operation.nom_libre.
+  -- true pour "Carte" : le nom précis est obligatoire dans operation.nom_libre.
   nom_libre_requis boolean not null default false,
-  -- Précision d'un type principal (ex. ETB, Display, Coffret -> Scellés).
-  -- null = type principal (Scellés, Booster, Cartes, Autres).
+  -- Précision d'un type principal (ex. ETB, Display, Coffret -> Scellé).
+  -- null = type principal (Scellé, Booster, Carte, Autre).
   id_parent        uuid references public.type_item (id_type_item),
   constraint type_item_parent_check check (id_parent is distinct from id_type_item)
 );
@@ -55,6 +55,12 @@ create table public.source (
   id_source      uuid primary key default gen_random_uuid(),
   libelle        text not null unique check (char_length(trim(libelle)) between 1 and 50),
   est_plateforme boolean not null default false
+);
+
+-- Sociétés de gradation des cartes (PSA, CCC...). Une carte sans gradation est "loose".
+create table public.gradation (
+  id_gradation uuid primary key default gen_random_uuid(),
+  libelle      text not null unique check (char_length(trim(libelle)) between 1 and 50)
 );
 
 create table public.produit (
@@ -82,6 +88,8 @@ create table public.operation (
   id_produit     uuid not null references public.produit (id_produit),
   id_source      uuid not null references public.source (id_source),
   nom_libre      text check (nom_libre is null or char_length(nom_libre) between 1 and 120),
+  -- Cartes uniquement : société de gradation (null = carte loose, non gradée).
+  id_gradation   uuid references public.gradation (id_gradation),
   -- Départage les achats du même jour pour le FIFO.
   created_at     timestamptz not null default now()
 );
@@ -116,6 +124,7 @@ create table public.appartenir (
 create index operation_user_flux_idx  on public.operation (id_user, flux, type_operation, date_operation);
 create index operation_produit_idx    on public.operation (id_produit);
 create index operation_source_idx     on public.operation (id_source);
+create index operation_gradation_idx  on public.operation (id_gradation);
 create index lier_achat_idx           on public.lier (id_operation_achat);
 create index produit_type_item_idx    on public.produit (id_type_item);
 create index produit_serie_idx        on public.produit (id_serie);
@@ -231,6 +240,9 @@ begin
   if v_requis and new.nom_libre is null then
     raise exception 'Le nom de la carte est obligatoire pour ce produit';
   end if;
+  if not v_requis and new.id_gradation is not null then
+    raise exception 'La gradation ne concerne que les cartes';
+  end if;
 
   if tg_op = 'UPDATE' and not v_fusion then
     if new.type_operation = 'achat' then
@@ -245,8 +257,9 @@ begin
           raise exception 'Quantité trop faible : % article(s) de cet achat sont déjà vendus', v_quantite_lie;
         end if;
         if new.flux <> old.flux or new.id_produit <> old.id_produit
-           or (v_requis and new.nom_libre is distinct from old.nom_libre) then
-          raise exception 'Cet achat est lié à des ventes : son flux, son produit et son nom ne peuvent plus être modifiés';
+           or (v_requis and new.nom_libre is distinct from old.nom_libre)
+           or new.id_gradation is distinct from old.id_gradation then
+          raise exception 'Cet achat est lié à des ventes : son flux, son produit, son nom et sa gradation ne peuvent plus être modifiés';
         end if;
         if new.date_operation > v_date_limite then
           raise exception 'Cet achat ne peut pas être daté après ses ventes (%)', v_date_limite;
@@ -261,8 +274,9 @@ begin
 
       if v_lie then
         if new.flux <> old.flux or new.id_produit <> old.id_produit
-           or (v_requis and new.nom_libre is distinct from old.nom_libre) then
-          raise exception 'Modifie le flux, le produit ou le nom d''une vente avec la fonction modifier_vente';
+           or (v_requis and new.nom_libre is distinct from old.nom_libre)
+           or new.id_gradation is distinct from old.id_gradation then
+          raise exception 'Modifie le flux, le produit, le nom ou la gradation d''une vente avec la fonction modifier_vente';
         end if;
         if new.date_operation < v_date_limite then
           raise exception 'La vente ne peut pas être antérieure à ses achats (%)', v_date_limite;
@@ -315,6 +329,9 @@ begin
   where p.id_produit = v_achat.id_produit;
   if v_requis and lower(v_achat.nom_libre) is distinct from lower(v_vente.nom_libre) then
     raise exception 'L''achat et la vente doivent concerner la même carte';
+  end if;
+  if v_achat.id_gradation is distinct from v_vente.id_gradation then
+    raise exception 'L''achat et la vente doivent avoir la même gradation (ou être tous deux loose)';
   end if;
 
   if v_vente.date_operation < v_achat.date_operation then
@@ -412,8 +429,9 @@ group by o.id_operation;
 
 -- Vue détaillée des opérations : une ligne par opération, avec le produit, le type,
 -- la série et la source, plus les quantités et le coût liés.
---   type_libelle : type principal (Scellés, Booster, Cartes, Autres)
+--   type_libelle : type principal (Scellé, Booster, Carte, Autre)
 --   sous_type_libelle : précision éventuelle (ex. ETB pour un scellé)
+--   gradation_libelle : société de gradation d'une carte (null = loose)
 --   achat : quantite_vendue / quantite_restante (articles encore en stock)
 --   vente : quantite_liee (articles rattachés à des achats) et cout_lie
 --           (coût d'acquisition réel de ces articles, sans prix moyen)
@@ -445,13 +463,16 @@ select
   case when o.type_operation = 'achat' then o.quantite - coalesce(va.quantite, 0) end::integer as quantite_restante,
   case when o.type_operation = 'vente' then coalesce(lv.quantite, 0) end::integer              as quantite_liee,
   case when o.type_operation = 'vente' then coalesce(lv.cout, 0) end::numeric(12, 2)           as cout_lie,
-  case when t.id_parent is not null then t.libelle end                 as sous_type_libelle
+  case when t.id_parent is not null then t.libelle end                 as sous_type_libelle,
+  o.id_gradation,
+  g.libelle                                                            as gradation_libelle
 from public.operation o
 join public.produit p        on p.id_produit = o.id_produit
 join public.type_item t      on t.id_type_item = p.id_type_item
 left join public.type_item tp on tp.id_type_item = t.id_parent
 left join public.serie s     on s.id_serie = p.id_serie
 join public.source src       on src.id_source = o.id_source
+left join public.gradation g on g.id_gradation = o.id_gradation
 left join lateral (
   select sum(l.quantite) as quantite
   from public.lier l
@@ -477,6 +498,7 @@ create function public.enregistrer_vente(
   p_prix_unitaire  numeric,
   p_date_operation date,
   p_nom_libre      text,
+  p_id_gradation   uuid,
   p_liens          jsonb
 )
 returns uuid language plpgsql set search_path = ''
@@ -485,9 +507,9 @@ declare
   v_id uuid;
 begin
   insert into public.operation
-    (type_operation, flux, id_produit, id_source, quantite, prix_unitaire, date_operation, nom_libre)
+    (type_operation, flux, id_produit, id_source, quantite, prix_unitaire, date_operation, nom_libre, id_gradation)
   values
-    ('vente', p_flux, p_id_produit, p_id_source, p_quantite, p_prix_unitaire, p_date_operation, p_nom_libre)
+    ('vente', p_flux, p_id_produit, p_id_source, p_quantite, p_prix_unitaire, p_date_operation, p_nom_libre, p_id_gradation)
   returning id_operation into v_id;
 
   insert into public.lier (id_operation_vente, id_operation_achat, quantite)
@@ -507,6 +529,7 @@ create function public.modifier_vente(
   p_prix_unitaire  numeric,
   p_date_operation date,
   p_nom_libre      text,
+  p_id_gradation   uuid,
   p_liens          jsonb
 )
 returns void language plpgsql set search_path = ''
@@ -528,7 +551,8 @@ begin
     quantite = p_quantite,
     prix_unitaire = p_prix_unitaire,
     date_operation = p_date_operation,
-    nom_libre = p_nom_libre
+    nom_libre = p_nom_libre,
+    id_gradation = p_id_gradation
   where id_operation = p_id_operation;
 
   insert into public.lier (id_operation_vente, id_operation_achat, quantite)
@@ -644,8 +668,8 @@ grant execute on function
   public.is_admin(),
   public.est_membre(uuid),
   public.partage_groupe(uuid),
-  public.enregistrer_vente(public.flux_operation, uuid, uuid, integer, numeric, date, text, jsonb),
-  public.modifier_vente(uuid, public.flux_operation, uuid, uuid, integer, numeric, date, text, jsonb),
+  public.enregistrer_vente(public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, jsonb),
+  public.modifier_vente(uuid, public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, jsonb),
   public.fusionner_produit(uuid, uuid),
   public.creer_groupe(text),
   public.rejoindre_groupe(text),
@@ -677,6 +701,7 @@ alter table public.profil     enable row level security;
 alter table public.type_item  enable row level security;
 alter table public.serie      enable row level security;
 alter table public.source     enable row level security;
+alter table public.gradation  enable row level security;
 alter table public.produit    enable row level security;
 alter table public.operation  enable row level security;
 alter table public.lier       enable row level security;
@@ -689,7 +714,7 @@ create policy profil_select on public.profil for select to authenticated
 create policy profil_update on public.profil for update to authenticated
   using (id_user = (select auth.uid())) with check (id_user = (select auth.uid()));
 
--- Référentiels (type d'article, série, source) : lecture pour tous, écriture admin.
+-- Référentiels (type d'article, série, source, gradation) : lecture pour tous, écriture admin.
 create policy type_item_select on public.type_item for select to authenticated using (true);
 create policy type_item_admin on public.type_item for all to authenticated
   using ((select public.is_admin())) with check ((select public.is_admin()));
@@ -700,6 +725,10 @@ create policy serie_admin on public.serie for all to authenticated
 
 create policy source_select on public.source for select to authenticated using (true);
 create policy source_admin on public.source for all to authenticated
+  using ((select public.is_admin())) with check ((select public.is_admin()));
+
+create policy gradation_select on public.gradation for select to authenticated using (true);
+create policy gradation_admin on public.gradation for all to authenticated
   using ((select public.is_admin())) with check ((select public.is_admin()));
 
 -- Produits : approuvés visibles par tous ; en attente visibles par leur créateur et les admins.
@@ -747,17 +776,17 @@ create policy appartenir_select on public.appartenir for select to authenticated
 -- =====================================================================
 -- Types principaux.
 insert into public.type_item (libelle, nom_libre_requis) values
-  ('Scellés', false),
+  ('Scellé', false),
   ('Booster', false),
-  ('Cartes', true),
-  ('Autres', false);
+  ('Carte', true),
+  ('Autre', false);
 
 -- Précisions possibles pour un scellé.
 insert into public.type_item (libelle, nom_libre_requis, id_parent)
 select v.libelle, false, p.id_type_item
 from (values ('ETB'), ('Display'), ('Coffret')) as v(libelle)
 cross join public.type_item p
-where p.libelle = 'Scellés';
+where p.libelle = 'Scellé';
 
 insert into public.source (libelle, est_plateforme) values
   ('Cardmarket', true),
@@ -770,6 +799,8 @@ insert into public.source (libelle, est_plateforme) values
 
 -- Produit générique pour les cartes (le nom précis va dans operation.nom_libre).
 insert into public.produit (nom, statut, id_type_item, created_by)
-select 'Carte', 'approved', id_type_item, null from public.type_item where libelle = 'Cartes';
+select 'Carte', 'approved', id_type_item, null from public.type_item where libelle = 'Carte';
+
+insert into public.gradation (libelle) values ('PSA'), ('CCC'), ('PCA'), ('CollectAura');
 
 commit;

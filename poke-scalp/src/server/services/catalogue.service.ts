@@ -18,6 +18,7 @@ export type Catalogue = {
   types: Tables<"type_item">[];
   sources: Tables<"source">[];
   series: Tables<"serie">[];
+  gradations: Tables<"gradation">[];
 };
 
 type ProduitRow = Omit<ProduitOption, "serie_libelle"> & { serie: { libelle_court: string } | null };
@@ -28,21 +29,24 @@ function toOption({ serie, ...produit }: ProduitRow): ProduitOption {
 
 export const catalogueService = {
   async getCatalogue(): Promise<Catalogue> {
-    const [produits, types, sources, series] = await Promise.all([
+    const [produits, types, sources, series, gradations] = await Promise.all([
       catalogueRepository.getProduits(),
       catalogueRepository.getTypes(),
       catalogueRepository.getSources(),
       catalogueRepository.getSeries(),
+      catalogueRepository.getGradations(),
     ]);
     throwIfDbError(produits.error);
     throwIfDbError(types.error);
     throwIfDbError(sources.error);
     throwIfDbError(series.error);
+    throwIfDbError(gradations.error);
     return {
       produits: (produits.data ?? []).map(toOption),
       types: types.data ?? [],
       sources: sources.data ?? [],
       series: series.data ?? [],
+      gradations: gradations.data ?? [],
     };
   },
 

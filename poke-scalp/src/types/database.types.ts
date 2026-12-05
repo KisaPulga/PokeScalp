@@ -37,7 +37,7 @@ export type Database = {
         Relationships: [];
       };
       type_item: {
-        // id_parent : null = type principal ; sinon précision de ce type (ex. ETB -> Scellés).
+        // id_parent : null = type principal ; sinon précision de ce type (ex. ETB -> Scellé).
         Row: { id_type_item: string; libelle: string; nom_libre_requis: boolean; id_parent: string | null };
         Insert: { id_type_item?: string; libelle: string; nom_libre_requis?: boolean; id_parent?: string | null };
         Update: { libelle?: string; nom_libre_requis?: boolean; id_parent?: string | null };
@@ -53,6 +53,12 @@ export type Database = {
         Row: { id_source: string; libelle: string; est_plateforme: boolean };
         Insert: { id_source?: string; libelle: string; est_plateforme?: boolean };
         Update: { libelle?: string; est_plateforme?: boolean };
+        Relationships: [];
+      };
+      gradation: {
+        Row: { id_gradation: string; libelle: string };
+        Insert: { id_gradation?: string; libelle: string };
+        Update: { libelle?: string };
         Relationships: [];
       };
       produit: {
@@ -97,6 +103,7 @@ export type Database = {
           id_produit: string;
           id_source: string;
           nom_libre: string | null;
+          id_gradation: string | null;
           created_at: string;
         };
         Insert: {
@@ -110,6 +117,7 @@ export type Database = {
           id_produit: string;
           id_source: string;
           nom_libre?: string | null;
+          id_gradation?: string | null;
         };
         Update: {
           flux?: Database["public"]["Enums"]["flux_operation"];
@@ -119,11 +127,13 @@ export type Database = {
           id_produit?: string;
           id_source?: string;
           nom_libre?: string | null;
+          id_gradation?: string | null;
         };
         Relationships: [
           FK<"operation_id_user_fkey", "id_user", "profil", "id_user">,
           FK<"operation_id_produit_fkey", "id_produit", "produit", "id_produit">,
           FK<"operation_id_source_fkey", "id_source", "source", "id_source">,
+          FK<"operation_id_gradation_fkey", "id_gradation", "gradation", "id_gradation">,
         ];
       };
       lier: {
@@ -188,6 +198,9 @@ export type Database = {
           cout_lie: number | null;
           // précision du type principal (ex. ETB pour un scellé)
           sous_type_libelle: string | null;
+          // cartes : société de gradation (null = loose)
+          id_gradation: string | null;
+          gradation_libelle: string | null;
         };
         Relationships: [];
       };
@@ -243,6 +256,7 @@ type VenteArgs = {
   p_prix_unitaire: number;
   p_date_operation: string;
   p_nom_libre: string | null;
+  p_id_gradation: string | null;
   // [{ id_operation_achat, quantite }]
   p_liens: Json;
 };

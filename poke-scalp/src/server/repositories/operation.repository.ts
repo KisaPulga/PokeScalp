@@ -22,7 +22,7 @@ function motifRecherche(recherche: string): string | null {
 function filtreRecherche(recherche: string | undefined): string | null {
   const motif = recherche ? motifRecherche(recherche) : null;
   if (!motif) return null;
-  return ["produit_nom", "nom_libre", "serie_libelle", "type_libelle", "sous_type_libelle", "source_libelle"]
+  return ["produit_nom", "nom_libre", "serie_libelle", "type_libelle", "sous_type_libelle", "gradation_libelle", "source_libelle"]
     .map((col) => `${col}.ilike.${motif}`)
     .join(",");
 }
@@ -126,7 +126,9 @@ export const operationRepository = {
     const supabase = await createClient();
     let query = supabase
       .from("operation_detail")
-      .select("id_operation, date_operation, created_at, quantite, prix_unitaire, quantite_restante, nom_libre, source_libelle")
+      .select(
+        "id_operation, date_operation, created_at, quantite, prix_unitaire, quantite_restante, nom_libre, id_gradation, source_libelle"
+      )
       .eq("type_operation", "achat")
       .eq("flux", params.flux)
       .eq("id_produit", params.idProduit)
