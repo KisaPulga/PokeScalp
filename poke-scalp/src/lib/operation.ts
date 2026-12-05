@@ -1,4 +1,4 @@
-import { beneficeVente } from "./fifo";
+import { arrondi, beneficeVente } from "./fifo";
 import { libelleGradation } from "./gradation";
 import type { Views } from "@/types/database.types";
 
@@ -43,8 +43,11 @@ export function valeursDepuisOperation(o: Detail, liens: { id_operation_achat: s
     id_serie: o.id_serie ?? "",
     image_url: o.image_url,
     photo_perso: o.photo_perso,
+    photo_perso_dos: o.photo_perso_dos,
     quantite: o.quantite,
-    prix_unitaire: Number(o.prix_unitaire),
+    // Le prix enregistré comprend la gradation : le formulaire les montre séparément.
+    prix_unitaire: arrondi(Number(o.prix_unitaire) - Number(o.prix_gradation ?? 0)),
+    prix_gradation: Number(o.prix_gradation ?? 0),
     date_operation: o.date_operation,
     id_source: o.id_source,
     liens,

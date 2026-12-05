@@ -24,6 +24,8 @@ export type LotStock = {
   serie_libelle: string | null;
   // Photo affichée (celle de l'achat, sinon celle du produit).
   image_url: string | null;
+  // Carte : photo du dos prise par l'utilisateur (lien temporaire).
+  image_dos: string | null;
   // Photo choisie dans le catalogue de l'extension (sert à reconnaître la carte dans l'onglet Set).
   image_catalogue: string | null;
   source_libelle: string;
@@ -86,8 +88,9 @@ export type LigneStock = {
   label_gradation: LabelGradation | null;
   id_serie: string | null;
   serie_libelle: string | null;
-  // Photo du premier achat qui en a une.
+  // Photo du premier achat qui en a une (et le dos de la carte pris par l'utilisateur pour ce même achat).
   image_url: string | null;
+  image_dos: string | null;
   flux: Flux;
   quantite: number;
   valeur: number;
@@ -118,6 +121,7 @@ export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite
         id_serie: lot.id_serie,
         serie_libelle: lot.serie_libelle,
         image_url: null,
+        image_dos: null,
         flux: lot.flux,
         quantite: 0,
         valeur: 0,
@@ -128,7 +132,10 @@ export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite
     ligne.quantite += lot.quantite_restante;
     ligne.valeur = arrondi(ligne.valeur + lot.quantite_restante * lot.prix_unitaire);
     ligne.lots.push(lot);
-    ligne.image_url ??= lot.image_url;
+    if (ligne.image_url === null && lot.image_url !== null) {
+      ligne.image_url = lot.image_url;
+      ligne.image_dos = lot.image_dos;
+    }
   }
   const liste = [...lignes.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   return {

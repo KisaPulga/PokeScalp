@@ -54,12 +54,14 @@ export function OperationForm({
   mode,
   defaultValues,
   photoPersoUrl = null,
+  photoPersoDosUrl = null,
 }: {
   catalogue: Catalogue;
   mode: OperationFormMode;
   defaultValues: OperationValues;
   // Lien d'affichage de la photo de l'utilisateur déjà enregistrée (modification).
   photoPersoUrl?: string | null;
+  photoPersoDosUrl?: string | null;
 }) {
   const router = useRouter();
   const enModification = mode.kind === "modification";
@@ -109,6 +111,8 @@ export function OperationForm({
     prixUnitaire,
     dateOperation,
     idSource,
+    prixGradation,
+    photoPersoDos,
     liens,
   ] = useWatch({
     control,
@@ -128,6 +132,8 @@ export function OperationForm({
       "prix_unitaire",
       "date_operation",
       "id_source",
+      "prix_gradation",
+      "photo_perso_dos",
       "liens",
     ],
   });
@@ -169,7 +175,10 @@ export function OperationForm({
     setValue("prix_unitaire", booster ? 0 : NaN, { shouldValidate: booster });
     setValue("id_source", booster ? (sourceBooster?.id_source ?? "") : "", { shouldValidate: booster });
   };
-  const total = Number.isFinite(quantite) && Number.isFinite(prixUnitaire) ? quantite * prixUnitaire : null;
+  // Achat d'une carte gradée : le prix de la gradation s'ajoute au prix de la carte.
+  const gradationPayee = carteGradee && type === "achat";
+  const prixTotalUnitaire = prixUnitaire + (gradationPayee ? prixGradation : 0);
+  const total = Number.isFinite(quantite) && Number.isFinite(prixTotalUnitaire) ? quantite * prixTotalUnitaire : null;
 
   // Nouveau type ou nouvelle précision : on garde le produit s'il correspond encore, sinon on le retire.
   const choisirType = (principal: string, nouvellePrecision: string) => {
@@ -382,6 +391,16 @@ export function OperationForm({
           genre={nomLibreRequis ? "carte" : "scelle"}
           // Le premier mot du nom de la carte (ex. « Dracaufeu ») suffit à la retrouver.
           rechercheInitiale={nomLibreRequis ? (nomLibre.trim().split(/\s+/)[0] ?? "") : ""}
+          // Achat d'une carte : photo de l'avant et du dos.
+          dos={
+            nomLibreRequis && type === "achat"
+              ? {
+                  chemin: photoPersoDos,
+                  onChange: (chemin) => setValue("photo_perso_dos", chemin),
+                  urlInitiale: photoPersoDosUrl,
+                }
+              : undefined
+          }
         />
       )}
 
@@ -482,6 +501,19 @@ export function OperationForm({
                     </Field>
                   )}
                 />
+              )}
+              {type === "achat" && (
+                <div className="col-span-2 sm:col-span-1">
+                  <NumberField
+                    control={control}
+                    name="prix_gradation"
+                    label="Prix de la gradation"
+                    decimal
+                    suffix="€"
+                    placeholder="0,00"
+                    description="Ajouté au prix de la carte."
+                  />
+                </div>
               )}
             </div>
           )}

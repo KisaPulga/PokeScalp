@@ -159,6 +159,8 @@ export type Database = {
           id_serie: string | null;
           image_url: string | null;
           photo_perso: string | null;
+          prix_gradation: number;
+          photo_perso_dos: string | null;
           created_at: string;
         };
         Insert: {
@@ -178,6 +180,8 @@ export type Database = {
           id_serie?: string | null;
           image_url?: string | null;
           photo_perso?: string | null;
+          prix_gradation?: number;
+          photo_perso_dos?: string | null;
         };
         Update: {
           flux?: Database["public"]["Enums"]["flux_operation"];
@@ -193,6 +197,8 @@ export type Database = {
           id_serie?: string | null;
           image_url?: string | null;
           photo_perso?: string | null;
+          prix_gradation?: number;
+          photo_perso_dos?: string | null;
         };
         Relationships: [
           FK<"operation_id_user_fkey", "id_user", "profil", "id_user">,
@@ -272,6 +278,8 @@ export type Database = {
           image_url: string | null;
           image_affichee: string | null;
           photo_perso: string | null;
+          prix_gradation: number | null;
+          photo_perso_dos: string | null;
         };
         Relationships: [];
       };

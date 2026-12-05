@@ -18,58 +18,18 @@ import { deposerPhotoAction, photosSerieAction, supprimerPhotoAction } from "@/s
 // Au-delà, on demande d'affiner la recherche (une extension peut compter plusieurs centaines de cartes).
 const MAX_AFFICHEES = 400;
 
-type Chargement = { cle: string } & ({ etat: "ok"; photos: PhotoCatalogue[] } | { etat: "erreur"; message: string });
-
-// Photo de l'article, par ordre de priorité :
-// 1. photoPerso : photo prise par l'utilisateur (depuis son téléphone), chemin dans son dossier privé ;
-// 2. value : photo choisie dans le catalogue de l'extension (cartes, ou produits scellés) ; onChange reçoit
-//    aussi la carte ou le produit choisi, pour remplir l'article ;
-// 3. photoProduit : celle du produit.
-export function PhotoField({
-  value,
-  onChange,
-  photoPerso,
-  onPhotoPersoChange,
-  photoPersoUrl,
-  photoProduit,
-  idSerie,
-  serieNom,
-  genre,
-  rechercheInitiale,
-  disabled,
-}: {
-  value: string | null;
-  onChange: (url: string | null, photo?: PhotoCatalogue) => void;
-  photoPerso: string | null;
-  onPhotoPersoChange: (chemin: string | null) => void;
-  // Lien d'affichage de la photo déjà enregistrée (modification).
-  photoPersoUrl: string | null;
-  photoProduit: string | null;
-  idSerie: string;
-  serieNom: string | null;
-  genre: GenrePhoto;
-  rechercheInitiale: string;
-  disabled?: boolean;
-}) {
-  const [ouvert, setOuvert] = useState(false);
-  const [recherche, setRecherche] = useState("");
-  const [chargement, setChargement] = useState<Chargement | null>(null);
-  const [pending, startTransition] = useTransition();
-  const [apercuPerso, setApercuPerso] = useState<string | null>(photoPersoUrl);
+// Photo prise par l'utilisateur : compression, envoi dans son dossier privé, aperçu, retrait.
+// Une photo envoyée pendant cette saisie puis remplacée ou retirée ne sert plus : elle est supprimée.
+function usePhotoPerso(chemin: string | null, onChange: (chemin: string | null) => void, urlInitiale: string | null) {
+  const [apercu, setApercu] = useState<string | null>(urlInitiale);
   const [envoi, startEnvoi] = useTransition();
   const fichierRef = useRef<HTMLInputElement>(null);
-  // Photos envoyées pendant cette saisie (pas encore enregistrées avec l'opération).
   const envoyees = useRef(new Set<string>());
 
-  const cle = `${idSerie}|${genre}`;
-  const affichee = (photoPerso ? apercuPerso : null) ?? value ?? photoProduit;
-  const actuel = chargement?.cle === cle ? chargement : null;
-
-  // Retire la photo de l'utilisateur ; envoyée pendant cette saisie, elle ne sert plus : supprimée.
-  const retirerPerso = () => {
-    if (photoPerso && envoyees.current.delete(photoPerso)) void supprimerPhotoAction(photoPerso);
-    onPhotoPersoChange(null);
-    setApercuPerso(null);
+  const retirer = () => {
+    if (chemin && envoyees.current.delete(chemin)) void supprimerPhotoAction(chemin);
+    onChange(null);
+    setApercu(null);
   };
 
   const envoyer = (e: ChangeEvent<HTMLInputElement>) => {
@@ -91,12 +51,68 @@ export function PhotoField({
         toast.error(res.error);
         return;
       }
-      retirerPerso();
+      retirer();
       envoyees.current.add(res.data.chemin);
-      onPhotoPersoChange(res.data.chemin);
-      setApercuPerso(res.data.url);
+      onChange(res.data.chemin);
+      setApercu(res.data.url);
     });
   };
+
+  return {
+    apercu: chemin ? apercu : null,
+    envoi,
+    retirer,
+    // Sur téléphone : appareil photo ou galerie, au choix.
+    input: <input ref={fichierRef} type="file" accept="image/*" hidden onChange={envoyer} />,
+    choisirFichier: () => fichierRef.current?.click(),
+  };
+}
+
+type Chargement = { cle: string } & ({ etat: "ok"; photos: PhotoCatalogue[] } | { etat: "erreur"; message: string });
+
+// Photo de l'article, par ordre de priorité :
+// 1. photoPerso : photo prise par l'utilisateur (depuis son téléphone), chemin dans son dossier privé ;
+// 2. value : photo choisie dans le catalogue de l'extension (cartes, ou produits scellés) ; onChange reçoit
+//    aussi la carte ou le produit choisi, pour remplir l'article ;
+// 3. photoProduit : celle du produit.
+// dos : pour l'achat d'une carte, une seconde photo de l'utilisateur (le dos de la carte).
+export function PhotoField({
+  value,
+  onChange,
+  photoPerso,
+  onPhotoPersoChange,
+  photoPersoUrl,
+  photoProduit,
+  idSerie,
+  serieNom,
+  genre,
+  rechercheInitiale,
+  disabled,
+  dos,
+}: {
+  value: string | null;
+  onChange: (url: string | null, photo?: PhotoCatalogue) => void;
+  photoPerso: string | null;
+  onPhotoPersoChange: (chemin: string | null) => void;
+  // Lien d'affichage de la photo déjà enregistrée (modification).
+  photoPersoUrl: string | null;
+  photoProduit: string | null;
+  idSerie: string;
+  serieNom: string | null;
+  genre: GenrePhoto;
+  rechercheInitiale: string;
+  disabled?: boolean;
+  dos?: { chemin: string | null; onChange: (chemin: string | null) => void; urlInitiale: string | null };
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const [recherche, setRecherche] = useState("");
+  const [chargement, setChargement] = useState<Chargement | null>(null);
+  const [pending, startTransition] = useTransition();
+  const perso = usePhotoPerso(photoPerso, onPhotoPersoChange, photoPersoUrl);
+
+  const cle = `${idSerie}|${genre}`;
+  const affichee = perso.apercu ?? value ?? photoProduit;
+  const actuel = chargement?.cle === cle ? chargement : null;
 
   const ouvrir = () => {
     setRecherche(rechercheInitiale);
@@ -110,7 +126,7 @@ export function PhotoField({
 
   // Une photo du catalogue remplace celle de l'utilisateur.
   const choisir = (url: string, photo: PhotoCatalogue) => {
-    retirerPerso();
+    perso.retirer();
     onChange(url, photo);
     setOuvert(false);
   };
@@ -120,27 +136,18 @@ export function PhotoField({
 
   return (
     <Field>
-      <FieldLabel>Photo (facultatif)</FieldLabel>
+      <FieldLabel>{dos ? "Photos (facultatif)" : "Photo (facultatif)"}</FieldLabel>
       <div className="flex items-center gap-4">
-        <div className="relative flex h-24 w-20 shrink-0 items-center justify-center rounded-lg bg-muted/40">
-          {envoi ? (
-            <Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-label="Envoi de la photo" />
-          ) : affichee ? (
-            <ArticlePhoto url={affichee} className="items-center justify-center p-1" />
-          ) : (
-            <ImageIcon className="size-6 text-muted-foreground" aria-hidden />
-          )}
-        </div>
+        <Vignette envoi={perso.envoi} url={affichee} legende={dos ? "Avant" : undefined} />
         <div className="flex min-w-0 flex-col items-start gap-1.5">
           <p className="text-sm text-muted-foreground">{libelle}</p>
           <div className="flex flex-wrap gap-2">
-            {/* Sur téléphone : appareil photo ou galerie, au choix. */}
-            <input ref={fichierRef} type="file" accept="image/*" hidden onChange={envoyer} />
-            <Button type="button" variant="outline" onClick={() => fichierRef.current?.click()} disabled={disabled || envoi}>
+            {perso.input}
+            <Button type="button" variant="outline" onClick={perso.choisirFichier} disabled={disabled || perso.envoi}>
               <CameraIcon />
               {photoPerso ? "Changer ma photo" : "Ma photo"}
             </Button>
-            <Button type="button" variant="outline" onClick={ouvrir} disabled={disabled || envoi || !idSerie}>
+            <Button type="button" variant="outline" onClick={ouvrir} disabled={disabled || perso.envoi || !idSerie}>
               <ImageIcon />
               Catalogue
             </Button>
@@ -148,8 +155,8 @@ export function PhotoField({
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => (photoPerso ? retirerPerso() : onChange(null))}
-                disabled={disabled || envoi}
+                onClick={() => (photoPerso ? perso.retirer() : onChange(null))}
+                disabled={disabled || perso.envoi}
               >
                 <XIcon />
                 Retirer
@@ -158,6 +165,7 @@ export function PhotoField({
           </div>
         </div>
       </div>
+      {dos && <PhotoDos {...dos} disabled={disabled} />}
       {!idSerie && (
         <FieldDescription>Prends ta propre photo, ou choisis la série pour voir les photos du catalogue.</FieldDescription>
       )}
@@ -260,5 +268,58 @@ function PhotoChoix({
         </span>
       </button>
     </li>
+  );
+}
+
+function Vignette({ envoi, url, legende }: { envoi: boolean; url: string | null; legende?: string }) {
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-1">
+      <div className="relative flex h-24 w-20 items-center justify-center rounded-lg bg-muted/40">
+        {envoi ? (
+          <Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-label="Envoi de la photo" />
+        ) : url ? (
+          <ArticlePhoto url={url} className="items-center justify-center p-1" />
+        ) : (
+          <ImageIcon className="size-6 text-muted-foreground" aria-hidden />
+        )}
+      </div>
+      {legende && <span className="text-xs text-muted-foreground">{legende}</span>}
+    </div>
+  );
+}
+
+// Dos de la carte : seulement une photo de l'utilisateur (le catalogue n'a que l'avant).
+function PhotoDos({
+  chemin,
+  onChange,
+  urlInitiale,
+  disabled,
+}: {
+  chemin: string | null;
+  onChange: (chemin: string | null) => void;
+  urlInitiale: string | null;
+  disabled?: boolean;
+}) {
+  const perso = usePhotoPerso(chemin, onChange, urlInitiale);
+  return (
+    <div className="flex items-center gap-4">
+      <Vignette envoi={perso.envoi} url={perso.apercu} legende="Dos" />
+      <div className="flex min-w-0 flex-col items-start gap-1.5">
+        <p className="text-sm text-muted-foreground">{chemin ? "Ta photo du dos" : "Aucune photo du dos"}</p>
+        <div className="flex flex-wrap gap-2">
+          {perso.input}
+          <Button type="button" variant="outline" onClick={perso.choisirFichier} disabled={disabled || perso.envoi}>
+            <CameraIcon />
+            {chemin ? "Changer" : "Photo du dos"}
+          </Button>
+          {chemin && (
+            <Button type="button" variant="ghost" onClick={perso.retirer} disabled={disabled || perso.envoi}>
+              <XIcon />
+              Retirer
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

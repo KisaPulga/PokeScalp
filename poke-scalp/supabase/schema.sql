@@ -135,13 +135,25 @@ create table public.operation (
   photo_perso    text,
   -- Départage les achats du même jour pour le FIFO.
   created_at     timestamptz not null default now(),
+  -- Achat d'une carte gradée : prix payé pour la gradation, déjà compris dans prix_unitaire (0 sinon).
+  prix_gradation numeric(10, 2) not null default 0,
+  -- Achat d'une carte : photo du dos prise par l'utilisateur (même règle que photo_perso).
+  photo_perso_dos text,
   -- Une carte loose n'a ni note ni label.
   constraint operation_gradation_check
     check (id_gradation is not null or (note_gradation is null and label_gradation is null)),
   constraint operation_photo_perso_check
     check (photo_perso is null or (
       photo_perso ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(webp|jpg)$' and split_part(photo_perso, '/', 1) = id_user::text
-    ))
+    )),
+  constraint operation_photo_perso_dos_check
+    check (photo_perso_dos is null or (
+      type_operation = 'achat'
+      and photo_perso_dos ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.(webp|jpg)$' and split_part(photo_perso_dos, '/', 1) = id_user::text
+    )),
+  constraint operation_prix_gradation_check
+    check (prix_gradation >= 0 and prix_gradation <= prix_unitaire
+           and (prix_gradation = 0 or (type_operation = 'achat' and id_gradation is not null)))
 );
 
 -- Lien vente -> achat(s). Supprimer une vente supprime ses liens (cascade).
@@ -544,7 +556,9 @@ select
   o.image_url,
   -- Photo affichée : celle de l'opération, sinon celle du produit.
   coalesce(o.image_url, p.image_url)                                   as image_affichee,
-  o.photo_perso
+  o.photo_perso,
+  o.prix_gradation,
+  o.photo_perso_dos
 from public.operation o
 join public.produit p        on p.id_produit = o.id_produit
 join public.type_item t      on t.id_type_item = p.id_type_item

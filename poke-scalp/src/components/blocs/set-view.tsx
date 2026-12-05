@@ -176,6 +176,9 @@ function CarteSet({ carte, idSerie }: { carte: CarteDuSet; idSerie: string }) {
             nom: nomDeCarte(carte),
             serie: idSerie,
             image: photo.url ?? undefined,
+            // Ajout rapide : prix 0 et source « Autre », modifiables dans le formulaire.
+            prix: 0,
+            source: "Autre",
           })}
           aria-label={`Ajouter ${titre}`}
           className={cn(buttonVariants({ size: "icon" }), "absolute right-1 bottom-1 rounded-full shadow-md")}

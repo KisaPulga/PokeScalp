@@ -33,6 +33,8 @@ export const operationSchema = z
     image_url: z.string().refine(estPhotoValide, "Photo non autorisée").nullable(),
     // Photo prise par l'utilisateur (chemin dans son dossier privé), prioritaire sur image_url.
     photo_perso: z.string().regex(PHOTO_PERSO, "Photo invalide").nullable(),
+    // Achat d'une carte : photo du dos (la photo ci-dessus est celle de l'avant).
+    photo_perso_dos: z.string().regex(PHOTO_PERSO, "Photo invalide").nullable(),
     quantite: z
       .number({ error: "Indique une quantité" })
       .int("Nombre entier attendu")
@@ -40,6 +42,12 @@ export const operationSchema = z
       .max(100_000, "Quantité trop grande"),
     prix_unitaire: z
       .number({ error: "Indique un prix" })
+      .min(0, "Le prix ne peut pas être négatif")
+      .max(99_999_999.99, "Prix trop grand")
+      .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "2 décimales maximum"),
+    // Achat d'une carte gradée : prix de la gradation, ajouté au prix unitaire à l'enregistrement.
+    prix_gradation: z
+      .number({ error: "Indique le prix de la gradation (0 si aucun)" })
       .min(0, "Le prix ne peut pas être négatif")
       .max(99_999_999.99, "Prix trop grand")
       .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "2 décimales maximum"),
