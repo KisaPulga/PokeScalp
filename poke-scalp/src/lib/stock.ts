@@ -22,6 +22,8 @@ export type LotStock = {
   label_gradation: LabelGradation | null;
   id_serie: string | null;
   serie_libelle: string | null;
+  // Photo affichée (celle de l'achat, sinon celle du produit).
+  image_url: string | null;
   source_libelle: string;
   date_operation: string;
   quantite_restante: number;
@@ -82,6 +84,8 @@ export type LigneStock = {
   label_gradation: LabelGradation | null;
   id_serie: string | null;
   serie_libelle: string | null;
+  // Photo du premier achat qui en a une.
+  image_url: string | null;
   flux: Flux;
   quantite: number;
   valeur: number;
@@ -111,6 +115,7 @@ export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite
         label_gradation: lot.label_gradation,
         id_serie: lot.id_serie,
         serie_libelle: lot.serie_libelle,
+        image_url: null,
         flux: lot.flux,
         quantite: 0,
         valeur: 0,
@@ -121,6 +126,7 @@ export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite
     ligne.quantite += lot.quantite_restante;
     ligne.valeur = arrondi(ligne.valeur + lot.quantite_restante * lot.prix_unitaire);
     ligne.lots.push(lot);
+    ligne.image_url ??= lot.image_url;
   }
   const liste = [...lignes.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   return {

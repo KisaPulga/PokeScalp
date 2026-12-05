@@ -61,6 +61,8 @@ export type Database = {
           nb_cartes: number | null;
           logo_url: string | null;
           symbole_url: string | null;
+          tcgdex_id: string | null;
+          tcgplayer_group_id: number | null;
         };
         Insert: {
           id_serie?: string;
@@ -71,6 +73,8 @@ export type Database = {
           nb_cartes?: number | null;
           logo_url?: string | null;
           symbole_url?: string | null;
+          tcgdex_id?: string | null;
+          tcgplayer_group_id?: number | null;
         };
         Update: {
           nom?: string;
@@ -80,6 +84,8 @@ export type Database = {
           nb_cartes?: number | null;
           logo_url?: string | null;
           symbole_url?: string | null;
+          tcgdex_id?: string | null;
+          tcgplayer_group_id?: number | null;
         };
         Relationships: [FK<"serie_id_bloc_fkey", "id_bloc", "bloc", "id_bloc">];
       };
@@ -103,6 +109,7 @@ export type Database = {
           statut: Database["public"]["Enums"]["statut_produit"];
           id_type_item: string;
           id_serie: string | null;
+          image_url: string | null;
           created_by: string | null;
           created_at: string;
         };
@@ -112,6 +119,7 @@ export type Database = {
           statut?: Database["public"]["Enums"]["statut_produit"];
           id_type_item: string;
           id_serie?: string | null;
+          image_url?: string | null;
           created_by?: string | null;
         };
         Update: {
@@ -119,6 +127,7 @@ export type Database = {
           statut?: Database["public"]["Enums"]["statut_produit"];
           id_type_item?: string;
           id_serie?: string | null;
+          image_url?: string | null;
         };
         Relationships: [
           FK<"produit_id_type_item_fkey", "id_type_item", "type_item", "id_type_item">,
@@ -142,6 +151,8 @@ export type Database = {
           note_gradation: number | null;
           label_gradation: Database["public"]["Enums"]["label_gradation"] | null;
           id_serie: string | null;
+          image_url: string | null;
+          photo_perso: string | null;
           created_at: string;
         };
         Insert: {
@@ -159,6 +170,8 @@ export type Database = {
           note_gradation?: number | null;
           label_gradation?: Database["public"]["Enums"]["label_gradation"] | null;
           id_serie?: string | null;
+          image_url?: string | null;
+          photo_perso?: string | null;
         };
         Update: {
           flux?: Database["public"]["Enums"]["flux_operation"];
@@ -172,6 +185,8 @@ export type Database = {
           note_gradation?: number | null;
           label_gradation?: Database["public"]["Enums"]["label_gradation"] | null;
           id_serie?: string | null;
+          image_url?: string | null;
+          photo_perso?: string | null;
         };
         Relationships: [
           FK<"operation_id_user_fkey", "id_user", "profil", "id_user">,
@@ -248,6 +263,9 @@ export type Database = {
           gradation_libelle: string | null;
           note_gradation: number | null;
           label_gradation: Database["public"]["Enums"]["label_gradation"] | null;
+          image_url: string | null;
+          image_affichee: string | null;
+          photo_perso: string | null;
         };
         Relationships: [];
       };
@@ -308,6 +326,8 @@ type VenteArgs = {
   p_note_gradation: number | null;
   p_label_gradation: Database["public"]["Enums"]["label_gradation"] | null;
   p_id_serie: string | null;
+  p_image_url: string | null;
+  p_photo_perso: string | null;
   // [{ id_operation_achat, quantite }]
   p_liens: Json;
 };

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ChevronRightIcon, PencilIcon, ShoppingCartIcon } from "lucide-react";
+import { ArticlePhoto } from "@/components/article-photo";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDate, formatEuro, pluriel } from "@/lib/format";
@@ -12,6 +13,7 @@ import { hrefAvec } from "@/lib/url";
 
 // Détail d'un article en stock : un lot par achat (date, source, quantité restante × prix d'achat).
 export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null; onClose: () => void }) {
+  const photo = ligne?.image_url ?? null;
   return (
     <Dialog open={ligne !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
@@ -23,10 +25,17 @@ export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null
                 {[sousTitre(ligne), FLUX_LABEL[ligne.flux]].filter(Boolean).join(" · ")}
               </DialogDescription>
             </DialogHeader>
-            <p className="text-sm">
-              <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
-              <span className="text-muted-foreground"> · {pluriel(ligne.quantite, "article")}</span>
-            </p>
+            <div className="flex items-end justify-between gap-4">
+              <p className="text-sm">
+                <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
+                <span className="text-muted-foreground"> · {pluriel(ligne.quantite, "article")}</span>
+              </p>
+              {photo && (
+                <span className="relative h-36 w-32 shrink-0">
+                  <ArticlePhoto url={photo} alt={ligne.nom} />
+                </span>
+              )}
+            </div>
             <ul className="divide-y divide-border rounded-lg border border-border">
               {ligne.lots.map((lot) => (
                 <li key={lot.id_operation}>
@@ -63,6 +72,7 @@ export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null
                   note: ligne.note_gradation,
                   label: ligne.label_gradation,
                   serie: ligne.id_serie,
+                  image: ligne.image_url,
                 })}
                 className={buttonVariants({ variant: "success", size: "lg" })}
               >

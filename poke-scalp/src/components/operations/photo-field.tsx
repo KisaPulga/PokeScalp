@@ -1,0 +1,242 @@
+"use client";
+
+import { useRef, useState, useTransition, type ChangeEvent } from "react";
+import Image from "next/image";
+import { CameraIcon, ImageIcon, Loader2Icon, SearchIcon, XIcon } from "lucide-react";
+import { toast } from "sonner";
+import { ArticlePhoto } from "@/components/article-photo";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Skeleton } from "@/components/ui/skeleton";
+import { compresserPhoto } from "@/lib/compresser-photo";
+import { type GenrePhoto, type PhotoCatalogue, filtrerPhotos } from "@/lib/photo";
+import { deposerPhotoAction, photosSerieAction, supprimerPhotoAction } from "@/server/actions/photo.action";
+
+// Au-delà, on demande d'affiner la recherche (une extension peut compter plusieurs centaines de cartes).
+const MAX_AFFICHEES = 120;
+
+type Chargement = { cle: string } & ({ etat: "ok"; photos: PhotoCatalogue[] } | { etat: "erreur"; message: string });
+
+// Photo de l'article, par ordre de priorité :
+// 1. photoPerso : photo prise par l'utilisateur (depuis son téléphone), chemin dans son dossier privé ;
+// 2. value : photo choisie dans le catalogue de l'extension (cartes, ou produits scellés) ;
+// 3. photoProduit : celle du produit.
+export function PhotoField({
+  value,
+  onChange,
+  photoPerso,
+  onPhotoPersoChange,
+  photoPersoUrl,
+  photoProduit,
+  idSerie,
+  serieNom,
+  genre,
+  rechercheInitiale,
+  disabled,
+}: {
+  value: string | null;
+  onChange: (url: string | null) => void;
+  photoPerso: string | null;
+  onPhotoPersoChange: (chemin: string | null) => void;
+  // Lien d'affichage de la photo déjà enregistrée (modification).
+  photoPersoUrl: string | null;
+  photoProduit: string | null;
+  idSerie: string;
+  serieNom: string | null;
+  genre: GenrePhoto;
+  rechercheInitiale: string;
+  disabled?: boolean;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const [recherche, setRecherche] = useState("");
+  const [chargement, setChargement] = useState<Chargement | null>(null);
+  const [pending, startTransition] = useTransition();
+  const [apercuPerso, setApercuPerso] = useState<string | null>(photoPersoUrl);
+  const [envoi, startEnvoi] = useTransition();
+  const fichierRef = useRef<HTMLInputElement>(null);
+  // Photos envoyées pendant cette saisie (pas encore enregistrées avec l'opération).
+  const envoyees = useRef(new Set<string>());
+
+  const cle = `${idSerie}|${genre}`;
+  const affichee = (photoPerso ? apercuPerso : null) ?? value ?? photoProduit;
+  const actuel = chargement?.cle === cle ? chargement : null;
+
+  // Retire la photo de l'utilisateur ; envoyée pendant cette saisie, elle ne sert plus : supprimée.
+  const retirerPerso = () => {
+    if (photoPerso && envoyees.current.delete(photoPerso)) void supprimerPhotoAction(photoPerso);
+    onPhotoPersoChange(null);
+    setApercuPerso(null);
+  };
+
+  const envoyer = (e: ChangeEvent<HTMLInputElement>) => {
+    const fichier = e.target.files?.[0];
+    e.target.value = "";
+    if (!fichier) return;
+    startEnvoi(async () => {
+      let photo: Blob;
+      try {
+        photo = await compresserPhoto(fichier);
+      } catch {
+        toast.error("Cette photo ne peut pas être lue. Essaie avec une autre (JPEG ou PNG).");
+        return;
+      }
+      const donnees = new FormData();
+      donnees.append("photo", photo, photo.type === "image/webp" ? "photo.webp" : "photo.jpg");
+      const res = await deposerPhotoAction(donnees);
+      if (!res.ok) {
+        toast.error(res.error);
+        return;
+      }
+      retirerPerso();
+      envoyees.current.add(res.data.chemin);
+      onPhotoPersoChange(res.data.chemin);
+      setApercuPerso(res.data.url);
+    });
+  };
+
+  const ouvrir = () => {
+    setRecherche(rechercheInitiale);
+    setOuvert(true);
+    if (actuel?.etat === "ok") return;
+    startTransition(async () => {
+      const res = await photosSerieAction({ id_serie: idSerie, genre });
+      setChargement(res.ok ? { cle, etat: "ok", photos: res.data } : { cle, etat: "erreur", message: res.error });
+    });
+  };
+
+  // Une photo du catalogue remplace celle de l'utilisateur.
+  const choisir = (url: string) => {
+    retirerPerso();
+    onChange(url);
+    setOuvert(false);
+  };
+
+  const trouvees = actuel?.etat === "ok" ? filtrerPhotos(actuel.photos, recherche) : [];
+  const libelle = photoPerso ? "Ta photo" : value ? "Photo du catalogue" : photoProduit ? "Photo du produit" : "Aucune photo";
+
+  return (
+    <Field>
+      <FieldLabel>Photo (facultatif)</FieldLabel>
+      <div className="flex items-center gap-4">
+        <div className="relative flex h-24 w-20 shrink-0 items-center justify-center rounded-lg bg-muted/40">
+          {envoi ? (
+            <Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-label="Envoi de la photo" />
+          ) : affichee ? (
+            <ArticlePhoto url={affichee} className="items-center justify-center p-1" />
+          ) : (
+            <ImageIcon className="size-6 text-muted-foreground" aria-hidden />
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col items-start gap-1.5">
+          <p className="text-sm text-muted-foreground">{libelle}</p>
+          <div className="flex flex-wrap gap-2">
+            {/* Sur téléphone : appareil photo ou galerie, au choix. */}
+            <input ref={fichierRef} type="file" accept="image/*" hidden onChange={envoyer} />
+            <Button type="button" variant="outline" onClick={() => fichierRef.current?.click()} disabled={disabled || envoi}>
+              <CameraIcon />
+              {photoPerso ? "Changer ma photo" : "Ma photo"}
+            </Button>
+            <Button type="button" variant="outline" onClick={ouvrir} disabled={disabled || envoi || !idSerie}>
+              <ImageIcon />
+              Catalogue
+            </Button>
+            {(photoPerso || value) && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => (photoPerso ? retirerPerso() : onChange(null))}
+                disabled={disabled || envoi}
+              >
+                <XIcon />
+                Retirer
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+      {!idSerie && (
+        <FieldDescription>Prends ta propre photo, ou choisis la série pour voir les photos du catalogue.</FieldDescription>
+      )}
+
+      <Dialog open={ouvert} onOpenChange={setOuvert}>
+        <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Choisir une photo</DialogTitle>
+            <DialogDescription>
+              {[serieNom, genre === "carte" ? "cartes de l'extension" : "produits scellés"].filter(Boolean).join(" · ")}
+            </DialogDescription>
+          </DialogHeader>
+          <InputGroup className="h-11 shrink-0 md:h-10">
+            <InputGroupAddon>
+              <SearchIcon />
+            </InputGroupAddon>
+            <InputGroupInput
+              type="search"
+              aria-label="Rechercher une photo"
+              placeholder={genre === "carte" ? "Nom ou numéro de la carte" : "Ex. Elite Trainer Box, Bundle…"}
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              maxLength={100}
+            />
+          </InputGroup>
+
+          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+            {pending || !actuel ? (
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {Array.from({ length: 8 }, (_, i) => (
+                  <Skeleton key={i} className="aspect-[3/4] rounded-lg" />
+                ))}
+              </div>
+            ) : actuel.etat === "erreur" ? (
+              <p className="py-6 text-center text-sm text-destructive">{actuel.message}</p>
+            ) : trouvees.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                {actuel.photos.length === 0
+                  ? "Pas de photo disponible pour cette extension."
+                  : "Aucune photo ne correspond à ta recherche."}
+              </p>
+            ) : (
+              <>
+                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {trouvees.slice(0, MAX_AFFICHEES).map((photo) => (
+                    <li key={photo.id}>
+                      <button
+                        type="button"
+                        onClick={() => choisir(photo.url)}
+                        aria-pressed={photo.url === value}
+                        className="flex h-full w-full flex-col gap-1 rounded-lg p-1.5 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary/15 aria-pressed:ring-1 aria-pressed:ring-primary"
+                      >
+                        <span className="relative flex aspect-[3/4] items-center justify-center">
+                          <Image
+                            src={photo.url}
+                            alt=""
+                            width={245}
+                            height={337}
+                            unoptimized
+                            loading="lazy"
+                            className="h-auto max-h-full w-auto max-w-full rounded-md object-contain"
+                          />
+                        </span>
+                        <span className="line-clamp-2 text-xs leading-tight">
+                          {photo.numero && <span className="text-muted-foreground">{photo.numero} · </span>}
+                          {photo.nom}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {trouvees.length > MAX_AFFICHEES && (
+                  <p className="py-3 text-center text-xs text-muted-foreground">
+                    {trouvees.length - MAX_AFFICHEES} autres : affine ta recherche.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </Field>
+  );
+}

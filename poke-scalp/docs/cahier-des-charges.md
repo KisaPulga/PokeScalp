@@ -77,6 +77,18 @@ jamais modifier lui-même son statut administrateur.
 - **Operation** : id_operation (UUID), type_operation (achat | vente), flux (scalp | collection),
   quantite (entier > 0), prix_unitaire (numérique), date_operation, id_user, id_produit, id_source,
   nom_libre (nullable). Le prix total n'est pas stocké : `quantite × prix_unitaire`.
+  **Décision du 2026-12-05 — photos :** `produit.image_url` (photo du produit) et `operation.image_url` (photo
+  choisie pour l'article) ; la photo affichée est celle de l'opération, sinon celle du produit (`image_affichee`
+  dans la vue). Seules les images de TCGdex (`assets.tcgdex.net`) et de TCGplayer (`tcgplayer-cdn.tcgplayer.com`)
+  sont acceptées (contrainte en base + zod). Chaque série porte ses identifiants de catalogue (`tcgdex_id`,
+  `tcgplayer_group_id`) : le formulaire propose les cartes de l'extension (TCGdex, en français si possible) ou ses
+  produits scellés (TCGplayer via tcgcsv.com), mis en cache quelques jours côté serveur.
+  **Décision du 2026-12-05 — photos des utilisateurs :** chacun peut prendre sa propre photo (téléphone).
+  Compressée dans le navigateur (WebP/JPEG, < 900 Ko), envoyée par server action, rangée dans le bucket
+  Supabase Storage privé `photos`, dossier `<id_user>/` (RLS : chacun son dossier). `operation.photo_perso` garde
+  le chemin (contrainte : dossier de l'utilisateur) ; affichage par liens signés temporaires. Priorité : photo de
+  l'utilisateur, puis photo du catalogue, puis photo du produit. Une photo remplacée ou une opération supprimée
+  supprime le fichier.
 - **Lier** : id_operation_vente, id_operation_achat, quantite (entier > 0) — PK (vente, achat)
 
 ## 7. Règles métier (côté serveur ET base de données)

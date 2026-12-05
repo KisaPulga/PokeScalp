@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { OperationForm } from "@/components/operations/operation-form";
 import { estNoteValide } from "@/lib/gradation";
+import { estPhotoValide } from "@/lib/photo";
 import { FLUX, TYPES_OPERATION, type OperationValues } from "@/schemas/operation.schema";
 import { catalogueService } from "@/server/services/catalogue.service";
 import { requireUser } from "@/server/services/user.service";
@@ -18,6 +19,7 @@ const prefillSchema = z.object({
   note: z.coerce.number().refine(estNoteValide).optional().catch(undefined),
   label: z.enum(["gold", "black"]).optional().catch(undefined),
   serie: z.uuid().optional().catch(undefined),
+  image: z.string().refine(estPhotoValide).optional().catch(undefined),
 });
 
 export default function NouvelleOperationPage({ searchParams }: PageProps<"/operations/nouvelle">) {
@@ -51,6 +53,8 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
     note_gradation: gradation ? (prefill.note ?? null) : null,
     label_gradation: gradation?.avec_label ? (prefill.label ?? null) : null,
     id_serie: serie?.id_serie ?? "",
+    image_url: prefill.image ?? null,
+    photo_perso: null,
     quantite: 1,
     prix_unitaire: NaN,
     date_operation: "",

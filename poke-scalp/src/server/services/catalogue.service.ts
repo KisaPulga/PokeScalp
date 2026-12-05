@@ -11,6 +11,8 @@ export type ProduitOption = {
   id_type_item: string;
   id_serie: string | null;
   serie_libelle: string | null;
+  // Photo du produit (reprise par les opérations sans photo).
+  image_url: string | null;
 };
 
 export type Catalogue = {

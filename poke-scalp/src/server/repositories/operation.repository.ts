@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import type { PostgrestError } from "@supabase/supabase-js";
+import { toutesLesLignes } from "./pagination";
 import type { Database, Enums, TablesInsert, TablesUpdate } from "@/types/database.types";
 
 type VenteArgs = Database["public"]["Functions"]["enregistrer_vente"]["Args"];
@@ -26,21 +26,6 @@ function filtreRecherche(recherche: string | undefined): string | null {
   return ["produit_nom", "nom_libre", "serie_libelle", "type_libelle", "sous_type_libelle", "gradation_libelle", "source_libelle"]
     .map((col) => `${col}.ilike.${motif}`)
     .join(",");
-}
-
-// Supabase renvoie au plus 1000 lignes par requête : on lit page par page.
-// La requête doit avoir un ordre stable (on termine par id_operation).
-const TAILLE_PAGE = 1000;
-async function toutesLesLignes<T>(
-  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: PostgrestError | null }>
-): Promise<{ data: T[] | null; error: PostgrestError | null }> {
-  const lignes: T[] = [];
-  for (let from = 0; ; from += TAILLE_PAGE) {
-    const { data, error } = await page(from, from + TAILLE_PAGE - 1);
-    if (error) return { data: null, error };
-    lignes.push(...(data ?? []));
-    if (!data || data.length < TAILLE_PAGE) return { data: lignes, error: null };
-  }
 }
 
 // Toutes les lectures passent par la vue operation_detail (security_invoker) :
