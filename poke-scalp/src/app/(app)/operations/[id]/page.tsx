@@ -59,6 +59,13 @@ async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">)
         description={sousTitre(o)}
         actions={
           <div className="flex w-full gap-2 sm:w-auto">
+            <Link
+              href={`/operations/${o.id_operation}/modifier`}
+              className={cn(buttonVariants({ size: "lg" }), "h-11 flex-1 md:h-9")}
+            >
+              <PencilIcon />
+              Modifier
+            </Link>
             {achat && restant > 0 && (
               <Link
                 href={hrefAvec("/operations/nouvelle", {}, {
@@ -68,19 +75,12 @@ async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">)
                   nom: o.nom_libre,
                   gradation: o.id_gradation,
                 })}
-                className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 flex-1 md:h-9")}
+                className={cn(buttonVariants({ variant: "success", size: "lg" }), "h-11 flex-1 md:h-9")}
               >
                 <ShoppingCartIcon />
                 Vendre
               </Link>
             )}
-            <Link
-              href={`/operations/${o.id_operation}/modifier`}
-              className={cn(buttonVariants({ size: "lg" }), "h-11 flex-1 md:h-9")}
-            >
-              <PencilIcon />
-              Modifier
-            </Link>
             {!(achat && vendu > 0) && (
               <DeleteOperationButton
                 id={o.id_operation}
