@@ -102,6 +102,8 @@ export function OperationForm({
     [produits, catalogue.types, typeItem, precision]
   );
   const produitChoisi = produits.find((p) => p.id_produit === idProduit) ?? null;
+  // Cartes : un seul produit générique ("Carte"), choisi d'office ; le champ Produit serait redondant.
+  const produitImplicite = nomLibreRequis && produitsDuType.length === 1 && produitChoisi !== null;
   const total = Number.isFinite(quantite) && Number.isFinite(prixUnitaire) ? quantite * prixUnitaire : null;
 
   // Nouveau type ou nouvelle précision : on garde le produit s'il correspond encore, sinon on le retire.
@@ -204,7 +206,7 @@ export function OperationForm({
         )}
       </div>
 
-      <div>
+      <div hidden={produitImplicite}>
         <Controller
           control={control}
           name="id_produit"
