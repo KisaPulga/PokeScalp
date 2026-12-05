@@ -43,11 +43,45 @@ export type Database = {
         Update: { libelle?: string; nom_libre_requis?: boolean; id_parent?: string | null };
         Relationships: [FK<"type_item_id_parent_fkey", "id_parent", "type_item", "id_type_item">];
       };
-      serie: {
-        Row: { id_serie: string; libelle_court: string; libelle_long: string };
-        Insert: { id_serie?: string; libelle_court: string; libelle_long: string };
-        Update: { libelle_court?: string; libelle_long?: string };
+      bloc: {
+        // ordre : 1 = affiché en haut (bloc le plus récent).
+        Row: { id_bloc: string; nom: string; ordre: number; en_cours: boolean; logo_url: string | null };
+        Insert: { id_bloc?: string; nom: string; ordre: number; en_cours?: boolean; logo_url?: string | null };
+        Update: { nom?: string; ordre?: number; en_cours?: boolean; logo_url?: string | null };
         Relationships: [];
+      };
+      // Série = extension (Nuit Noire, Pokémon 151...).
+      serie: {
+        Row: {
+          id_serie: string;
+          nom: string;
+          code: string | null;
+          id_bloc: string | null;
+          date_sortie: string | null;
+          nb_cartes: number | null;
+          logo_url: string | null;
+          symbole_url: string | null;
+        };
+        Insert: {
+          id_serie?: string;
+          nom: string;
+          code?: string | null;
+          id_bloc?: string | null;
+          date_sortie?: string | null;
+          nb_cartes?: number | null;
+          logo_url?: string | null;
+          symbole_url?: string | null;
+        };
+        Update: {
+          nom?: string;
+          code?: string | null;
+          id_bloc?: string | null;
+          date_sortie?: string | null;
+          nb_cartes?: number | null;
+          logo_url?: string | null;
+          symbole_url?: string | null;
+        };
+        Relationships: [FK<"serie_id_bloc_fkey", "id_bloc", "bloc", "id_bloc">];
       };
       source: {
         Row: { id_source: string; libelle: string; est_plateforme: boolean };
@@ -104,6 +138,7 @@ export type Database = {
           id_source: string;
           nom_libre: string | null;
           id_gradation: string | null;
+          id_serie: string | null;
           created_at: string;
         };
         Insert: {
@@ -118,6 +153,7 @@ export type Database = {
           id_source: string;
           nom_libre?: string | null;
           id_gradation?: string | null;
+          id_serie?: string | null;
         };
         Update: {
           flux?: Database["public"]["Enums"]["flux_operation"];
@@ -128,12 +164,14 @@ export type Database = {
           id_source?: string;
           nom_libre?: string | null;
           id_gradation?: string | null;
+          id_serie?: string | null;
         };
         Relationships: [
           FK<"operation_id_user_fkey", "id_user", "profil", "id_user">,
           FK<"operation_id_produit_fkey", "id_produit", "produit", "id_produit">,
           FK<"operation_id_source_fkey", "id_source", "source", "id_source">,
           FK<"operation_id_gradation_fkey", "id_gradation", "gradation", "id_gradation">,
+          FK<"operation_id_serie_fkey", "id_serie", "serie", "id_serie">,
         ];
       };
       lier: {
@@ -257,6 +295,7 @@ type VenteArgs = {
   p_date_operation: string;
   p_nom_libre: string | null;
   p_id_gradation: string | null;
+  p_id_serie: string | null;
   // [{ id_operation_achat, quantite }]
   p_liens: Json;
 };

@@ -33,6 +33,7 @@ export function valeursDepuisOperation(o: Detail, liens: { id_operation_achat: s
     nom_libre: o.nom_libre ?? "",
     gradee: o.id_gradation !== null,
     id_gradation: o.id_gradation ?? "",
+    id_serie: o.id_serie ?? "",
     quantite: o.quantite,
     prix_unitaire: Number(o.prix_unitaire),
     date_operation: o.date_operation,

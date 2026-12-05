@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  // Logos et symboles des extensions (TCGdex), affichés sans passer par l'optimiseur d'images.
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "assets.tcgdex.net", pathname: "/**" }],
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

@@ -19,6 +19,8 @@ export const operationSchema = z
     // Cartes : loose (non gradée) ou gradée par une société (PSA, CCC...).
     gradee: z.boolean(),
     id_gradation: z.union([z.uuid(), z.literal("")]),
+    // Série / extension ("" = celle du produit, ou aucune).
+    id_serie: z.union([z.uuid(), z.literal("")]),
     quantite: z
       .number({ error: "Indique une quantité" })
       .int("Nombre entier attendu")
@@ -62,6 +64,8 @@ export const achatsDisponiblesSchema = z.object({
   nom_libre: z.string().trim().max(120),
   // "" = carte loose (ignoré pour les autres produits).
   id_gradation: z.union([z.uuid(), z.literal("")]),
+  // "" = celle du produit, ou aucune.
+  id_serie: z.union([z.uuid(), z.literal("")]),
   date_operation: z.iso.date(),
   // En modification : la vente dont les liens actuels restent disponibles.
   id_vente: z.uuid().optional(),

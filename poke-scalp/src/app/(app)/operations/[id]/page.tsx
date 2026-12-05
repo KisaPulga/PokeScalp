@@ -74,6 +74,7 @@ async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">)
                   produit: o.id_produit,
                   nom: o.nom_libre,
                   gradation: o.id_gradation,
+                  serie: o.id_serie,
                 })}
                 className={cn(buttonVariants({ variant: "success", size: "lg" }), "h-11 flex-1 md:h-9")}
               >

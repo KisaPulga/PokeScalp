@@ -17,6 +17,8 @@ type Criteres = {
   nom_libre: string;
   // Carte : société de gradation ("" = loose).
   id_gradation: string;
+  // Série de la vente ("" = aucune).
+  id_serie: string;
   date_operation: string;
   id_vente?: string;
 };

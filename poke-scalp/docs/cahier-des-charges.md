@@ -53,7 +53,13 @@ jamais modifier lui-même son statut administrateur.
   principaux, au singulier — Scellé, Booster, Carte, Autre. Un scellé peut être précisé (ETB, Display, Coffret) : ces
   précisions sont des TypeItem dont id_parent = Scellé, pas des types directs. Stats et filtres utilisent le
   type principal.
-- **Serie** : id_serie (UUID), libelle_court, libelle_long
+- **Bloc** : id_bloc (UUID), nom, ordre (1 = affiché en haut), en_cours, logo_url — génération du JCC
+  (Méga-Évolution, Écarlate & Violet… Wizards, McDonald's). **Décision du 2026-12-05 :** 13 blocs et 176 extensions
+  chargés d'office (logos et symboles TCGdex) ; Jumbo, Ligue Pokémon, Académie de Combat et Promos non numérotées exclus.
+- **Serie** (= extension) : id_serie (UUID), nom (unique), code (ex. PBL, facultatif), id_bloc, date_sortie, nb_cartes,
+  logo_url, symbole_url. Blocs et extensions sont affichés du plus récent (en haut) au plus ancien.
+  - `operation.id_serie` : série de chaque article (carte, booster, scellé…). Sans choix, celle du produit.
+    Une vente n'est liée qu'à des achats de la même série ; le stock distingue un même article de deux séries.
 - **Produit** : id_produit (UUID), nom, statut (pending | approved), id_type_item, id_serie (nullable),
   created_by (nullable)
   - Un produit proposé par un utilisateur est `pending` ; seul son créateur peut le voir et l'utiliser.

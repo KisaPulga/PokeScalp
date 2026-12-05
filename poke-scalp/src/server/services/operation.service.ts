@@ -32,6 +32,8 @@ async function normaliser(values: OperationValues) {
     nom_libre: carte ? nomLibre : null,
     // null = carte loose (ou produit qui n'est pas une carte).
     id_gradation: carte && values.gradee ? values.id_gradation : null,
+    // Sans série choisie : celle du produit (la base fait de même).
+    id_serie: values.id_serie || produit.id_serie,
   };
 }
 
@@ -45,6 +47,7 @@ function venteArgs(v: Awaited<ReturnType<typeof normaliser>>) {
     p_date_operation: v.date_operation,
     p_nom_libre: v.nom_libre,
     p_id_gradation: v.id_gradation,
+    p_id_serie: v.id_serie,
     p_liens: v.liens,
   };
 }
@@ -59,6 +62,7 @@ function achatData(v: Awaited<ReturnType<typeof normaliser>>) {
     date_operation: v.date_operation,
     nom_libre: v.nom_libre,
     id_gradation: v.id_gradation,
+    id_serie: v.id_serie,
   };
 }
 
@@ -69,9 +73,11 @@ export type OperationAvecLiens = {
 };
 
 export const operationService = {
-  async liste(filtres: ListeFiltres) {
+  // idSerie : limite aux opérations d'une extension (page d'une série).
+  async liste(filtres: ListeFiltres, idSerie?: string) {
     const { data, error, count } = await operationRepository.list({
       flux: filtres.flux === "tout" ? undefined : filtres.flux,
+      idSerie,
       type: filtres.type === "tout" ? undefined : filtres.type,
       recherche: filtres.q,
       offset: (filtres.page - 1) * PAGE_SIZE,
@@ -96,6 +102,7 @@ export const operationService = {
       sous_type_libelle: o.sous_type_libelle,
       id_gradation: o.id_gradation,
       gradation_libelle: o.gradation_libelle,
+      id_serie: o.id_serie,
       serie_libelle: o.serie_libelle,
       source_libelle: o.source_libelle,
       date_operation: o.date_operation,
@@ -147,6 +154,8 @@ export const operationService = {
     if (produit.nom_libre_requis && !nomLibre) return [];
     // Une carte gradée ne se vend qu'à partir d'achats de la même gradation (loose avec loose).
     const gradation = produit.nom_libre_requis ? input.id_gradation : "";
+    // Même série obligatoire (sans choix : celle du produit).
+    const serie = input.id_serie || produit.id_serie || "";
 
     const dejaLies = input.id_vente ? await this.liensDeVente(input.id_vente) : [];
     const lieParAchat = new Map(dejaLies.map((l) => [l.id_operation_achat, l.quantite]));
@@ -161,7 +170,7 @@ export const operationService = {
 
     return (data ?? [])
       .filter((a) => !produit.nom_libre_requis || (a.nom_libre ?? "").toLowerCase() === nomLibre)
-      .filter((a) => (a.id_gradation ?? "") === gradation)
+      .filter((a) => (a.id_gradation ?? "") === gradation && (a.id_serie ?? "") === serie)
       .map((a) => ({
         id_operation: a.id_operation,
         date_operation: a.date_operation,

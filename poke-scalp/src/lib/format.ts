@@ -20,6 +20,13 @@ export function formatDate(isoDate: string): string {
   return dateCourte.format(new Date(`${isoDate.slice(0, 10)}T00:00:00Z`));
 }
 
+const moisAnnee = new Intl.DateTimeFormat("fr-FR", { month: "short", year: "numeric", timeZone: "UTC" });
+
+// "2026-11-06" -> "nov. 2026".
+export function formatMois(isoDate: string): string {
+  return moisAnnee.format(new Date(`${isoDate.slice(0, 10)}T00:00:00Z`));
+}
+
 // Date du jour au format AAAA-MM-JJ, dans le fuseau du navigateur.
 export function aujourdhui(): string {
   const d = new Date();

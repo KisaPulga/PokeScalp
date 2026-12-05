@@ -60,6 +60,7 @@ export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null
                   produit: ligne.id_produit,
                   nom: ligne.nom_libre,
                   gradation: ligne.id_gradation,
+                  serie: ligne.id_serie,
                 })}
                 className={buttonVariants({ variant: "success", size: "lg" })}
               >

@@ -14,6 +14,7 @@ const prefillSchema = z.object({
   produit: z.uuid().optional().catch(undefined),
   nom: z.string().trim().max(120).catch(""),
   gradation: z.uuid().optional().catch(undefined),
+  serie: z.uuid().optional().catch(undefined),
 });
 
 export default function NouvelleOperationPage({ searchParams }: PageProps<"/operations/nouvelle">) {
@@ -35,6 +36,7 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
   ]);
   const produit = catalogue.produits.find((p) => p.id_produit === prefill.produit);
   const gradation = catalogue.gradations.find((g) => g.id_gradation === prefill.gradation);
+  const serie = catalogue.series.find((s) => s.id_serie === prefill.serie);
 
   const defaultValues: OperationValues = {
     type_operation: prefill.type,
@@ -43,6 +45,7 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
     nom_libre: prefill.nom,
     gradee: gradation !== undefined,
     id_gradation: gradation?.id_gradation ?? "",
+    id_serie: serie?.id_serie ?? "",
     quantite: 1,
     prix_unitaire: NaN,
     date_operation: "",

@@ -26,6 +26,7 @@ import type { Catalogue, ProduitOption } from "@/server/services/catalogue.servi
 import { LiensPanel } from "./liens-panel";
 import { ProduitCombobox } from "./produit-combobox";
 import { ProduitDialog } from "./produit-dialog";
+import { SerieCombobox } from "./serie-combobox";
 
 const SANS_PRECISION = "aucune";
 const FLUX_OPTIONS = FLUX.map((value) => ({ value, label: FLUX_LABEL[value] }));
@@ -77,7 +78,7 @@ export function OperationForm({
     if (!form.getValues("date_operation")) setValue("date_operation", aujourdhui());
   }, [form, setValue]);
 
-  const [type, flux, idProduit, nomLibre, gradee, idGradation, quantite, prixUnitaire, dateOperation, liens] = useWatch({
+  const [type, flux, idProduit, nomLibre, gradee, idGradation, idSerie, quantite, prixUnitaire, dateOperation, liens] = useWatch({
     control,
     name: [
       "type_operation",
@@ -86,6 +87,7 @@ export function OperationForm({
       "nom_libre",
       "gradee",
       "id_gradation",
+      "id_serie",
       "quantite",
       "prix_unitaire",
       "date_operation",
@@ -121,10 +123,16 @@ export function OperationForm({
     setValue("id_produit", auto, { shouldValidate: auto !== "" });
   };
 
+  // Un produit rattaché à une série (ex. ETB Nuit Noire) pré-remplit la série de l'opération.
+  const choisirProduit = (produit: ProduitOption | null) => {
+    setValue("id_produit", produit?.id_produit ?? "", { shouldValidate: true });
+    if (produit?.id_serie) setValue("id_serie", produit.id_serie);
+  };
+
   const produitCree = (produit: ProduitOption) => {
     setProduits((liste) => [...liste, produit].sort((a, b) => a.nom.localeCompare(b.nom, "fr")));
     setType(decomposerType(catalogue.types, produit.id_type_item));
-    setValue("id_produit", produit.id_produit, { shouldValidate: true });
+    choisirProduit(produit);
     toast.success(`Produit « ${produit.nom} » créé (en attente de validation)`);
   };
 
@@ -173,7 +181,8 @@ export function OperationForm({
 
       {verrouille && (
         <p className="text-sm text-muted-foreground">
-          Cet achat est déjà lié à des ventes : son flux, son produit et son nom ne peuvent plus changer.
+          Cet achat est déjà lié à des ventes : son flux, son produit, son nom, sa gradation et sa série ne peuvent plus
+          changer.
         </p>
       )}
 
@@ -225,7 +234,7 @@ export function OperationForm({
                 id="id_produit"
                 produits={produitsDuType}
                 value={produitChoisi}
-                onChange={(p) => setValue("id_produit", p?.id_produit ?? "", { shouldValidate: true })}
+                onChange={choisirProduit}
                 onInputChange={setRecherche}
                 disabled={!typeItem || verrouille}
                 invalid={fieldState.invalid}
@@ -248,6 +257,24 @@ export function OperationForm({
           disabled={verrouille}
         />
       )}
+
+      <Field>
+        <FieldLabel htmlFor="id_serie">Série (facultatif)</FieldLabel>
+        <Controller
+          control={control}
+          name="id_serie"
+          render={({ field }) => (
+            <SerieCombobox
+              id="id_serie"
+              series={catalogue.series}
+              blocs={catalogue.blocs}
+              value={field.value}
+              onChange={field.onChange}
+              disabled={verrouille}
+            />
+          )}
+        />
+      </Field>
 
       {nomLibreRequis && (
         <FieldSet className="gap-3">
@@ -321,6 +348,7 @@ export function OperationForm({
             id_produit: idProduit,
             nom_libre: nomLibre,
             id_gradation: carteGradee ? idGradation : "",
+            id_serie: idSerie || produitChoisi?.id_serie || "",
             date_operation: dateOperation,
             id_vente: enModification ? mode.id : undefined,
           }}
