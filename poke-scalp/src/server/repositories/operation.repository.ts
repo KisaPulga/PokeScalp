@@ -129,7 +129,7 @@ export const operationRepository = {
     let query = supabase
       .from("operation_detail")
       .select(
-        "id_operation, date_operation, created_at, quantite, prix_unitaire, quantite_restante, nom_libre, id_gradation, id_serie, source_libelle"
+        "id_operation, date_operation, created_at, quantite, prix_unitaire, quantite_restante, nom_libre, id_gradation, note_gradation, label_gradation, id_serie, source_libelle"
       )
       .eq("type_operation", "achat")
       .eq("flux", params.flux)

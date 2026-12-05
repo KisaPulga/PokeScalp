@@ -18,6 +18,7 @@ import { SegmentedControl } from "@/components/segmented";
 import { useActionForm } from "@/hooks/use-action-form";
 import type { Lien } from "@/lib/fifo";
 import { aujourdhui, formatEuro } from "@/lib/format";
+import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation } from "@/lib/gradation";
 import { FLUX_LABEL, TYPE_LABEL } from "@/lib/labels";
 import { decomposerType, precisionsDe, produitCorrespond, typesPrincipaux } from "@/lib/type-item";
 import { createOperationAction, updateOperationAction } from "@/server/actions/operation.action";
@@ -29,6 +30,9 @@ import { ProduitDialog } from "./produit-dialog";
 import { SerieCombobox } from "./serie-combobox";
 
 const SANS_PRECISION = "aucune";
+const SANS_LABEL = "aucun";
+const NOTE_OPTIONS = NOTES_GRADATION.map((n) => ({ value: String(n), label: formatNote(n) }));
+const LABEL_OPTIONS = [{ value: SANS_LABEL, label: "Aucun" }, ...LABELS_GRADATION];
 const FLUX_OPTIONS = FLUX.map((value) => ({ value, label: FLUX_LABEL[value] }));
 const TYPE_OPTIONS = TYPES_OPERATION.map((value) => ({ value, label: TYPE_LABEL[value] }));
 
@@ -78,7 +82,21 @@ export function OperationForm({
     if (!form.getValues("date_operation")) setValue("date_operation", aujourdhui());
   }, [form, setValue]);
 
-  const [type, flux, idProduit, nomLibre, gradee, idGradation, idSerie, quantite, prixUnitaire, dateOperation, liens] = useWatch({
+  const [
+    type,
+    flux,
+    idProduit,
+    nomLibre,
+    gradee,
+    idGradation,
+    noteGradation,
+    labelGradation,
+    idSerie,
+    quantite,
+    prixUnitaire,
+    dateOperation,
+    liens,
+  ] = useWatch({
     control,
     name: [
       "type_operation",
@@ -87,6 +105,8 @@ export function OperationForm({
       "nom_libre",
       "gradee",
       "id_gradation",
+      "note_gradation",
+      "label_gradation",
       "id_serie",
       "quantite",
       "prix_unitaire",
@@ -98,6 +118,8 @@ export function OperationForm({
   const typeCourant = catalogue.types.find((t) => t.id_type_item === typeItem);
   const nomLibreRequis = typeCourant?.nom_libre_requis ?? false;
   const carteGradee = nomLibreRequis && gradee;
+  // Gold / Black Label : seulement pour les sociétés qui le proposent (ex. CCC).
+  const avecLabel = catalogue.gradations.find((g) => g.id_gradation === idGradation)?.avec_label ?? false;
   const precisions = useMemo(() => precisionsDe(catalogue.types, typeItem), [catalogue.types, typeItem]);
   const produitsDuType = useMemo(
     () => produits.filter((p) => produitCorrespond(catalogue.types, p.id_type_item, typeItem, precision)),
@@ -115,6 +137,8 @@ export function OperationForm({
     if (principal !== typeItem) {
       setValue("gradee", false);
       setValue("id_gradation", "");
+      setValue("note_gradation", null);
+      setValue("label_gradation", null);
     }
     if (produitChoisi && produitCorrespond(catalogue.types, produitChoisi.id_type_item, principal, nouvellePrecision)) return;
     const candidats = produits.filter((p) => produitCorrespond(catalogue.types, p.id_type_item, principal, nouvellePrecision));
@@ -288,7 +312,11 @@ export function OperationForm({
                 onValueChange={(v) => {
                   const estGradee = v === "gradee";
                   field.onChange(estGradee);
-                  if (!estGradee) setValue("id_gradation", "", { shouldValidate: true });
+                  if (!estGradee) {
+                    setValue("id_gradation", "", { shouldValidate: true });
+                    setValue("note_gradation", null, { shouldValidate: true });
+                    setValue("label_gradation", null);
+                  }
                 }}
                 disabled={verrouille}
                 className="flex gap-6"
@@ -309,14 +337,68 @@ export function OperationForm({
             )}
           />
           {gradee && (
-            <SelectField
-              control={control}
-              name="id_gradation"
-              label="Société de gradation"
-              placeholder="Choisir"
-              options={catalogue.gradations.map((g) => ({ value: g.id_gradation, label: g.libelle }))}
-              disabled={verrouille}
-            />
+            <div className="grid grid-cols-2 gap-4">
+              <Controller
+                control={control}
+                name="id_gradation"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid || undefined}>
+                    <FieldLabel htmlFor="id_gradation">Société</FieldLabel>
+                    <SimpleSelect
+                      id="id_gradation"
+                      placeholder="Choisir"
+                      options={catalogue.gradations.map((g) => ({ value: g.id_gradation, label: g.libelle }))}
+                      value={field.value}
+                      onChange={(id) => {
+                        field.onChange(id);
+                        // Le label dépend de la société : on le retire en changeant de société.
+                        setValue("label_gradation", null);
+                      }}
+                      disabled={verrouille}
+                      invalid={fieldState.invalid}
+                    />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+              <Controller
+                control={control}
+                name="note_gradation"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid || undefined}>
+                    <FieldLabel htmlFor="note_gradation">Note sur 10</FieldLabel>
+                    <SimpleSelect
+                      id="note_gradation"
+                      placeholder="Choisir"
+                      options={NOTE_OPTIONS}
+                      value={field.value === null ? "" : String(field.value)}
+                      onChange={(v) => field.onChange(v === "" ? null : Number(v))}
+                      disabled={verrouille}
+                      invalid={fieldState.invalid}
+                    />
+                    <FieldError errors={[fieldState.error]} />
+                  </Field>
+                )}
+              />
+              {avecLabel && (
+                <Controller
+                  control={control}
+                  name="label_gradation"
+                  render={({ field }) => (
+                    <Field className="col-span-2 sm:col-span-1">
+                      <FieldLabel htmlFor="label_gradation">Label</FieldLabel>
+                      <SimpleSelect
+                        id="label_gradation"
+                        options={LABEL_OPTIONS}
+                        value={field.value ?? SANS_LABEL}
+                        onChange={(v) => field.onChange(v === SANS_LABEL ? null : (v as LabelGradation))}
+                        disabled={verrouille}
+                      />
+                    </Field>
+                  )}
+                />
+              )}
+            </div>
           )}
         </FieldSet>
       )}
@@ -348,12 +430,14 @@ export function OperationForm({
             id_produit: idProduit,
             nom_libre: nomLibre,
             id_gradation: carteGradee ? idGradation : "",
+            note_gradation: carteGradee ? noteGradation : null,
+            label_gradation: carteGradee && avecLabel ? labelGradation : null,
             id_serie: idSerie || produitChoisi?.id_serie || "",
             date_operation: dateOperation,
             id_vente: enModification ? mode.id : undefined,
           }}
           nomLibreRequis={nomLibreRequis}
-          gradationManquante={carteGradee && !idGradation}
+          gradationManquante={carteGradee && (!idGradation || noteGradation === null)}
           quantite={quantite}
           prixUnitaire={prixUnitaire}
           liens={liens}

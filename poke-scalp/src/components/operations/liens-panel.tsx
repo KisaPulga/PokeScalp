@@ -9,6 +9,7 @@ import { type AchatDisponible, type Lien, beneficeVente, coutLie, proposerFifo, 
 import { formatDate, formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getAchatsDisponiblesAction } from "@/server/actions/operation.action";
+import type { LabelGradation } from "@/lib/gradation";
 import type { Enums } from "@/types/database.types";
 
 type Criteres = {
@@ -17,6 +18,8 @@ type Criteres = {
   nom_libre: string;
   // Carte : société de gradation ("" = loose).
   id_gradation: string;
+  note_gradation: number | null;
+  label_gradation: LabelGradation | null;
   // Série de la vente ("" = aucune).
   id_serie: string;
   date_operation: string;
@@ -149,7 +152,7 @@ export function LiensPanel({
             : nomLibreRequis && nomLibre === ""
               ? "Indique le nom de la carte pour voir les achats correspondants."
               : gradationManquante
-                ? "Choisis la société de gradation pour voir les achats correspondants."
+                ? "Choisis la société et la note pour voir les achats correspondants."
                 : "Choisis une date pour voir les achats disponibles."}
         </p>
       )}

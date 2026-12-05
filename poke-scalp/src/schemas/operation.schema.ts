@@ -1,4 +1,8 @@
 import { z } from "zod";
+import { estNoteValide } from "@/lib/gradation";
+
+const noteSchema = z.number().refine(estNoteValide, "Note entre 1 et 10, par demi-point");
+const labelSchema = z.enum(["gold", "black"]);
 
 export const FLUX = ["scalp", "collection"] as const;
 export const TYPES_OPERATION = ["achat", "vente"] as const;
@@ -19,6 +23,9 @@ export const operationSchema = z
     // Cartes : loose (non gradée) ou gradée par une société (PSA, CCC...).
     gradee: z.boolean(),
     id_gradation: z.union([z.uuid(), z.literal("")]),
+    // Carte gradée : note sur 10 et Gold / Black Label (null = aucun).
+    note_gradation: noteSchema.nullable(),
+    label_gradation: labelSchema.nullable(),
     // Série / extension ("" = celle du produit, ou aucune).
     id_serie: z.union([z.uuid(), z.literal("")]),
     quantite: z
@@ -38,6 +45,9 @@ export const operationSchema = z
   .superRefine((data, ctx) => {
     if (data.gradee && !data.id_gradation) {
       ctx.addIssue({ code: "custom", path: ["id_gradation"], message: "Choisis la société de gradation" });
+    }
+    if (data.gradee && data.note_gradation === null) {
+      ctx.addIssue({ code: "custom", path: ["note_gradation"], message: "Choisis la note" });
     }
     if (data.type_operation !== "vente") return;
     const ids = new Set(data.liens.map((l) => l.id_operation_achat));
@@ -64,6 +74,8 @@ export const achatsDisponiblesSchema = z.object({
   nom_libre: z.string().trim().max(120),
   // "" = carte loose (ignoré pour les autres produits).
   id_gradation: z.union([z.uuid(), z.literal("")]),
+  note_gradation: noteSchema.nullable(),
+  label_gradation: labelSchema.nullable(),
   // "" = celle du produit, ou aucune.
   id_serie: z.union([z.uuid(), z.literal("")]),
   date_operation: z.iso.date(),

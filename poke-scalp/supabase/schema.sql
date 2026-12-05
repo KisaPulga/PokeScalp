@@ -19,6 +19,8 @@ create type public.type_operation as enum ('achat', 'vente');
 create type public.flux_operation as enum ('scalp', 'collection');
 create type public.statut_produit as enum ('pending', 'approved');
 create type public.role_groupe as enum ('createur', 'membre');
+-- Label d'une carte gradée (proposé par certaines sociétés, ex. CCC).
+create type public.label_gradation as enum ('gold', 'black');
 
 -- =====================================================================
 -- 2. Tables
@@ -46,6 +48,7 @@ create table public.type_item (
 );
 
 -- Bloc = génération du JCC (Méga-Évolution, Écarlate & Violet...), regroupe des extensions.
+-- Logos : lien https (TCGdex) ou fichier de l'app (public/logos/...).
 create table public.bloc (
   id_bloc  uuid primary key default gen_random_uuid(),
   nom      text not null unique check (char_length(trim(nom)) between 1 and 50),
@@ -53,7 +56,7 @@ create table public.bloc (
   ordre    smallint not null unique check (ordre > 0),
   -- Bloc encore en cours (affiché « 2025 → »).
   en_cours boolean not null default false,
-  logo_url text check (logo_url is null or logo_url ~ '^https://')
+  logo_url text check (logo_url is null or logo_url ~ '^(https://|/logos/)')
 );
 
 -- Série = extension (Nuit Noire, Pokémon 151...).
@@ -65,8 +68,8 @@ create table public.serie (
   id_bloc     uuid references public.bloc (id_bloc),
   date_sortie date,
   nb_cartes   integer check (nb_cartes is null or nb_cartes > 0),
-  logo_url    text check (logo_url is null or logo_url ~ '^https://'),
-  symbole_url text check (symbole_url is null or symbole_url ~ '^https://')
+  logo_url    text check (logo_url is null or logo_url ~ '^(https://|/logos/)'),
+  symbole_url text check (symbole_url is null or symbole_url ~ '^(https://|/logos/)')
 );
 
 create table public.source (
@@ -78,7 +81,9 @@ create table public.source (
 -- Sociétés de gradation des cartes (PSA, CCC...). Une carte sans gradation est "loose".
 create table public.gradation (
   id_gradation uuid primary key default gen_random_uuid(),
-  libelle      text not null unique check (char_length(trim(libelle)) between 1 and 50)
+  libelle      text not null unique check (char_length(trim(libelle)) between 1 and 50),
+  -- true si la société propose un Gold Label / Black Label (ex. CCC).
+  avec_label   boolean not null default false
 );
 
 create table public.produit (
@@ -108,10 +113,19 @@ create table public.operation (
   nom_libre      text check (nom_libre is null or char_length(nom_libre) between 1 and 120),
   -- Cartes uniquement : société de gradation (null = carte loose, non gradée).
   id_gradation   uuid references public.gradation (id_gradation),
+  -- Note sur 10 de la carte gradée : 1, 1.5, 2 ... 10.
+  note_gradation numeric(3, 1) check (
+    note_gradation is null or (note_gradation between 1 and 10 and note_gradation * 2 = trunc(note_gradation * 2))
+  ),
+  -- Gold / Black Label (null = aucun).
+  label_gradation public.label_gradation,
   -- Série de l'article (par défaut celle du produit ; choisie à la main pour une carte).
   id_serie       uuid references public.serie (id_serie),
   -- Départage les achats du même jour pour le FIFO.
-  created_at     timestamptz not null default now()
+  created_at     timestamptz not null default now(),
+  -- Une carte loose n'a ni note ni label.
+  constraint operation_gradation_check
+    check (id_gradation is not null or (note_gradation is null and label_gradation is null))
 );
 
 -- Lien vente -> achat(s). Supprimer une vente supprime ses liens (cascade).
@@ -265,6 +279,11 @@ begin
   if not v_requis and new.id_gradation is not null then
     raise exception 'La gradation ne concerne que les cartes';
   end if;
+  if new.label_gradation is not null and not exists (
+    select 1 from public.gradation where id_gradation = new.id_gradation and avec_label
+  ) then
+    raise exception 'Cette société de gradation ne propose pas de Gold / Black Label';
+  end if;
   -- Sans série choisie, l'opération prend celle du produit.
   if new.id_serie is null then
     new.id_serie := v_produit.id_serie;
@@ -285,6 +304,8 @@ begin
         if new.flux <> old.flux or new.id_produit <> old.id_produit
            or (v_requis and new.nom_libre is distinct from old.nom_libre)
            or new.id_gradation is distinct from old.id_gradation
+           or new.note_gradation is distinct from old.note_gradation
+           or new.label_gradation is distinct from old.label_gradation
            or new.id_serie is distinct from old.id_serie then
           raise exception 'Cet achat est lié à des ventes : son flux, son produit, son nom, sa gradation et sa série ne peuvent plus être modifiés';
         end if;
@@ -303,6 +324,8 @@ begin
         if new.flux <> old.flux or new.id_produit <> old.id_produit
            or (v_requis and new.nom_libre is distinct from old.nom_libre)
            or new.id_gradation is distinct from old.id_gradation
+           or new.note_gradation is distinct from old.note_gradation
+           or new.label_gradation is distinct from old.label_gradation
            or new.id_serie is distinct from old.id_serie then
           raise exception 'Modifie le flux, le produit, le nom, la gradation ou la série d''une vente avec la fonction modifier_vente';
         end if;
@@ -358,8 +381,10 @@ begin
   if v_requis and lower(v_achat.nom_libre) is distinct from lower(v_vente.nom_libre) then
     raise exception 'L''achat et la vente doivent concerner la même carte';
   end if;
-  if v_achat.id_gradation is distinct from v_vente.id_gradation then
-    raise exception 'L''achat et la vente doivent avoir la même gradation (ou être tous deux loose)';
+  if v_achat.id_gradation is distinct from v_vente.id_gradation
+     or v_achat.note_gradation is distinct from v_vente.note_gradation
+     or v_achat.label_gradation is distinct from v_vente.label_gradation then
+    raise exception 'L''achat et la vente doivent avoir la même gradation, note et label (ou être tous deux loose)';
   end if;
   if v_achat.id_serie is distinct from v_vente.id_serie then
     raise exception 'L''achat et la vente doivent concerner la même série';
@@ -463,6 +488,7 @@ group by o.id_operation;
 --   type_libelle : type principal (Scellé, Booster, Carte, Autre)
 --   sous_type_libelle : précision éventuelle (ex. ETB pour un scellé)
 --   gradation_libelle : société de gradation d'une carte (null = loose)
+--   note_gradation / label_gradation : note sur 10 et Gold / Black Label
 --   achat : quantite_vendue / quantite_restante (articles encore en stock)
 --   vente : quantite_liee (articles rattachés à des achats) et cout_lie
 --           (coût d'acquisition réel de ces articles, sans prix moyen)
@@ -496,7 +522,9 @@ select
   case when o.type_operation = 'vente' then coalesce(lv.cout, 0) end::numeric(12, 2)           as cout_lie,
   case when t.id_parent is not null then t.libelle end                 as sous_type_libelle,
   o.id_gradation,
-  g.libelle                                                            as gradation_libelle
+  g.libelle                                                            as gradation_libelle,
+  o.note_gradation,
+  o.label_gradation
 from public.operation o
 join public.produit p        on p.id_produit = o.id_produit
 join public.type_item t      on t.id_type_item = p.id_type_item
@@ -530,6 +558,8 @@ create function public.enregistrer_vente(
   p_date_operation date,
   p_nom_libre      text,
   p_id_gradation   uuid,
+  p_note_gradation numeric,
+  p_label_gradation public.label_gradation,
   p_id_serie       uuid,
   p_liens          jsonb
 )
@@ -539,9 +569,11 @@ declare
   v_id uuid;
 begin
   insert into public.operation
-    (type_operation, flux, id_produit, id_source, quantite, prix_unitaire, date_operation, nom_libre, id_gradation, id_serie)
+    (type_operation, flux, id_produit, id_source, quantite, prix_unitaire, date_operation, nom_libre, id_gradation,
+     note_gradation, label_gradation, id_serie)
   values
-    ('vente', p_flux, p_id_produit, p_id_source, p_quantite, p_prix_unitaire, p_date_operation, p_nom_libre, p_id_gradation, p_id_serie)
+    ('vente', p_flux, p_id_produit, p_id_source, p_quantite, p_prix_unitaire, p_date_operation, p_nom_libre, p_id_gradation,
+     p_note_gradation, p_label_gradation, p_id_serie)
   returning id_operation into v_id;
 
   insert into public.lier (id_operation_vente, id_operation_achat, quantite)
@@ -562,6 +594,8 @@ create function public.modifier_vente(
   p_date_operation date,
   p_nom_libre      text,
   p_id_gradation   uuid,
+  p_note_gradation numeric,
+  p_label_gradation public.label_gradation,
   p_id_serie       uuid,
   p_liens          jsonb
 )
@@ -586,6 +620,8 @@ begin
     date_operation = p_date_operation,
     nom_libre = p_nom_libre,
     id_gradation = p_id_gradation,
+    note_gradation = p_note_gradation,
+    label_gradation = p_label_gradation,
     id_serie = p_id_serie
   where id_operation = p_id_operation;
 
@@ -702,8 +738,8 @@ grant execute on function
   public.is_admin(),
   public.est_membre(uuid),
   public.partage_groupe(uuid),
-  public.enregistrer_vente(public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, uuid, jsonb),
-  public.modifier_vente(uuid, public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, uuid, jsonb),
+  public.enregistrer_vente(public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, jsonb),
+  public.modifier_vente(uuid, public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, jsonb),
   public.fusionner_produit(uuid, uuid),
   public.creer_groupe(text),
   public.rejoindre_groupe(text),
@@ -840,7 +876,7 @@ insert into public.source (libelle, est_plateforme) values
 insert into public.produit (nom, statut, id_type_item, created_by)
 select 'Carte', 'approved', id_type_item, null from public.type_item where libelle = 'Carte';
 
-insert into public.gradation (libelle) values ('PSA'), ('CCC'), ('PCA'), ('CollectAura');
+insert into public.gradation (libelle, avec_label) values ('PSA', false), ('CCC', true), ('PCA', false), ('CollectAura', false);
 
 -- Blocs (ordre : 1 = affiché en haut) et leurs extensions.
 -- Logos et symboles : TCGdex (assets.tcgdex.net), base de données ouverte du JCC Pokémon.
@@ -854,7 +890,7 @@ insert into public.bloc (nom, ordre, en_cours, logo_url) values
   ('L''Appel des Légendes', 7, false, 'https://assets.tcgdex.net/fr/col/col1/logo.png'),
   ('HeartGold SoulSilver', 8, false, 'https://assets.tcgdex.net/fr/hgss/hgss1/logo.png'),
   ('Platine', 9, false, 'https://assets.tcgdex.net/fr/pl/pl1/logo.png'),
-  ('Diamant & Perle', 10, false, null),
+  ('Diamant & Perle', 10, false, 'https://assets.tcgdex.net/en/dp/dp1/logo.png'),
   ('EX', 11, false, 'https://assets.tcgdex.net/fr/ex/ex1/logo.png'),
   ('Wizards', 12, false, null),
   ('McDonald''s', 13, true, null);
@@ -862,13 +898,13 @@ insert into public.bloc (nom, ordre, en_cours, logo_url) values
 insert into public.serie (nom, code, id_bloc, date_sortie, nb_cartes, logo_url, symbole_url)
 select v.nom, v.code, b.id_bloc, v.date_sortie::date, v.nb_cartes, v.logo_url, v.symbole_url
 from (values
-  ('Règne Delta', 'DLR', 'Méga-Évolution', '2026-11-06', 141, null, null),
-  ('30ᵉ Anniversaire', '30C', 'Méga-Évolution', '2026-09-16', 191, null, null),
+  ('Règne Delta', 'DLR', 'Méga-Évolution', '2026-11-06', 141, '/logos/regne-delta.webp', null),
+  ('30ᵉ Anniversaire', '30C', 'Méga-Évolution', '2026-09-16', 191, 'https://assets.tcgdex.net/fr/me/30th/logo.png', null),
   ('Nuit Noire', 'PBL', 'Méga-Évolution', '2026-07-17', 120, 'https://assets.tcgdex.net/fr/me/me05/logo.png', null),
   ('Chaos Ascendant', 'CRI', 'Méga-Évolution', '2026-05-22', 122, 'https://assets.tcgdex.net/fr/me/me04/logo.png', 'https://assets.tcgdex.net/univ/me/me04/symbol.png'),
   ('Équilibre Parfait', 'POR', 'Méga-Évolution', '2026-03-27', 124, 'https://assets.tcgdex.net/fr/me/me03/logo.png', 'https://assets.tcgdex.net/univ/me/me03/symbol.png'),
   ('Héros Transcendants', 'ASC', 'Méga-Évolution', '2026-01-30', 295, 'https://assets.tcgdex.net/fr/me/me02.5/logo.png', 'https://assets.tcgdex.net/univ/me/me02.5/symbol.png'),
-  ('Flammes Fantasmagoriques', 'PFL', 'Méga-Évolution', '2025-11-14', 130, 'https://assets.tcgdex.net/fr/me/me02/logo.png', null),
+  ('Flammes Fantasmagoriques', 'PFL', 'Méga-Évolution', '2025-11-14', 130, 'https://assets.tcgdex.net/fr/me/me02/logo.png', 'https://assets.tcgdex.net/univ/me/me02/symbol.png'),
   ('Méga-Évolution', 'MEG', 'Méga-Évolution', '2025-09-26', 188, 'https://assets.tcgdex.net/fr/me/me01/logo.png', 'https://assets.tcgdex.net/univ/me/me01/symbol.png'),
   ('Énergies Méga-Évolution', 'MEE', 'Méga-Évolution', '2025-09-25', 16, null, null),
   ('Promos Méga-Évolution', 'MEP', 'Méga-Évolution', '2025-09-26', 115, null, null),
@@ -884,7 +920,7 @@ from (values
   ('Forces Temporelles', 'TEF', 'Écarlate & Violet', '2024-03-22', 218, 'https://assets.tcgdex.net/fr/sv/sv05/logo.png', 'https://assets.tcgdex.net/univ/sv/sv05/symbol.png'),
   ('Destinées de Paldea', 'PAF', 'Écarlate & Violet', '2024-01-26', 245, 'https://assets.tcgdex.net/fr/sv/sv04.5/logo.png', 'https://assets.tcgdex.net/univ/sv/sv04.5/symbol.png'),
   ('Faille Paradoxe', 'PAR', 'Écarlate & Violet', '2023-11-03', 266, 'https://assets.tcgdex.net/fr/sv/sv04/logo.png', 'https://assets.tcgdex.net/univ/sv/sv04/symbol.png'),
-  ('Mon premier combat', null, 'Écarlate & Violet', '2023-09-01', 48, null, null),
+  ('Mon premier combat', null, 'Écarlate & Violet', '2023-09-01', 48, '/logos/my-first-battle.webp', null),
   ('Pokémon 151', 'MEW', 'Écarlate & Violet', '2023-09-22', 208, 'https://assets.tcgdex.net/fr/sv/sv03.5/logo.png', 'https://assets.tcgdex.net/univ/sv/sv03.5/symbol.png'),
   ('Flammes Obsidiennes', 'OBF', 'Écarlate & Violet', '2023-08-11', 230, 'https://assets.tcgdex.net/fr/sv/sv03/logo.png', 'https://assets.tcgdex.net/univ/sv/sv03/symbol.png'),
   ('Évolutions à Paldea', 'PAL', 'Écarlate & Violet', '2023-06-09', 279, 'https://assets.tcgdex.net/fr/sv/sv02/logo.png', 'https://assets.tcgdex.net/univ/sv/sv02/symbol.png'),
@@ -929,7 +965,7 @@ from (values
   ('Gardiens Ascendants', 'GRI', 'Soleil & Lune', '2017-05-05', 180, 'https://assets.tcgdex.net/fr/sm/sm2/logo.png', 'https://assets.tcgdex.net/univ/sm/sm2/symbol.png'),
   ('Soleil et Lune', 'SUM', 'Soleil & Lune', '2017-02-03', 173, 'https://assets.tcgdex.net/fr/sm/sm1/logo.png', 'https://assets.tcgdex.net/univ/sm/sm1/symbol.png'),
   ('Énergies Soleil et Lune', null, 'Soleil & Lune', '2017-02-01', 18, null, null),
-  ('Promos Soleil et Lune', 'SMP', 'Soleil & Lune', '2016-11-01', 196, null, 'https://assets.tcgdex.net/univ/sm/smp/symbol.png'),
+  ('Promos Soleil et Lune', 'SMP', 'Soleil & Lune', '2016-11-01', 196, 'https://assets.tcgdex.net/en/sm/smp/logo.png', 'https://assets.tcgdex.net/univ/sm/smp/symbol.png'),
   ('Évolutions', 'EVO', 'XY', '2016-11-02', 113, 'https://assets.tcgdex.net/fr/xy/xy12/logo.png', 'https://assets.tcgdex.net/univ/xy/xy12/symbol.png'),
   ('Offensive Vapeur', 'STS', 'XY', '2016-08-03', 116, 'https://assets.tcgdex.net/fr/xy/xy11/logo.png', 'https://assets.tcgdex.net/univ/xy/xy11/symbol.png'),
   ('Kit du Dresseur XY (Pikachu Catcheur)', 'TK9P', 'XY', '2016-07-01', 30, null, null),
@@ -953,7 +989,7 @@ from (values
   ('Étincelles', 'FLF', 'XY', '2014-05-07', 110, 'https://assets.tcgdex.net/fr/xy/xy2/logo.png', 'https://assets.tcgdex.net/univ/xy/xy2/symbol.png'),
   ('XY', 'XY', 'XY', '2014-02-05', 146, 'https://assets.tcgdex.net/fr/xy/xy1/logo.png', 'https://assets.tcgdex.net/univ/xy/xy1/symbol.png'),
   ('Bienvenue à Kalos', 'KSS', 'XY', '2013-11-08', 39, 'https://assets.tcgdex.net/fr/xy/xy0/logo.png', 'https://assets.tcgdex.net/univ/xy/xy0/symbol.png'),
-  ('Promos X&Y', 'XYP', 'XY', '2013-10-12', 211, null, 'https://assets.tcgdex.net/univ/xy/xyp/symbol.png'),
+  ('Promos X&Y', 'XYP', 'XY', '2013-10-12', 211, 'https://assets.tcgdex.net/en/xy/xyp/logo.png', 'https://assets.tcgdex.net/univ/xy/xyp/symbol.png'),
   ('Explosion Plasma', 'PLB', 'Noir & Blanc', '2013-08-14', 105, 'https://assets.tcgdex.net/fr/bw/bw10/logo.png', 'https://assets.tcgdex.net/univ/bw/bw10/symbol.png'),
   ('Glaciation Plasma', 'PLF', 'Noir & Blanc', '2013-05-08', 122, 'https://assets.tcgdex.net/fr/bw/bw9/logo.png', 'https://assets.tcgdex.net/univ/bw/bw9/symbol.png'),
   ('Tempête Plasma', 'PLS', 'Noir & Blanc', '2013-02-06', 138, 'https://assets.tcgdex.net/fr/bw/bw8/logo.png', 'https://assets.tcgdex.net/univ/bw/bw8/symbol.png'),
@@ -966,7 +1002,7 @@ from (values
   ('Kit du Dresseur NB (Excadrill)', 'TK5E', 'Noir & Blanc', '2011-11-01', 30, null, null),
   ('Kit du Dresseur NB (Zoroark)', 'TK5Z', 'Noir & Blanc', '2011-11-01', 30, null, null),
   ('Pouvoirs Émergents', 'EP', 'Noir & Blanc', '2011-08-31', 98, 'https://assets.tcgdex.net/fr/bw/bw2/logo.png', 'https://assets.tcgdex.net/univ/bw/bw2/symbol.png'),
-  ('Promos Noir et Blanc', 'BWP', 'Noir & Blanc', '2011-03-01', 89, null, 'https://assets.tcgdex.net/univ/bw/bwp/symbol.png'),
+  ('Promos Noir et Blanc', 'BWP', 'Noir & Blanc', '2011-03-01', 89, 'https://assets.tcgdex.net/en/bw/bwp/logo.png', 'https://assets.tcgdex.net/univ/bw/bwp/symbol.png'),
   ('Noir & Blanc', 'BLW', 'Noir & Blanc', '2011-03-01', 115, 'https://assets.tcgdex.net/fr/bw/bw1/logo.png', 'https://assets.tcgdex.net/univ/bw/bw1/symbol.png'),
   ('L''Appel des Légendes', 'COL', 'L''Appel des Légendes', '2011-02-09', 106, 'https://assets.tcgdex.net/fr/col/col1/logo.png', 'https://assets.tcgdex.net/univ/col/col1/symbol.png'),
   ('Triomphe', 'TRI', 'HeartGold SoulSilver', '2010-11-03', 103, 'https://assets.tcgdex.net/fr/hgss/hgss4/logo.png', 'https://assets.tcgdex.net/univ/hgss/hgss4/symbol.png'),
@@ -976,7 +1012,7 @@ from (values
   ('Kit du Dresseur HS (Léviator)', 'TK4G', 'HeartGold SoulSilver', '2010-05-01', 30, null, null),
   ('Kit du Dresseur HS (Raichu)', 'TK4R', 'HeartGold SoulSilver', '2010-05-01', 30, null, null),
   ('HeartGold SoulSilver', 'HS', 'HeartGold SoulSilver', '2010-02-10', 124, 'https://assets.tcgdex.net/fr/hgss/hgss1/logo.png', 'https://assets.tcgdex.net/univ/hgss/hgss1/symbol.png'),
-  ('Promos HeartGold SoulSilver', null, 'HeartGold SoulSilver', '2010-02-11', 25, null, 'https://assets.tcgdex.net/univ/hgss/hgssp/symbol.png'),
+  ('Promos HeartGold SoulSilver', null, 'HeartGold SoulSilver', '2010-02-11', 25, 'https://assets.tcgdex.net/en/hgss/hgssp/logo.png', 'https://assets.tcgdex.net/univ/hgss/hgssp/symbol.png'),
   ('Pokémon Rumble', null, 'Platine', '2009-12-01', 16, null, null),
   ('Arceus', null, 'Platine', '2009-11-01', 111, null, null),
   ('Rivaux Émergeants', 'RR', 'Platine', '2009-08-01', 120, 'https://assets.tcgdex.net/fr/pl/pl2/logo.png', 'https://assets.tcgdex.net/univ/pl/pl2/symbol.png'),
@@ -990,12 +1026,12 @@ from (values
   ('Kit du Dresseur DP (Manaphy)', 'TK3M', 'Diamant & Perle', '2007-11-01', 12, null, null),
   ('Kit du Dresseur DP (Lucario)', 'TK3L', 'Diamant & Perle', '2007-11-01', 11, null, null),
   ('Trésors Mystérieux', 'MT', 'Diamant & Perle', '2007-08-01', 124, 'https://assets.tcgdex.net/fr/dp/dp2/logo.png', 'https://assets.tcgdex.net/univ/dp/dp2/symbol.png'),
-  ('Promos Diamant et Perle', null, 'Diamant & Perle', '2007-08-01', 53, null, 'https://assets.tcgdex.net/univ/dp/dpp/symbol.png'),
-  ('Diamant & Perle', 'DP', 'Diamant & Perle', '2007-05-01', 130, null, 'https://assets.tcgdex.net/univ/dp/dp1/symbol.png'),
-  ('Promos Nintendo', null, 'EX', '2007-03-01', 50, null, 'https://assets.tcgdex.net/univ/pop/np/symbol.png'),
+  ('Promos Diamant et Perle', null, 'Diamant & Perle', '2007-08-01', 53, 'https://assets.tcgdex.net/en/dp/dpp/logo.png', 'https://assets.tcgdex.net/univ/dp/dpp/symbol.png'),
+  ('Diamant & Perle', 'DP', 'Diamant & Perle', '2007-05-01', 130, 'https://assets.tcgdex.net/en/dp/dp1/logo.png', 'https://assets.tcgdex.net/univ/dp/dp1/symbol.png'),
+  ('Promos Nintendo', null, 'EX', '2007-03-01', 50, 'https://assets.tcgdex.net/en/pop/np/logo.png', 'https://assets.tcgdex.net/univ/pop/np/symbol.png'),
   ('Gardiens du Pouvoir', 'PK', 'EX', '2006-11-01', 108, 'https://assets.tcgdex.net/fr/ex/ex16/logo.png', 'https://assets.tcgdex.net/univ/ex/ex16/symbol.png'),
   ('Île des Dragons', 'DF', 'EX', '2006-11-08', 101, 'https://assets.tcgdex.net/fr/ex/ex15/logo.png', 'https://assets.tcgdex.net/univ/ex/ex15/symbol.png'),
-  ('Créateurs de Légendes', 'LM', 'EX', '2006-08-01', 93, null, 'https://assets.tcgdex.net/univ/ex/ex12/symbol.png'),
+  ('Créateurs de Légendes', 'LM', 'EX', '2006-08-01', 93, 'https://assets.tcgdex.net/en/ex/ex12/logo.png', 'https://assets.tcgdex.net/univ/ex/ex12/symbol.png'),
   ('Fantômes Holon', 'HP', 'EX', '2006-05-03', 111, 'https://assets.tcgdex.net/fr/ex/ex13/logo.png', 'https://assets.tcgdex.net/univ/ex/ex13/symbol.png'),
   ('Kit du Dresseur EX 2 (Posipi)', 'TK2P', 'EX', '2006-03-01', 12, null, null),
   ('Kit du Dresseur EX 2 (Négapi)', 'TK2M', 'EX', '2006-03-01', 12, null, null),
@@ -1022,8 +1058,8 @@ from (values
   ('Team Rocket', 'RO', 'Wizards', '2000-04-24', 83, 'https://assets.tcgdex.net/fr/base/base5/logo.png', 'https://assets.tcgdex.net/univ/base/base5/symbol.png'),
   ('Fossile', 'FO', 'Wizards', '1999-10-10', 62, 'https://assets.tcgdex.net/fr/base/base3/logo.png', 'https://assets.tcgdex.net/univ/base/base3/symbol.png'),
   ('Jungle', 'JU', 'Wizards', '1999-06-16', 64, 'https://assets.tcgdex.net/fr/base/base2/logo.png', 'https://assets.tcgdex.net/univ/base/base2/symbol.png'),
-  ('Set de base', 'BS', 'Wizards', '1999-01-09', 102, null, null),
-  ('Promos Wizards', null, 'Wizards', '1999-01-01', 53, null, 'https://assets.tcgdex.net/univ/base/basep/symbol.png'),
+  ('Set de base', 'BS', 'Wizards', '1999-01-09', 102, 'https://assets.tcgdex.net/en/base/base1/logo.png', null),
+  ('Promos Wizards', null, 'Wizards', '1999-01-01', 53, 'https://assets.tcgdex.net/en/base/basep/logo.png', 'https://assets.tcgdex.net/univ/base/basep/symbol.png'),
   ('2026 Promo McDonald''s', null, 'McDonald''s', '2026-11-01', 15, null, null),
   ('2024 Promo McDonald''s', 'MCD24', 'McDonald''s', '2024-12-04', 15, null, null),
   ('2023 Promo McDonald''s', 'MCD23', 'McDonald''s', '2023-08-01', 15, null, null),

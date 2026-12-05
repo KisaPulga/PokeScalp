@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { OperationForm } from "@/components/operations/operation-form";
+import { estNoteValide } from "@/lib/gradation";
 import { FLUX, TYPES_OPERATION, type OperationValues } from "@/schemas/operation.schema";
 import { catalogueService } from "@/server/services/catalogue.service";
 import { requireUser } from "@/server/services/user.service";
@@ -14,6 +15,8 @@ const prefillSchema = z.object({
   produit: z.uuid().optional().catch(undefined),
   nom: z.string().trim().max(120).catch(""),
   gradation: z.uuid().optional().catch(undefined),
+  note: z.coerce.number().refine(estNoteValide).optional().catch(undefined),
+  label: z.enum(["gold", "black"]).optional().catch(undefined),
   serie: z.uuid().optional().catch(undefined),
 });
 
@@ -45,6 +48,8 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
     nom_libre: prefill.nom,
     gradee: gradation !== undefined,
     id_gradation: gradation?.id_gradation ?? "",
+    note_gradation: gradation ? (prefill.note ?? null) : null,
+    label_gradation: gradation?.avec_label ? (prefill.label ?? null) : null,
     id_serie: serie?.id_serie ?? "",
     quantite: 1,
     prix_unitaire: NaN,
