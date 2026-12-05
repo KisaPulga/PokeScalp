@@ -7,7 +7,7 @@ import type { TablesInsert, TablesUpdate } from "@/types/database.types";
 export const serieRepository = {
   async getAll() {
     const supabase = await createClient();
-    return supabase.from("serie").select("*").order("libelle_court");
+    return supabase.from("serie").select("*").order("date_sortie", { ascending: false, nullsFirst: false }).order("nom");
   },
   async getById(id: string) {
     const supabase = await createClient();

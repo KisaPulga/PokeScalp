@@ -7,6 +7,7 @@ type VenteArgs = Database["public"]["Functions"]["enregistrer_vente"]["Args"];
 
 export type ListeQuery = {
   flux?: Enums<"flux_operation">;
+  idSerie?: string;
   type?: Enums<"type_operation">;
   recherche?: string;
   offset: number;
@@ -22,7 +23,7 @@ function motifRecherche(recherche: string): string | null {
 function filtreRecherche(recherche: string | undefined): string | null {
   const motif = recherche ? motifRecherche(recherche) : null;
   if (!motif) return null;
-  return ["produit_nom", "nom_libre", "serie_libelle", "type_libelle", "sous_type_libelle", "source_libelle"]
+  return ["produit_nom", "nom_libre", "serie_libelle", "type_libelle", "sous_type_libelle", "gradation_libelle", "source_libelle"]
     .map((col) => `${col}.ilike.${motif}`)
     .join(",");
 }
@@ -45,10 +46,11 @@ async function toutesLesLignes<T>(
 // Toutes les lectures passent par la vue operation_detail (security_invoker) :
 // la RLS garantit que l'utilisateur ne voit que ses propres opérations.
 export const operationRepository = {
-  async list({ flux, type, recherche, offset, limit }: ListeQuery) {
+  async list({ flux, idSerie, type, recherche, offset, limit }: ListeQuery) {
     const supabase = await createClient();
     let query = supabase.from("operation_detail").select("*", { count: "exact" });
     if (flux) query = query.eq("flux", flux);
+    if (idSerie) query = query.eq("id_serie", idSerie);
     if (type) query = query.eq("type_operation", type);
     const or = filtreRecherche(recherche);
     if (or) query = query.or(or);
@@ -126,7 +128,9 @@ export const operationRepository = {
     const supabase = await createClient();
     let query = supabase
       .from("operation_detail")
-      .select("id_operation, date_operation, created_at, quantite, prix_unitaire, quantite_restante, nom_libre, source_libelle")
+      .select(
+        "id_operation, date_operation, created_at, quantite, prix_unitaire, quantite_restante, nom_libre, id_gradation, id_serie, source_libelle"
+      )
       .eq("type_operation", "achat")
       .eq("flux", params.flux)
       .eq("id_produit", params.idProduit)

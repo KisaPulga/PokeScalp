@@ -1,6 +1,7 @@
 import {
   HistoryIcon,
   HouseIcon,
+  LayersIcon,
   LayoutDashboardIcon,
   PackageIcon,
   UserIcon,
@@ -13,6 +14,7 @@ export type NavItem = { href: string; label: string; icon: LucideIcon };
 export const NAV_ITEMS: NavItem[] = [
   { href: "/main", label: "Accueil", icon: HouseIcon },
   { href: "/stock", label: "Stock", icon: PackageIcon },
+  { href: "/blocs", label: "Blocs", icon: LayersIcon },
   { href: "/historique", label: "Historique", icon: HistoryIcon },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
   { href: "/profil", label: "Profil", icon: UserIcon },

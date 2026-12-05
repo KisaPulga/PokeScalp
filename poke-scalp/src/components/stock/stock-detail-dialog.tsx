@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRightIcon, ShoppingCartIcon } from "lucide-react";
+import { ChevronRightIcon, PencilIcon, ShoppingCartIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDate, formatEuro, pluriel } from "@/lib/format";
@@ -46,14 +46,23 @@ export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null
               ))}
             </ul>
             <DialogFooter>
+              {/* Un seul achat : on peut le modifier directement. Plusieurs : chaque ligne ci-dessus mène à son achat. */}
+              {ligne.lots.length === 1 && (
+                <Link href={`/operations/${ligne.lots[0].id_operation}/modifier`} className={buttonVariants({ size: "lg" })}>
+                  <PencilIcon />
+                  Modifier
+                </Link>
+              )}
               <Link
                 href={hrefAvec("/operations/nouvelle", {}, {
                   type: "vente",
                   flux: ligne.flux,
                   produit: ligne.id_produit,
                   nom: ligne.nom_libre,
+                  gradation: ligne.id_gradation,
+                  serie: ligne.id_serie,
                 })}
-                className={buttonVariants({ size: "lg" })}
+                className={buttonVariants({ variant: "success", size: "lg" })}
               >
                 <ShoppingCartIcon />
                 Vendre

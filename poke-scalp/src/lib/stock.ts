@@ -14,6 +14,10 @@ export type LotStock = {
   nom_libre: string | null;
   type_libelle: string;
   sous_type_libelle: string | null;
+  // Cartes gradées : société de gradation (null = loose).
+  id_gradation: string | null;
+  gradation_libelle: string | null;
+  id_serie: string | null;
   serie_libelle: string | null;
   source_libelle: string;
   date_operation: string;
@@ -47,7 +51,15 @@ export function filtrerLots(lots: LotStock[], { flux, typesMasques, recherche }:
       (flux === "tout" || lot.flux === flux) &&
       !typesMasques.includes(lot.type_libelle) &&
       (!q ||
-        [lot.produit_nom, lot.nom_libre, lot.serie_libelle, lot.type_libelle, lot.sous_type_libelle, lot.source_libelle].some(
+        [
+          lot.produit_nom,
+          lot.nom_libre,
+          lot.serie_libelle,
+          lot.type_libelle,
+          lot.sous_type_libelle,
+          lot.gradation_libelle,
+          lot.source_libelle,
+        ].some(
           (champ) => champ && normaliser(champ).includes(q)
         ))
   );
@@ -61,6 +73,9 @@ export type LigneStock = {
   nom_libre: string | null;
   type_libelle: string;
   sous_type_libelle: string | null;
+  id_gradation: string | null;
+  gradation_libelle: string | null;
+  id_serie: string | null;
   serie_libelle: string | null;
   flux: Flux;
   quantite: number;
@@ -68,13 +83,13 @@ export type LigneStock = {
   lots: LotStock[];
 };
 
-// Regroupe les lots par produit (et carte) et par flux. Les boosters ouverts sont exclus.
+// Regroupe les lots par produit (et carte, avec sa gradation), par série et par flux. Les boosters ouverts sont exclus.
 // Valeur = Σ quantité restante × prix d'achat réel du lot (jamais de prix moyen).
 export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite: number; valeur: number } {
   const lignes = new Map<string, LigneStock>();
   for (const lot of lots) {
     if (lot.quantite_restante <= 0 || estBoosterOuvert(lot)) continue;
-    const cle = `${lot.flux}|${lot.id_produit}|${(lot.nom_libre ?? "").toLowerCase()}`;
+    const cle = `${lot.flux}|${lot.id_produit}|${(lot.nom_libre ?? "").toLowerCase()}|${lot.id_gradation ?? ""}|${lot.id_serie ?? ""}`;
     let ligne = lignes.get(cle);
     if (!ligne) {
       ligne = {
@@ -85,6 +100,9 @@ export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite
         nom_libre: lot.nom_libre,
         type_libelle: lot.type_libelle,
         sous_type_libelle: lot.sous_type_libelle,
+        id_gradation: lot.id_gradation,
+        gradation_libelle: lot.gradation_libelle,
+        id_serie: lot.id_serie,
         serie_libelle: lot.serie_libelle,
         flux: lot.flux,
         quantite: 0,

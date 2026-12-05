@@ -7,7 +7,8 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import { PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { FormAlert } from "@/components/forms/form-alert";
 import { NumberField } from "@/components/forms/number-field";
 import { SelectField, SimpleSelect } from "@/components/forms/select-field";
@@ -25,6 +26,7 @@ import type { Catalogue, ProduitOption } from "@/server/services/catalogue.servi
 import { LiensPanel } from "./liens-panel";
 import { ProduitCombobox } from "./produit-combobox";
 import { ProduitDialog } from "./produit-dialog";
+import { SerieCombobox } from "./serie-combobox";
 
 const SANS_PRECISION = "aucune";
 const FLUX_OPTIONS = FLUX.map((value) => ({ value, label: FLUX_LABEL[value] }));
@@ -49,7 +51,7 @@ export function OperationForm({
   const verrouille = enModification && mode.achatVendu;
 
   const [produits, setProduits] = useState(catalogue.produits);
-  // Type principal (Scellés, Booster, Cartes, Autres) et précision facultative (ex. ETB).
+  // Type principal (Scellé, Booster, Carte, Autre) et précision facultative (ex. ETB).
   const [{ principal: typeItem, precision }, setType] = useState(() =>
     decomposerType(
       catalogue.types,
@@ -76,24 +78,44 @@ export function OperationForm({
     if (!form.getValues("date_operation")) setValue("date_operation", aujourdhui());
   }, [form, setValue]);
 
-  const [type, flux, idProduit, nomLibre, quantite, prixUnitaire, dateOperation, liens] = useWatch({
+  const [type, flux, idProduit, nomLibre, gradee, idGradation, idSerie, quantite, prixUnitaire, dateOperation, liens] = useWatch({
     control,
-    name: ["type_operation", "flux", "id_produit", "nom_libre", "quantite", "prix_unitaire", "date_operation", "liens"],
+    name: [
+      "type_operation",
+      "flux",
+      "id_produit",
+      "nom_libre",
+      "gradee",
+      "id_gradation",
+      "id_serie",
+      "quantite",
+      "prix_unitaire",
+      "date_operation",
+      "liens",
+    ],
   });
 
   const typeCourant = catalogue.types.find((t) => t.id_type_item === typeItem);
   const nomLibreRequis = typeCourant?.nom_libre_requis ?? false;
+  const carteGradee = nomLibreRequis && gradee;
   const precisions = useMemo(() => precisionsDe(catalogue.types, typeItem), [catalogue.types, typeItem]);
   const produitsDuType = useMemo(
     () => produits.filter((p) => produitCorrespond(catalogue.types, p.id_type_item, typeItem, precision)),
     [produits, catalogue.types, typeItem, precision]
   );
   const produitChoisi = produits.find((p) => p.id_produit === idProduit) ?? null;
+  // Cartes : un seul produit générique ("Carte"), choisi d'office ; le champ Produit serait redondant.
+  const produitImplicite = nomLibreRequis && produitsDuType.length === 1 && produitChoisi !== null;
   const total = Number.isFinite(quantite) && Number.isFinite(prixUnitaire) ? quantite * prixUnitaire : null;
 
   // Nouveau type ou nouvelle précision : on garde le produit s'il correspond encore, sinon on le retire.
   const choisirType = (principal: string, nouvellePrecision: string) => {
     setType({ principal, precision: nouvellePrecision });
+    // Loose / gradée ne concerne que les cartes : on repart de "loose" en changeant de type.
+    if (principal !== typeItem) {
+      setValue("gradee", false);
+      setValue("id_gradation", "");
+    }
     if (produitChoisi && produitCorrespond(catalogue.types, produitChoisi.id_type_item, principal, nouvellePrecision)) return;
     const candidats = produits.filter((p) => produitCorrespond(catalogue.types, p.id_type_item, principal, nouvellePrecision));
     // Un seul produit pour ce type (ex. le produit générique "Carte") : choisi d'office.
@@ -101,10 +123,16 @@ export function OperationForm({
     setValue("id_produit", auto, { shouldValidate: auto !== "" });
   };
 
+  // Un produit rattaché à une série (ex. ETB Nuit Noire) pré-remplit la série de l'opération.
+  const choisirProduit = (produit: ProduitOption | null) => {
+    setValue("id_produit", produit?.id_produit ?? "", { shouldValidate: true });
+    if (produit?.id_serie) setValue("id_serie", produit.id_serie);
+  };
+
   const produitCree = (produit: ProduitOption) => {
     setProduits((liste) => [...liste, produit].sort((a, b) => a.nom.localeCompare(b.nom, "fr")));
     setType(decomposerType(catalogue.types, produit.id_type_item));
-    setValue("id_produit", produit.id_produit, { shouldValidate: true });
+    choisirProduit(produit);
     toast.success(`Produit « ${produit.nom} » créé (en attente de validation)`);
   };
 
@@ -153,7 +181,8 @@ export function OperationForm({
 
       {verrouille && (
         <p className="text-sm text-muted-foreground">
-          Cet achat est déjà lié à des ventes : son flux, son produit et son nom ne peuvent plus changer.
+          Cet achat est déjà lié à des ventes : son flux, son produit, son nom, sa gradation et sa série ne peuvent plus
+          changer.
         </p>
       )}
 
@@ -186,7 +215,7 @@ export function OperationForm({
         )}
       </div>
 
-      <div>
+      <div hidden={produitImplicite}>
         <Controller
           control={control}
           name="id_produit"
@@ -205,7 +234,7 @@ export function OperationForm({
                 id="id_produit"
                 produits={produitsDuType}
                 value={produitChoisi}
-                onChange={(p) => setValue("id_produit", p?.id_produit ?? "", { shouldValidate: true })}
+                onChange={choisirProduit}
                 onInputChange={setRecherche}
                 disabled={!typeItem || verrouille}
                 invalid={fieldState.invalid}
@@ -227,6 +256,69 @@ export function OperationForm({
           maxLength={120}
           disabled={verrouille}
         />
+      )}
+
+      <Field>
+        <FieldLabel htmlFor="id_serie">Série (facultatif)</FieldLabel>
+        <Controller
+          control={control}
+          name="id_serie"
+          render={({ field }) => (
+            <SerieCombobox
+              id="id_serie"
+              series={catalogue.series}
+              blocs={catalogue.blocs}
+              value={field.value}
+              onChange={field.onChange}
+              disabled={verrouille}
+            />
+          )}
+        />
+      </Field>
+
+      {nomLibreRequis && (
+        <FieldSet className="gap-3">
+          <FieldLegend variant="label">État de la carte</FieldLegend>
+          <Controller
+            control={control}
+            name="gradee"
+            render={({ field }) => (
+              <RadioGroup
+                value={field.value ? "gradee" : "loose"}
+                onValueChange={(v) => {
+                  const estGradee = v === "gradee";
+                  field.onChange(estGradee);
+                  if (!estGradee) setValue("id_gradation", "", { shouldValidate: true });
+                }}
+                disabled={verrouille}
+                className="flex gap-6"
+              >
+                <Field orientation="horizontal" className="w-auto">
+                  <RadioGroupItem value="loose" id="carte-loose" />
+                  <FieldLabel htmlFor="carte-loose" className="font-normal">
+                    Loose (non gradée)
+                  </FieldLabel>
+                </Field>
+                <Field orientation="horizontal" className="w-auto">
+                  <RadioGroupItem value="gradee" id="carte-gradee" />
+                  <FieldLabel htmlFor="carte-gradee" className="font-normal">
+                    Gradée
+                  </FieldLabel>
+                </Field>
+              </RadioGroup>
+            )}
+          />
+          {gradee && (
+            <SelectField
+              control={control}
+              name="id_gradation"
+              label="Société de gradation"
+              placeholder="Choisir"
+              options={catalogue.gradations.map((g) => ({ value: g.id_gradation, label: g.libelle }))}
+              disabled={verrouille}
+            />
+          )}
+        </FieldSet>
       )}
 
       <div className="grid grid-cols-2 gap-4">
@@ -255,10 +347,13 @@ export function OperationForm({
             flux,
             id_produit: idProduit,
             nom_libre: nomLibre,
+            id_gradation: carteGradee ? idGradation : "",
+            id_serie: idSerie || produitChoisi?.id_serie || "",
             date_operation: dateOperation,
             id_vente: enModification ? mode.id : undefined,
           }}
           nomLibreRequis={nomLibreRequis}
+          gradationManquante={carteGradee && !idGradation}
           quantite={quantite}
           prixUnitaire={prixUnitaire}
           liens={liens}

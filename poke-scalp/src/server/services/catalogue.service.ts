@@ -18,32 +18,54 @@ export type Catalogue = {
   types: Tables<"type_item">[];
   sources: Tables<"source">[];
   series: Tables<"serie">[];
+  blocs: Tables<"bloc">[];
+  gradations: Tables<"gradation">[];
 };
 
-type ProduitRow = Omit<ProduitOption, "serie_libelle"> & { serie: { libelle_court: string } | null };
+type ProduitRow = Omit<ProduitOption, "serie_libelle"> & { serie: { nom: string } | null };
 
 function toOption({ serie, ...produit }: ProduitRow): ProduitOption {
-  return { ...produit, serie_libelle: serie?.libelle_court ?? null };
+  return { ...produit, serie_libelle: serie?.nom ?? null };
 }
 
 export const catalogueService = {
   async getCatalogue(): Promise<Catalogue> {
-    const [produits, types, sources, series] = await Promise.all([
+    const [produits, types, sources, series, blocs, gradations] = await Promise.all([
       catalogueRepository.getProduits(),
       catalogueRepository.getTypes(),
       catalogueRepository.getSources(),
       catalogueRepository.getSeries(),
+      catalogueRepository.getBlocs(),
+      catalogueRepository.getGradations(),
     ]);
     throwIfDbError(produits.error);
     throwIfDbError(types.error);
     throwIfDbError(sources.error);
     throwIfDbError(series.error);
+    throwIfDbError(blocs.error);
+    throwIfDbError(gradations.error);
     return {
       produits: (produits.data ?? []).map(toOption),
       types: types.data ?? [],
       sources: sources.data ?? [],
       series: series.data ?? [],
+      blocs: blocs.data ?? [],
+      gradations: gradations.data ?? [],
     };
+  },
+
+  // Blocs et extensions (page Blocs).
+  async getBlocsEtSeries() {
+    const [blocs, series] = await Promise.all([catalogueRepository.getBlocs(), catalogueRepository.getSeries()]);
+    throwIfDbError(blocs.error);
+    throwIfDbError(series.error);
+    return { blocs: blocs.data ?? [], series: series.data ?? [] };
+  },
+
+  async getSerie(id: string) {
+    const { data, error } = await catalogueRepository.getSerie(id);
+    throwIfDbError(error);
+    return data;
   },
 
   // Produit visible par l'utilisateur, avec l'indication "nom de carte obligatoire".

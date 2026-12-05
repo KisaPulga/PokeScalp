@@ -8,12 +8,14 @@ export function nomOperation(o: Pick<Detail, "produit_nom" | "nom_libre">): stri
   return o.nom_libre ?? o.produit_nom;
 }
 
-// Ligne d'infos sous le nom : série · type · précision (ex. "ME05 · Scellés · ETB").
-// Le produit générique des cartes ("Carte") n'est pas répété : le nom de la carte suffit.
+// Ligne d'infos sous le nom : série · type · précision (ex. "ME05 · Scellé · ETB"),
+// et pour une carte gradée la société (ex. "Carte · Gradée PSA").
 export function sousTitre(
-  o: Pick<Detail, "serie_libelle" | "type_libelle" | "sous_type_libelle">
+  o: Pick<Detail, "serie_libelle" | "type_libelle" | "sous_type_libelle" | "gradation_libelle">
 ): string {
-  return [o.serie_libelle, o.type_libelle, o.sous_type_libelle].filter(Boolean).join(" · ");
+  return [o.serie_libelle, o.type_libelle, o.sous_type_libelle, o.gradation_libelle && `Gradée ${o.gradation_libelle}`]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 // Bénéfice d'une vente sur ses articles liés (null pour un achat ou une vente sans lien).
@@ -29,6 +31,9 @@ export function valeursDepuisOperation(o: Detail, liens: { id_operation_achat: s
     flux: o.flux,
     id_produit: o.id_produit,
     nom_libre: o.nom_libre ?? "",
+    gradee: o.id_gradation !== null,
+    id_gradation: o.id_gradation ?? "",
+    id_serie: o.id_serie ?? "",
     quantite: o.quantite,
     prix_unitaire: Number(o.prix_unitaire),
     date_operation: o.date_operation,

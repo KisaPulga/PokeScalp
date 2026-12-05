@@ -7,7 +7,7 @@ function echapperLike(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
-const PRODUIT_COLUMNS = "id_produit, nom, statut, id_type_item, id_serie, serie(libelle_court)";
+const PRODUIT_COLUMNS = "id_produit, nom, statut, id_type_item, id_serie, serie(nom)";
 
 // Référentiels utilisés par le formulaire d'opération.
 // La RLS limite les produits visibles : approuvés + ceux "en attente" créés par l'utilisateur.
@@ -20,7 +20,7 @@ export const catalogueRepository = {
     const supabase = await createClient();
     return supabase
       .from("produit")
-      .select("id_produit, nom, statut, id_type_item, type_item(nom_libre_requis)")
+      .select("id_produit, nom, statut, id_type_item, id_serie, type_item(nom_libre_requis)")
       .eq("id_produit", id)
       .maybeSingle();
   },
@@ -42,8 +42,25 @@ export const catalogueRepository = {
     const supabase = await createClient();
     return supabase.from("source").select("*").order("libelle");
   },
+  async getGradations() {
+    const supabase = await createClient();
+    return supabase.from("gradation").select("*").order("libelle");
+  },
+  // Extensions, de la plus récente à la plus ancienne.
   async getSeries() {
     const supabase = await createClient();
-    return supabase.from("serie").select("*").order("libelle_court");
+    return supabase
+      .from("serie")
+      .select("*")
+      .order("date_sortie", { ascending: false, nullsFirst: false })
+      .order("nom");
+  },
+  async getSerie(id: string) {
+    const supabase = await createClient();
+    return supabase.from("serie").select("*, bloc(nom, logo_url)").eq("id_serie", id).maybeSingle();
+  },
+  async getBlocs() {
+    const supabase = await createClient();
+    return supabase.from("bloc").select("*").order("ordre");
   },
 };

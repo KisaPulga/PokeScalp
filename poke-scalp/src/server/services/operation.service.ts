@@ -16,14 +16,25 @@ const messages = {
     "Cet achat est lié à des ventes : supprime d'abord ces ventes (ou retire leurs liens) avant de le supprimer.",
 };
 
-// Le nom libre n'est gardé que pour les produits qui l'exigent (cartes).
+// Le nom libre et la gradation ne sont gardés que pour les produits qui les exigent (cartes).
 async function normaliser(values: OperationValues) {
   const produit = await catalogueService.getProduitPourOperation(values.id_produit);
+  const carte = produit.nom_libre_requis;
   const nomLibre = values.nom_libre.trim();
-  if (produit.nom_libre_requis && !nomLibre) {
+  if (carte && !nomLibre) {
     throw new BusinessError("Indique le nom de la carte", "nom_libre");
   }
-  return { ...values, nom_libre: produit.nom_libre_requis ? nomLibre : null };
+  if (carte && values.gradee && !values.id_gradation) {
+    throw new BusinessError("Choisis la société de gradation", "id_gradation");
+  }
+  return {
+    ...values,
+    nom_libre: carte ? nomLibre : null,
+    // null = carte loose (ou produit qui n'est pas une carte).
+    id_gradation: carte && values.gradee ? values.id_gradation : null,
+    // Sans série choisie : celle du produit (la base fait de même).
+    id_serie: values.id_serie || produit.id_serie,
+  };
 }
 
 function venteArgs(v: Awaited<ReturnType<typeof normaliser>>) {
@@ -35,6 +46,8 @@ function venteArgs(v: Awaited<ReturnType<typeof normaliser>>) {
     p_prix_unitaire: v.prix_unitaire,
     p_date_operation: v.date_operation,
     p_nom_libre: v.nom_libre,
+    p_id_gradation: v.id_gradation,
+    p_id_serie: v.id_serie,
     p_liens: v.liens,
   };
 }
@@ -48,6 +61,8 @@ function achatData(v: Awaited<ReturnType<typeof normaliser>>) {
     prix_unitaire: v.prix_unitaire,
     date_operation: v.date_operation,
     nom_libre: v.nom_libre,
+    id_gradation: v.id_gradation,
+    id_serie: v.id_serie,
   };
 }
 
@@ -58,9 +73,11 @@ export type OperationAvecLiens = {
 };
 
 export const operationService = {
-  async liste(filtres: ListeFiltres) {
+  // idSerie : limite aux opérations d'une extension (page d'une série).
+  async liste(filtres: ListeFiltres, idSerie?: string) {
     const { data, error, count } = await operationRepository.list({
       flux: filtres.flux === "tout" ? undefined : filtres.flux,
+      idSerie,
       type: filtres.type === "tout" ? undefined : filtres.type,
       recherche: filtres.q,
       offset: (filtres.page - 1) * PAGE_SIZE,
@@ -83,6 +100,9 @@ export const operationService = {
       nom_libre: o.nom_libre,
       type_libelle: o.type_libelle,
       sous_type_libelle: o.sous_type_libelle,
+      id_gradation: o.id_gradation,
+      gradation_libelle: o.gradation_libelle,
+      id_serie: o.id_serie,
       serie_libelle: o.serie_libelle,
       source_libelle: o.source_libelle,
       date_operation: o.date_operation,
@@ -132,6 +152,10 @@ export const operationService = {
     const produit = await catalogueService.getProduitPourOperation(input.id_produit);
     const nomLibre = input.nom_libre.trim().toLowerCase();
     if (produit.nom_libre_requis && !nomLibre) return [];
+    // Une carte gradée ne se vend qu'à partir d'achats de la même gradation (loose avec loose).
+    const gradation = produit.nom_libre_requis ? input.id_gradation : "";
+    // Même série obligatoire (sans choix : celle du produit).
+    const serie = input.id_serie || produit.id_serie || "";
 
     const dejaLies = input.id_vente ? await this.liensDeVente(input.id_vente) : [];
     const lieParAchat = new Map(dejaLies.map((l) => [l.id_operation_achat, l.quantite]));
@@ -146,6 +170,7 @@ export const operationService = {
 
     return (data ?? [])
       .filter((a) => !produit.nom_libre_requis || (a.nom_libre ?? "").toLowerCase() === nomLibre)
+      .filter((a) => (a.id_gradation ?? "") === gradation && (a.id_serie ?? "") === serie)
       .map((a) => ({
         id_operation: a.id_operation,
         date_operation: a.date_operation,

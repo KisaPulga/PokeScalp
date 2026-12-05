@@ -29,7 +29,16 @@ const FLUX_OPTIONS = [
 ] as const satisfies readonly { value: FluxFiltre; label: string }[];
 
 // Le stock entier est chargé une fois : changer de flux, de type ou chercher est instantané.
-export function StockView({ lots, fluxInitial }: { lots: LotStock[]; fluxInitial: FluxFiltre }) {
+// chemin : page qui affiche le stock (le flux choisi y est gardé dans l'adresse).
+export function StockView({
+  lots,
+  fluxInitial,
+  chemin = "/stock",
+}: {
+  lots: LotStock[];
+  fluxInitial: FluxFiltre;
+  chemin?: string;
+}) {
   const [flux, setFlux] = useState<FluxFiltre>(fluxInitial);
   const [typesMasques, setTypesMasques] = useState<string[]>([]);
   const [recherche, setRecherche] = useState("");
@@ -46,7 +55,7 @@ export function StockView({ lots, fluxInitial }: { lots: LotStock[]; fluxInitial
   const changerFlux = (value: FluxFiltre) => {
     setFlux(value);
     // Garde le flux dans l'adresse (retour arrière, lien depuis le dashboard) sans recharger la page.
-    window.history.replaceState(null, "", hrefAvec("/stock", {}, { flux: value }, { flux: "tout" }));
+    window.history.replaceState(null, "", hrefAvec(chemin, {}, { flux: value }, { flux: "tout" }));
   };
   const basculerType = (type: string) =>
     setTypesMasques((m) => (m.includes(type) ? m.filter((t) => t !== type) : [...m, type]));
@@ -111,7 +120,7 @@ export function StockView({ lots, fluxInitial }: { lots: LotStock[]; fluxInitial
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="truncate text-xs text-muted-foreground">
-                    {[ligne.type_libelle, ligne.sous_type_libelle].filter(Boolean).join(" · ")}
+                    {[ligne.type_libelle, ligne.sous_type_libelle, ligne.gradation_libelle].filter(Boolean).join(" · ")}
                   </span>
                   {flux === "tout" && <FluxBadge flux={ligne.flux} />}
                 </span>

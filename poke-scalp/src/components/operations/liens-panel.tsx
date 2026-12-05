@@ -15,6 +15,10 @@ type Criteres = {
   flux: Enums<"flux_operation">;
   id_produit: string;
   nom_libre: string;
+  // Carte : société de gradation ("" = loose).
+  id_gradation: string;
+  // Série de la vente ("" = aucune).
+  id_serie: string;
   date_operation: string;
   id_vente?: string;
 };
@@ -42,6 +46,7 @@ function memesLiens(a: Lien[], b: Lien[]): boolean {
 export function LiensPanel({
   criteres,
   nomLibreRequis,
+  gradationManquante,
   quantite,
   prixUnitaire,
   liens,
@@ -51,6 +56,8 @@ export function LiensPanel({
 }: {
   criteres: Criteres;
   nomLibreRequis: boolean;
+  // Carte gradée dont la société n'est pas encore choisie.
+  gradationManquante: boolean;
   quantite: number;
   prixUnitaire: number;
   liens: Lien[];
@@ -64,7 +71,10 @@ export function LiensPanel({
 
   const nomLibre = useDebouncedValue(criteres.nom_libre.trim());
   const pret =
-    UUID.test(criteres.id_produit) && DATE.test(criteres.date_operation) && (!nomLibreRequis || nomLibre !== "");
+    UUID.test(criteres.id_produit) &&
+    DATE.test(criteres.date_operation) &&
+    (!nomLibreRequis || nomLibre !== "") &&
+    !gradationManquante;
   const key = JSON.stringify({ ...criteres, nom_libre: nomLibre });
 
   useEffect(() => {
@@ -134,9 +144,13 @@ export function LiensPanel({
 
       {!pret && (
         <p className="text-sm text-muted-foreground">
-          {nomLibreRequis && UUID.test(criteres.id_produit)
-            ? "Indique le nom de la carte pour voir les achats correspondants."
-            : "Choisis un produit et une date pour voir les achats disponibles."}
+          {!UUID.test(criteres.id_produit)
+            ? "Choisis un produit et une date pour voir les achats disponibles."
+            : nomLibreRequis && nomLibre === ""
+              ? "Indique le nom de la carte pour voir les achats correspondants."
+              : gradationManquante
+                ? "Choisis la société de gradation pour voir les achats correspondants."
+                : "Choisis une date pour voir les achats disponibles."}
         </p>
       )}
       {pret && !courant && (
