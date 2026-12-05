@@ -42,3 +42,8 @@ export function filtrerPhotos(photos: PhotoCatalogue[], recherche: string): Phot
     return mots.every((m) => texte.includes(m));
   });
 }
+
+// Nom d'article d'une carte du catalogue (ex. « Dracaufeu ex 199 »), comme on le saisirait.
+export function nomDeCarte(photo: Pick<PhotoCatalogue, "nom" | "numero">): string {
+  return photo.numero ? `${photo.nom} ${photo.numero}` : photo.nom;
+}

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
+import { NouvelleVisite } from "@/components/forms/nouvelle-visite";
 import { OperationForm } from "@/components/operations/operation-form";
 import { valeursDepuisOperation } from "@/lib/operation";
 import { idSchema } from "@/schemas/serie.schema";
@@ -35,11 +36,13 @@ async function Formulaire({ params }: Pick<PageProps<"/operations/[id]/modifier"
       : [];
 
   return (
-    <OperationForm
-      catalogue={catalogue}
-      mode={{ kind: "modification", id: operation.id_operation, achatVendu: (operation.quantite_vendue ?? 0) > 0 }}
-      defaultValues={valeursDepuisOperation(operation, liensVente)}
-      photoPersoUrl={photoPerso}
-    />
+    <NouvelleVisite>
+      <OperationForm
+        catalogue={catalogue}
+        mode={{ kind: "modification", id: operation.id_operation, achatVendu: (operation.quantite_vendue ?? 0) > 0 }}
+        defaultValues={valeursDepuisOperation(operation, liensVente)}
+        photoPersoUrl={photoPerso}
+      />
+    </NouvelleVisite>
   );
 }

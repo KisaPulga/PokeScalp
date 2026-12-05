@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
+import { NouvelleVisite } from "@/components/forms/nouvelle-visite";
 import { OperationForm } from "@/components/operations/operation-form";
 import { estNoteValide } from "@/lib/gradation";
 import { estPhotoValide } from "@/lib/photo";
@@ -69,14 +70,16 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
     liens: [],
   };
 
-  // key : arriver ici avec un autre pré-remplissage (ex. "Vendre" depuis le stock) recrée le formulaire,
-  // sinon React garderait les valeurs de la visite précédente.
+  // Chaque nouvelle visite repart d'un formulaire vide (ou pré-rempli par l'adresse), jamais de la saisie
+  // précédente ; key : un autre pré-remplissage (ex. "Vendre" depuis le stock) recrée aussi le formulaire.
   return (
-    <OperationForm
-      key={JSON.stringify(prefill)}
-      catalogue={catalogue}
-      mode={{ kind: "creation" }}
-      defaultValues={defaultValues}
-    />
+    <NouvelleVisite>
+      <OperationForm
+        key={JSON.stringify(prefill)}
+        catalogue={catalogue}
+        mode={{ kind: "creation" }}
+        defaultValues={defaultValues}
+      />
+    </NouvelleVisite>
   );
 }
