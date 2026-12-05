@@ -69,6 +69,9 @@ jamais modifier lui-même son statut administrateur.
   **Décision du 2026-12-05 :** une opération sur une carte porte `operation.id_gradation` (null = carte loose,
   non gradée). Une vente n'est liée qu'à des achats de la même carte avec la même gradation (loose avec loose,
   PSA avec PSA) ; le stock distingue une même carte loose et gradée.
+  **Décision du 2026-12-05 :** une carte gradée porte aussi sa note sur 10 (`note_gradation`, de 1 à 10 par
+  demi-point, obligatoire dans le formulaire) et, si la société le propose (`gradation.avec_label`, ex. CCC), un
+  `label_gradation` facultatif : Gold Label ou Black Label. Achat et vente liés doivent avoir la même note et le même label.
 - **Source** : id_source (UUID), libelle, est_plateforme (bool) — ex. Cardmarket, eBay, Vinted, Leboncoin,
   Boutique, RMP, Autre
 - **Operation** : id_operation (UUID), type_operation (achat | vente), flux (scalp | collection),

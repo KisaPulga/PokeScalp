@@ -9,6 +9,7 @@ import { StatCard } from "@/components/stat-card";
 import { ToggleChips } from "@/components/toggle-chips";
 import { FluxBadge } from "@/components/operations/operation-badges";
 import { formatEuro, pluriel } from "@/lib/format";
+import { libelleGradation } from "@/lib/gradation";
 import {
   type FluxFiltre,
   type LigneStock,
@@ -120,7 +121,7 @@ export function StockView({
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="truncate text-xs text-muted-foreground">
-                    {[ligne.type_libelle, ligne.sous_type_libelle, ligne.gradation_libelle].filter(Boolean).join(" · ")}
+                    {[ligne.type_libelle, ligne.sous_type_libelle, libelleGradation(ligne)].filter(Boolean).join(" · ")}
                   </span>
                   {flux === "tout" && <FluxBadge flux={ligne.flux} />}
                 </span>

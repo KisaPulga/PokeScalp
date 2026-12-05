@@ -27,11 +27,18 @@ async function normaliser(values: OperationValues) {
   if (carte && values.gradee && !values.id_gradation) {
     throw new BusinessError("Choisis la société de gradation", "id_gradation");
   }
+  if (carte && values.gradee && values.note_gradation === null) {
+    throw new BusinessError("Choisis la note", "note_gradation");
+  }
+  const gradee = carte && values.gradee;
   return {
     ...values,
     nom_libre: carte ? nomLibre : null,
     // null = carte loose (ou produit qui n'est pas une carte).
-    id_gradation: carte && values.gradee ? values.id_gradation : null,
+    id_gradation: gradee ? values.id_gradation : null,
+    note_gradation: gradee ? values.note_gradation : null,
+    // La base vérifie que la société propose bien ce label.
+    label_gradation: gradee ? values.label_gradation : null,
     // Sans série choisie : celle du produit (la base fait de même).
     id_serie: values.id_serie || produit.id_serie,
   };
@@ -47,6 +54,8 @@ function venteArgs(v: Awaited<ReturnType<typeof normaliser>>) {
     p_date_operation: v.date_operation,
     p_nom_libre: v.nom_libre,
     p_id_gradation: v.id_gradation,
+    p_note_gradation: v.note_gradation,
+    p_label_gradation: v.label_gradation,
     p_id_serie: v.id_serie,
     p_liens: v.liens,
   };
@@ -62,6 +71,8 @@ function achatData(v: Awaited<ReturnType<typeof normaliser>>) {
     date_operation: v.date_operation,
     nom_libre: v.nom_libre,
     id_gradation: v.id_gradation,
+    note_gradation: v.note_gradation,
+    label_gradation: v.label_gradation,
     id_serie: v.id_serie,
   };
 }
@@ -102,6 +113,8 @@ export const operationService = {
       sous_type_libelle: o.sous_type_libelle,
       id_gradation: o.id_gradation,
       gradation_libelle: o.gradation_libelle,
+      note_gradation: o.note_gradation === null ? null : Number(o.note_gradation),
+      label_gradation: o.label_gradation,
       id_serie: o.id_serie,
       serie_libelle: o.serie_libelle,
       source_libelle: o.source_libelle,
@@ -154,6 +167,8 @@ export const operationService = {
     if (produit.nom_libre_requis && !nomLibre) return [];
     // Une carte gradée ne se vend qu'à partir d'achats de la même gradation (loose avec loose).
     const gradation = produit.nom_libre_requis ? input.id_gradation : "";
+    const note = gradation ? input.note_gradation : null;
+    const label = gradation ? input.label_gradation : null;
     // Même série obligatoire (sans choix : celle du produit).
     const serie = input.id_serie || produit.id_serie || "";
 
@@ -170,7 +185,13 @@ export const operationService = {
 
     return (data ?? [])
       .filter((a) => !produit.nom_libre_requis || (a.nom_libre ?? "").toLowerCase() === nomLibre)
-      .filter((a) => (a.id_gradation ?? "") === gradation && (a.id_serie ?? "") === serie)
+      .filter(
+        (a) =>
+          (a.id_gradation ?? "") === gradation &&
+          (a.note_gradation === null ? null : Number(a.note_gradation)) === note &&
+          a.label_gradation === label &&
+          (a.id_serie ?? "") === serie
+      )
       .map((a) => ({
         id_operation: a.id_operation,
         date_operation: a.date_operation,

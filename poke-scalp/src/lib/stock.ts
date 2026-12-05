@@ -1,5 +1,6 @@
 // Règles d'affichage du stock (fonctions pures, utilisables côté serveur et navigateur).
 import { arrondi } from "./fifo";
+import { type LabelGradation, libelleGradation } from "./gradation";
 import type { Enums } from "@/types/database.types";
 
 type Flux = Enums<"flux_operation">;
@@ -17,6 +18,8 @@ export type LotStock = {
   // Cartes gradées : société de gradation (null = loose).
   id_gradation: string | null;
   gradation_libelle: string | null;
+  note_gradation: number | null;
+  label_gradation: LabelGradation | null;
   id_serie: string | null;
   serie_libelle: string | null;
   source_libelle: string;
@@ -57,7 +60,7 @@ export function filtrerLots(lots: LotStock[], { flux, typesMasques, recherche }:
           lot.serie_libelle,
           lot.type_libelle,
           lot.sous_type_libelle,
-          lot.gradation_libelle,
+          libelleGradation(lot),
           lot.source_libelle,
         ].some(
           (champ) => champ && normaliser(champ).includes(q)
@@ -75,6 +78,8 @@ export type LigneStock = {
   sous_type_libelle: string | null;
   id_gradation: string | null;
   gradation_libelle: string | null;
+  note_gradation: number | null;
+  label_gradation: LabelGradation | null;
   id_serie: string | null;
   serie_libelle: string | null;
   flux: Flux;
@@ -89,7 +94,7 @@ export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite
   const lignes = new Map<string, LigneStock>();
   for (const lot of lots) {
     if (lot.quantite_restante <= 0 || estBoosterOuvert(lot)) continue;
-    const cle = `${lot.flux}|${lot.id_produit}|${(lot.nom_libre ?? "").toLowerCase()}|${lot.id_gradation ?? ""}|${lot.id_serie ?? ""}`;
+    const cle = `${lot.flux}|${lot.id_produit}|${(lot.nom_libre ?? "").toLowerCase()}|${lot.id_gradation ?? ""}|${lot.note_gradation ?? ""}|${lot.label_gradation ?? ""}|${lot.id_serie ?? ""}`;
     let ligne = lignes.get(cle);
     if (!ligne) {
       ligne = {
@@ -102,6 +107,8 @@ export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite
         sous_type_libelle: lot.sous_type_libelle,
         id_gradation: lot.id_gradation,
         gradation_libelle: lot.gradation_libelle,
+        note_gradation: lot.note_gradation,
+        label_gradation: lot.label_gradation,
         id_serie: lot.id_serie,
         serie_libelle: lot.serie_libelle,
         flux: lot.flux,

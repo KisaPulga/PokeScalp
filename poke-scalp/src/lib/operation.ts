@@ -1,4 +1,5 @@
 import { beneficeVente } from "./fifo";
+import { libelleGradation } from "./gradation";
 import type { Views } from "@/types/database.types";
 
 type Detail = Views<"operation_detail">;
@@ -9,11 +10,15 @@ export function nomOperation(o: Pick<Detail, "produit_nom" | "nom_libre">): stri
 }
 
 // Ligne d'infos sous le nom : série · type · précision (ex. "ME05 · Scellé · ETB"),
-// et pour une carte gradée la société (ex. "Carte · Gradée PSA").
+// et pour une carte gradée la société, la note et le label (ex. "Carte · Gradée PSA 10").
 export function sousTitre(
-  o: Pick<Detail, "serie_libelle" | "type_libelle" | "sous_type_libelle" | "gradation_libelle">
+  o: Pick<
+    Detail,
+    "serie_libelle" | "type_libelle" | "sous_type_libelle" | "gradation_libelle" | "note_gradation" | "label_gradation"
+  >
 ): string {
-  return [o.serie_libelle, o.type_libelle, o.sous_type_libelle, o.gradation_libelle && `Gradée ${o.gradation_libelle}`]
+  const gradation = libelleGradation(o);
+  return [o.serie_libelle, o.type_libelle, o.sous_type_libelle, gradation && `Gradée ${gradation}`]
     .filter(Boolean)
     .join(" · ");
 }
@@ -33,6 +38,8 @@ export function valeursDepuisOperation(o: Detail, liens: { id_operation_achat: s
     nom_libre: o.nom_libre ?? "",
     gradee: o.id_gradation !== null,
     id_gradation: o.id_gradation ?? "",
+    note_gradation: o.note_gradation === null ? null : Number(o.note_gradation),
+    label_gradation: o.label_gradation,
     id_serie: o.id_serie ?? "",
     quantite: o.quantite,
     prix_unitaire: Number(o.prix_unitaire),

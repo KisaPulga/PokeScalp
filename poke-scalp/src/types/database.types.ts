@@ -90,9 +90,10 @@ export type Database = {
         Relationships: [];
       };
       gradation: {
-        Row: { id_gradation: string; libelle: string };
-        Insert: { id_gradation?: string; libelle: string };
-        Update: { libelle?: string };
+        // avec_label : la société propose Gold / Black Label (ex. CCC).
+        Row: { id_gradation: string; libelle: string; avec_label: boolean };
+        Insert: { id_gradation?: string; libelle: string; avec_label?: boolean };
+        Update: { libelle?: string; avec_label?: boolean };
         Relationships: [];
       };
       produit: {
@@ -138,6 +139,8 @@ export type Database = {
           id_source: string;
           nom_libre: string | null;
           id_gradation: string | null;
+          note_gradation: number | null;
+          label_gradation: Database["public"]["Enums"]["label_gradation"] | null;
           id_serie: string | null;
           created_at: string;
         };
@@ -153,6 +156,8 @@ export type Database = {
           id_source: string;
           nom_libre?: string | null;
           id_gradation?: string | null;
+          note_gradation?: number | null;
+          label_gradation?: Database["public"]["Enums"]["label_gradation"] | null;
           id_serie?: string | null;
         };
         Update: {
@@ -164,6 +169,8 @@ export type Database = {
           id_source?: string;
           nom_libre?: string | null;
           id_gradation?: string | null;
+          note_gradation?: number | null;
+          label_gradation?: Database["public"]["Enums"]["label_gradation"] | null;
           id_serie?: string | null;
         };
         Relationships: [
@@ -239,6 +246,8 @@ export type Database = {
           // cartes : société de gradation (null = loose)
           id_gradation: string | null;
           gradation_libelle: string | null;
+          note_gradation: number | null;
+          label_gradation: Database["public"]["Enums"]["label_gradation"] | null;
         };
         Relationships: [];
       };
@@ -280,6 +289,7 @@ export type Database = {
       flux_operation: "scalp" | "collection";
       statut_produit: "pending" | "approved";
       role_groupe: "createur" | "membre";
+      label_gradation: "gold" | "black";
     };
     CompositeTypes: { [_ in never]: never };
   };
@@ -295,6 +305,8 @@ type VenteArgs = {
   p_date_operation: string;
   p_nom_libre: string | null;
   p_id_gradation: string | null;
+  p_note_gradation: number | null;
+  p_label_gradation: Database["public"]["Enums"]["label_gradation"] | null;
   p_id_serie: string | null;
   // [{ id_operation_achat, quantite }]
   p_liens: Json;

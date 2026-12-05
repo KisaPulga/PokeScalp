@@ -19,6 +19,8 @@ create type public.type_operation as enum ('achat', 'vente');
 create type public.flux_operation as enum ('scalp', 'collection');
 create type public.statut_produit as enum ('pending', 'approved');
 create type public.role_groupe as enum ('createur', 'membre');
+-- Label d'une carte gradée (proposé par certaines sociétés, ex. CCC).
+create type public.label_gradation as enum ('gold', 'black');
 
 -- =====================================================================
 -- 2. Tables
@@ -79,7 +81,9 @@ create table public.source (
 -- Sociétés de gradation des cartes (PSA, CCC...). Une carte sans gradation est "loose".
 create table public.gradation (
   id_gradation uuid primary key default gen_random_uuid(),
-  libelle      text not null unique check (char_length(trim(libelle)) between 1 and 50)
+  libelle      text not null unique check (char_length(trim(libelle)) between 1 and 50),
+  -- true si la société propose un Gold Label / Black Label (ex. CCC).
+  avec_label   boolean not null default false
 );
 
 create table public.produit (
@@ -109,10 +113,19 @@ create table public.operation (
   nom_libre      text check (nom_libre is null or char_length(nom_libre) between 1 and 120),
   -- Cartes uniquement : société de gradation (null = carte loose, non gradée).
   id_gradation   uuid references public.gradation (id_gradation),
+  -- Note sur 10 de la carte gradée : 1, 1.5, 2 ... 10.
+  note_gradation numeric(3, 1) check (
+    note_gradation is null or (note_gradation between 1 and 10 and note_gradation * 2 = trunc(note_gradation * 2))
+  ),
+  -- Gold / Black Label (null = aucun).
+  label_gradation public.label_gradation,
   -- Série de l'article (par défaut celle du produit ; choisie à la main pour une carte).
   id_serie       uuid references public.serie (id_serie),
   -- Départage les achats du même jour pour le FIFO.
-  created_at     timestamptz not null default now()
+  created_at     timestamptz not null default now(),
+  -- Une carte loose n'a ni note ni label.
+  constraint operation_gradation_check
+    check (id_gradation is not null or (note_gradation is null and label_gradation is null))
 );
 
 -- Lien vente -> achat(s). Supprimer une vente supprime ses liens (cascade).
@@ -266,6 +279,11 @@ begin
   if not v_requis and new.id_gradation is not null then
     raise exception 'La gradation ne concerne que les cartes';
   end if;
+  if new.label_gradation is not null and not exists (
+    select 1 from public.gradation where id_gradation = new.id_gradation and avec_label
+  ) then
+    raise exception 'Cette société de gradation ne propose pas de Gold / Black Label';
+  end if;
   -- Sans série choisie, l'opération prend celle du produit.
   if new.id_serie is null then
     new.id_serie := v_produit.id_serie;
@@ -286,6 +304,8 @@ begin
         if new.flux <> old.flux or new.id_produit <> old.id_produit
            or (v_requis and new.nom_libre is distinct from old.nom_libre)
            or new.id_gradation is distinct from old.id_gradation
+           or new.note_gradation is distinct from old.note_gradation
+           or new.label_gradation is distinct from old.label_gradation
            or new.id_serie is distinct from old.id_serie then
           raise exception 'Cet achat est lié à des ventes : son flux, son produit, son nom, sa gradation et sa série ne peuvent plus être modifiés';
         end if;
@@ -304,6 +324,8 @@ begin
         if new.flux <> old.flux or new.id_produit <> old.id_produit
            or (v_requis and new.nom_libre is distinct from old.nom_libre)
            or new.id_gradation is distinct from old.id_gradation
+           or new.note_gradation is distinct from old.note_gradation
+           or new.label_gradation is distinct from old.label_gradation
            or new.id_serie is distinct from old.id_serie then
           raise exception 'Modifie le flux, le produit, le nom, la gradation ou la série d''une vente avec la fonction modifier_vente';
         end if;
@@ -359,8 +381,10 @@ begin
   if v_requis and lower(v_achat.nom_libre) is distinct from lower(v_vente.nom_libre) then
     raise exception 'L''achat et la vente doivent concerner la même carte';
   end if;
-  if v_achat.id_gradation is distinct from v_vente.id_gradation then
-    raise exception 'L''achat et la vente doivent avoir la même gradation (ou être tous deux loose)';
+  if v_achat.id_gradation is distinct from v_vente.id_gradation
+     or v_achat.note_gradation is distinct from v_vente.note_gradation
+     or v_achat.label_gradation is distinct from v_vente.label_gradation then
+    raise exception 'L''achat et la vente doivent avoir la même gradation, note et label (ou être tous deux loose)';
   end if;
   if v_achat.id_serie is distinct from v_vente.id_serie then
     raise exception 'L''achat et la vente doivent concerner la même série';
@@ -464,6 +488,7 @@ group by o.id_operation;
 --   type_libelle : type principal (Scellé, Booster, Carte, Autre)
 --   sous_type_libelle : précision éventuelle (ex. ETB pour un scellé)
 --   gradation_libelle : société de gradation d'une carte (null = loose)
+--   note_gradation / label_gradation : note sur 10 et Gold / Black Label
 --   achat : quantite_vendue / quantite_restante (articles encore en stock)
 --   vente : quantite_liee (articles rattachés à des achats) et cout_lie
 --           (coût d'acquisition réel de ces articles, sans prix moyen)
@@ -497,7 +522,9 @@ select
   case when o.type_operation = 'vente' then coalesce(lv.cout, 0) end::numeric(12, 2)           as cout_lie,
   case when t.id_parent is not null then t.libelle end                 as sous_type_libelle,
   o.id_gradation,
-  g.libelle                                                            as gradation_libelle
+  g.libelle                                                            as gradation_libelle,
+  o.note_gradation,
+  o.label_gradation
 from public.operation o
 join public.produit p        on p.id_produit = o.id_produit
 join public.type_item t      on t.id_type_item = p.id_type_item
@@ -531,6 +558,8 @@ create function public.enregistrer_vente(
   p_date_operation date,
   p_nom_libre      text,
   p_id_gradation   uuid,
+  p_note_gradation numeric,
+  p_label_gradation public.label_gradation,
   p_id_serie       uuid,
   p_liens          jsonb
 )
@@ -540,9 +569,11 @@ declare
   v_id uuid;
 begin
   insert into public.operation
-    (type_operation, flux, id_produit, id_source, quantite, prix_unitaire, date_operation, nom_libre, id_gradation, id_serie)
+    (type_operation, flux, id_produit, id_source, quantite, prix_unitaire, date_operation, nom_libre, id_gradation,
+     note_gradation, label_gradation, id_serie)
   values
-    ('vente', p_flux, p_id_produit, p_id_source, p_quantite, p_prix_unitaire, p_date_operation, p_nom_libre, p_id_gradation, p_id_serie)
+    ('vente', p_flux, p_id_produit, p_id_source, p_quantite, p_prix_unitaire, p_date_operation, p_nom_libre, p_id_gradation,
+     p_note_gradation, p_label_gradation, p_id_serie)
   returning id_operation into v_id;
 
   insert into public.lier (id_operation_vente, id_operation_achat, quantite)
@@ -563,6 +594,8 @@ create function public.modifier_vente(
   p_date_operation date,
   p_nom_libre      text,
   p_id_gradation   uuid,
+  p_note_gradation numeric,
+  p_label_gradation public.label_gradation,
   p_id_serie       uuid,
   p_liens          jsonb
 )
@@ -587,6 +620,8 @@ begin
     date_operation = p_date_operation,
     nom_libre = p_nom_libre,
     id_gradation = p_id_gradation,
+    note_gradation = p_note_gradation,
+    label_gradation = p_label_gradation,
     id_serie = p_id_serie
   where id_operation = p_id_operation;
 
@@ -703,8 +738,8 @@ grant execute on function
   public.is_admin(),
   public.est_membre(uuid),
   public.partage_groupe(uuid),
-  public.enregistrer_vente(public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, uuid, jsonb),
-  public.modifier_vente(uuid, public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, uuid, jsonb),
+  public.enregistrer_vente(public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, jsonb),
+  public.modifier_vente(uuid, public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, jsonb),
   public.fusionner_produit(uuid, uuid),
   public.creer_groupe(text),
   public.rejoindre_groupe(text),
@@ -841,7 +876,7 @@ insert into public.source (libelle, est_plateforme) values
 insert into public.produit (nom, statut, id_type_item, created_by)
 select 'Carte', 'approved', id_type_item, null from public.type_item where libelle = 'Carte';
 
-insert into public.gradation (libelle) values ('PSA'), ('CCC'), ('PCA'), ('CollectAura');
+insert into public.gradation (libelle, avec_label) values ('PSA', false), ('CCC', true), ('PCA', false), ('CollectAura', false);
 
 -- Blocs (ordre : 1 = affiché en haut) et leurs extensions.
 -- Logos et symboles : TCGdex (assets.tcgdex.net), base de données ouverte du JCC Pokémon.
