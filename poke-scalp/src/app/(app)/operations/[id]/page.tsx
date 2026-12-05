@@ -93,6 +93,7 @@ async function Detail({ params, searchParams }: PageProps<"/operations/[id]">) {
             {!(achat && vendu > 0) && (
               <DeleteOperationButton
                 id={o.id_operation}
+                retour={retour}
                 description={
                   achat
                     ? "Cet achat sera définitivement supprimé."

@@ -122,7 +122,7 @@ async function Historique({ params, searchParams }: Props) {
   return (
     <>
       <p className="text-sm text-muted-foreground">{pluriel(total, "opération")}</p>
-      <OperationList operations={items} />
+      <OperationList operations={items} retour={`/blocs/${id}`} />
       <Pagination
         page={filtres.page}
         pages={pages}
