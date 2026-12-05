@@ -83,6 +83,10 @@ jamais modifier lui-même son statut administrateur.
   sont acceptées (contrainte en base + zod). Chaque série porte ses identifiants de catalogue (`tcgdex_id`,
   `tcgplayer_group_id`) : le formulaire propose les cartes de l'extension (TCGdex, en français si possible) ou ses
   produits scellés (TCGplayer via tcgcsv.com), mis en cache quelques jours côté serveur.
+  **Décision du 2026-12-05 — sous-sets :** une extension peut avoir un sous-set de cartes (Collection Classique,
+  Galerie de Dresseurs, Coffret Étincelant, Galerie Galaroise…) : `serie.tcgdex_complement` et
+  `serie.tcgplayer_complement`. Ses cartes suivent celles de l'extension, sous leur propre titre. Une carte TCGdex
+  sans image prend la photo TCGplayer de même nom anglais (même numéro de préférence).
   **Décision du 2026-12-05 — photos des utilisateurs :** chacun peut prendre sa propre photo (téléphone).
   Compressée dans le navigateur (WebP/JPEG, < 900 Ko), envoyée par server action, rangée dans le bucket
   Supabase Storage privé `photos`, dossier `<id_user>/` (RLS : chacun son dossier). `operation.photo_perso` garde

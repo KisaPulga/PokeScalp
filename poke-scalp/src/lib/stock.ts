@@ -24,6 +24,8 @@ export type LotStock = {
   serie_libelle: string | null;
   // Photo affichée (celle de l'achat, sinon celle du produit).
   image_url: string | null;
+  // Photo choisie dans le catalogue de l'extension (sert à reconnaître la carte dans l'onglet Set).
+  image_catalogue: string | null;
   source_libelle: string;
   date_operation: string;
   quantite_restante: number;

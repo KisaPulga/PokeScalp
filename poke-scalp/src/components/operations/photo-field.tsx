@@ -15,7 +15,7 @@ import { type GenrePhoto, type PhotoCatalogue, filtrerPhotos } from "@/lib/photo
 import { deposerPhotoAction, photosSerieAction, supprimerPhotoAction } from "@/server/actions/photo.action";
 
 // Au-delà, on demande d'affiner la recherche (une extension peut compter plusieurs centaines de cartes).
-const MAX_AFFICHEES = 120;
+const MAX_AFFICHEES = 400;
 
 type Chargement = { cle: string } & ({ etat: "ok"; photos: PhotoCatalogue[] } | { etat: "erreur"; message: string });
 
@@ -222,6 +222,7 @@ export function PhotoField({
                         <span className="line-clamp-2 text-xs leading-tight">
                           {photo.numero && <span className="text-muted-foreground">{photo.numero} · </span>}
                           {photo.nom}
+                          {photo.sous_set && <span className="block text-muted-foreground">{photo.sous_set}</span>}
                         </span>
                       </button>
                     </li>

@@ -63,6 +63,8 @@ export type Database = {
           symbole_url: string | null;
           tcgdex_id: string | null;
           tcgplayer_group_id: number | null;
+          tcgdex_complement: string | null;
+          tcgplayer_complement: number | null;
         };
         Insert: {
           id_serie?: string;
@@ -75,6 +77,8 @@ export type Database = {
           symbole_url?: string | null;
           tcgdex_id?: string | null;
           tcgplayer_group_id?: number | null;
+          tcgdex_complement?: string | null;
+          tcgplayer_complement?: number | null;
         };
         Update: {
           nom?: string;
@@ -86,6 +90,8 @@ export type Database = {
           symbole_url?: string | null;
           tcgdex_id?: string | null;
           tcgplayer_group_id?: number | null;
+          tcgdex_complement?: string | null;
+          tcgplayer_complement?: number | null;
         };
         Relationships: [FK<"serie_id_bloc_fkey", "id_bloc", "bloc", "id_bloc">];
       };

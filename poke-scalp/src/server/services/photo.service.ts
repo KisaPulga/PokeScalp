@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { z } from "zod";
+import { imagesTcgplayer } from "@/lib/images-cartes";
 import type { GenrePhoto, PhotoCatalogue } from "@/lib/photo";
 import { BusinessError } from "../error";
 import { catalogueService } from "./catalogue.service";
@@ -10,7 +11,7 @@ import { catalogueService } from "./catalogue.service";
 // - TCGplayer (via tcgcsv.com) : les produits scellés, et les cartes des extensions absentes de TCGdex.
 
 const carteTcgdexSchema = z.object({ id: z.string(), localId: z.string(), name: z.string(), image: z.string().optional() });
-const setTcgdexSchema = z.object({ cards: z.array(carteTcgdexSchema) });
+const setTcgdexSchema = z.object({ name: z.string().optional(), cards: z.array(carteTcgdexSchema) });
 
 const produitTcgplayerSchema = z.object({
   productId: z.number(),
@@ -20,7 +21,7 @@ const produitTcgplayerSchema = z.object({
 });
 const groupeTcgplayerSchema = z.object({ results: z.array(produitTcgplayerSchema) });
 
-type CarteTcgdex = z.infer<typeof carteTcgdexSchema>;
+type SetTcgdex = z.infer<typeof setTcgdexSchema>;
 type ProduitTcgplayer = { id: string; nom: string; numero: string | null; url: string };
 
 async function lireJson(url: string): Promise<unknown> {
@@ -30,11 +31,10 @@ async function lireJson(url: string): Promise<unknown> {
   return res.json();
 }
 
-async function cartesTcgdex(langue: "fr" | "en", idSet: string): Promise<CarteTcgdex[]> {
+async function setTcgdex(langue: "fr" | "en", idSet: string): Promise<SetTcgdex> {
   "use cache";
   cacheLife("days");
-  const data = setTcgdexSchema.parse(await lireJson(`https://api.tcgdex.net/v2/${langue}/sets/${encodeURIComponent(idSet)}`));
-  return data.cards;
+  return setTcgdexSchema.parse(await lireJson(`https://api.tcgdex.net/v2/${langue}/sets/${encodeURIComponent(idSet)}`));
 }
 
 async function produitsTcgplayer(idGroupe: number): Promise<ProduitTcgplayer[]> {
@@ -52,46 +52,79 @@ async function produitsTcgplayer(idGroupe: number): Promise<ProduitTcgplayer[]> 
 }
 
 // Une source indisponible ne bloque pas les autres.
-async function ouVide<T>(promesse: Promise<T[]>): Promise<T[]> {
+async function ouVide<T>(promesse: Promise<T>, vide: T): Promise<T> {
   try {
     return await promesse;
   } catch (e) {
     console.error("Catalogue de photos indisponible", e);
-    return [];
+    return vide;
   }
 }
+
+const SET_VIDE: SetTcgdex = { cards: [] };
 
 // Les codes à gratter et les cartons de revendeur ne sont pas des articles qu'on achète en boutique.
 const SCELLE_EXCLU = /^Code Card|\bCase\b/i;
 
-async function photosCartes(idTcgdex: string | null, idGroupe: number | null): Promise<PhotoCatalogue[]> {
+// Cartes d'un set : TCGdex (noms français, image française sinon anglaise), et pour les cartes sans image
+// la photo TCGplayer de même nom. Sans TCGdex : les cartes TCGplayer.
+async function cartesDuSet(idTcgdex: string | null, idGroupe: number | null): Promise<{ nom?: string; cartes: PhotoCatalogue[] }> {
+  const produits = async () => (idGroupe ? await ouVide(produitsTcgplayer(idGroupe), []) : []);
+  let nom: string | undefined;
   if (idTcgdex) {
-    const [fr, en] = await Promise.all([ouVide(cartesTcgdex("fr", idTcgdex)), ouVide(cartesTcgdex("en", idTcgdex))]);
-    const imageEn = new Map(en.map((c) => [c.localId, c.image]));
-    const photos = (fr.length > 0 ? fr : en).flatMap((c) => {
-      const image = c.image ?? imageEn.get(c.localId);
-      return image ? [{ id: c.id, nom: c.name, numero: c.localId, url: `${image}/low.webp` }] : [];
+    const [fr, en] = await Promise.all([ouVide(setTcgdex("fr", idTcgdex), SET_VIDE), ouVide(setTcgdex("en", idTcgdex), SET_VIDE)]);
+    nom = fr.name ?? en.name;
+    const anglaises = new Map(en.cards.map((c) => [c.localId, c]));
+    const cartes = (fr.cards.length > 0 ? fr.cards : en.cards).map((c) => {
+      const image = c.image ?? anglaises.get(c.localId)?.image;
+      return { carte: c, url: image ? `${image}/low.webp` : null };
     });
-    if (photos.length > 0) return photos;
+    const sansImage = cartes.filter((c) => c.url === null);
+    if (sansImage.length > 0) {
+      const urls = imagesTcgplayer(
+        sansImage.map(({ carte }) => ({ nomAnglais: anglaises.get(carte.localId)?.name ?? carte.name, numero: carte.localId })),
+        (await produits()).filter((p) => p.numero !== null)
+      );
+      sansImage.forEach((c, i) => (c.url = urls[i]));
+    }
+    const photos = cartes.flatMap(({ carte, url }) => (url ? [{ id: carte.id, nom: carte.name, numero: carte.localId, url }] : []));
+    if (photos.length > 0) return { nom, cartes: photos };
   }
-  if (!idGroupe) return [];
-  const produits = await ouVide(produitsTcgplayer(idGroupe));
-  const cartes = produits.filter((p) => p.numero !== null);
+  const tous = await produits();
+  const numerotes = tous.filter((p) => p.numero !== null);
   // Extension sans cartes numérotées (ex. decks Mon premier combat) : tous ses produits.
-  return cartes.length > 0 ? cartes : produits;
+  return { nom, cartes: numerotes.length > 0 ? numerotes : tous };
+}
+
+// Cartes de l'extension, puis celles de son sous-set (Collection Classique, Galerie de Dresseurs...).
+async function photosCartes(serie: Serie): Promise<PhotoCatalogue[]> {
+  const [principal, complement] = await Promise.all([
+    cartesDuSet(serie.tcgdex_id, serie.tcgplayer_group_id),
+    serie.tcgdex_complement || serie.tcgplayer_complement
+      ? cartesDuSet(serie.tcgdex_complement, serie.tcgplayer_complement)
+      : { nom: undefined, cartes: [] },
+  ]);
+  // « Collection Classique 30ᵉ Anniversaire » -> « Collection Classique ».
+  const sousSet = complement.nom?.replace(serie.nom, "").trim() || "Cartes spéciales";
+  return [...principal.cartes, ...complement.cartes.map((c) => ({ ...c, sous_set: sousSet }))];
 }
 
 async function photosScelles(idGroupe: number | null): Promise<PhotoCatalogue[]> {
   if (!idGroupe) return [];
-  return (await ouVide(produitsTcgplayer(idGroupe))).filter((p) => p.numero === null && !SCELLE_EXCLU.test(p.nom));
+  return (await ouVide(produitsTcgplayer(idGroupe), [])).filter((p) => p.numero === null && !SCELLE_EXCLU.test(p.nom));
 }
+
+type Serie = Pick<
+  NonNullable<Awaited<ReturnType<typeof catalogueService.getSerie>>>,
+  "nom" | "tcgdex_id" | "tcgplayer_group_id" | "tcgdex_complement" | "tcgplayer_complement"
+>;
 
 export const photoService = {
   async catalogue(idSerie: string, genre: GenrePhoto): Promise<PhotoCatalogue[]> {
     const serie = await catalogueService.getSerie(idSerie);
     if (!serie) throw new BusinessError("Série introuvable");
     return genre === "carte"
-      ? photosCartes(serie.tcgdex_id, serie.tcgplayer_group_id)
+      ? photosCartes(serie)
       : photosScelles(serie.tcgplayer_group_id);
   },
 };

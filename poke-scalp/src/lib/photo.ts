@@ -18,6 +18,8 @@ export type PhotoCatalogue = {
   // Numéro de la carte dans l'extension (ex. 001), absent pour un produit scellé.
   numero: string | null;
   url: string;
+  // Sous-set de l'extension (ex. « Collection Classique »), absent pour les cartes principales.
+  sous_set?: string;
 };
 
 // Cartes : catalogue des cartes de l'extension ; sinon : produits scellés (ETB, bundles, coffrets...).
@@ -34,7 +36,7 @@ export function filtrerPhotos(photos: PhotoCatalogue[], recherche: string): Phot
   return photos.filter((p) => {
     // Le numéro est aussi cherchable sans ses zéros (001 -> 1).
     const numero = p.numero ? `${p.numero} ${p.numero.replace(/^0+(?=\d)/, "")}` : "";
-    const texte = normaliser(`${p.nom} ${numero}`);
+    const texte = normaliser(`${p.nom} ${numero} ${p.sous_set ?? ""}`);
     return mots.every((m) => texte.includes(m));
   });
 }

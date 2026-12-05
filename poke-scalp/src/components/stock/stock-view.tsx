@@ -22,6 +22,8 @@ import {
   typesPresents,
 } from "@/lib/stock";
 import { hrefAvec } from "@/lib/url";
+import { SetView } from "@/components/blocs/set-view";
+import type { PhotoCatalogue } from "@/lib/photo";
 import { StockDetailDialog } from "./stock-detail-dialog";
 
 const FLUX_OPTIONS = [
@@ -30,18 +32,30 @@ const FLUX_OPTIONS = [
   { value: "collection", label: "Collection" },
 ] as const satisfies readonly { value: FluxFiltre; label: string }[];
 
+// Page d'une extension : un onglet de plus, « Set », avec toutes ses cartes.
+export type OngletStock = FluxFiltre | "set";
+const OPTIONS_AVEC_SET = [...FLUX_OPTIONS, { value: "set", label: "Set" }] as const satisfies readonly {
+  value: OngletStock;
+  label: string;
+}[];
+
 // Le stock entier est chargé une fois : changer de flux, de type ou chercher est instantané.
 // chemin : page qui affiche le stock (le flux choisi y est gardé dans l'adresse).
+// set : cartes de l'extension (page d'une extension), affichées dans l'onglet « Set ».
 export function StockView({
   lots,
   fluxInitial,
   chemin = "/stock",
+  set,
 }: {
   lots: LotStock[];
-  fluxInitial: FluxFiltre;
+  fluxInitial: OngletStock;
   chemin?: string;
+  set?: { idSerie: string; cartes: PhotoCatalogue[] };
 }) {
-  const [flux, setFlux] = useState<FluxFiltre>(fluxInitial);
+  const avecSet = set !== undefined && set.cartes.length > 0;
+  const [onglet, setOnglet] = useState<OngletStock>(fluxInitial === "set" && !avecSet ? "tout" : fluxInitial);
+  const flux: FluxFiltre = onglet === "set" ? "tout" : onglet;
   const [typesMasques, setTypesMasques] = useState<string[]>([]);
   const [recherche, setRecherche] = useState("");
   const [detail, setDetail] = useState<LigneStock | null>(null);
@@ -54,16 +68,36 @@ export function StockView({
   const { lignes, quantite, valeur } = useMemo(() => grouperStock(visibles), [visibles]);
   const boosters = useMemo(() => recapBoostersOuverts(visibles), [visibles]);
 
-  const changerFlux = (value: FluxFiltre) => {
-    setFlux(value);
+  const changerFlux = (value: OngletStock) => {
+    setOnglet(value);
     // Garde le flux dans l'adresse (retour arrière, lien depuis le dashboard) sans recharger la page.
     window.history.replaceState(null, "", hrefAvec(chemin, {}, { flux: value }, { flux: "tout" }));
   };
   const basculerType = (type: string) =>
     setTypesMasques((m) => (m.includes(type) ? m.filter((t) => t !== type) : [...m, type]));
 
+  const onglets = avecSet ? (
+    <SegmentedControl label="Flux" options={OPTIONS_AVEC_SET} value={onglet} onChange={changerFlux} />
+  ) : (
+    <SegmentedControl label="Flux" options={FLUX_OPTIONS} value={flux} onChange={changerFlux} />
+  );
+
+  if (onglet === "set" && set) {
+    return (
+      <div className="flex flex-col gap-4">
+        {onglets}
+        <SetView cartes={set.cartes} lots={lots} idSerie={set.idSerie} />
+      </div>
+    );
+  }
+
   if (lots.length === 0) {
-    return <EmptyState icon={PackageIcon} title="Aucun article en stock" description="Tes achats non vendus apparaîtront ici." />;
+    return (
+      <div className="flex flex-col gap-4">
+        {avecSet && onglets}
+        <EmptyState icon={PackageIcon} title="Aucun article en stock" description="Tes achats non vendus apparaîtront ici." />
+      </div>
+    );
   }
 
   const rien = lignes.length === 0 && boosters.quantite === 0;
@@ -71,7 +105,7 @@ export function StockView({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
-        <SegmentedControl label="Flux" options={FLUX_OPTIONS} value={flux} onChange={changerFlux} />
+        {onglets}
         <ToggleChips label="Types d'article" options={types} actifs={(t) => !typesMasques.includes(t)} onToggle={basculerType} />
         <InputGroup className="h-11 md:h-10">
           <InputGroupAddon>
