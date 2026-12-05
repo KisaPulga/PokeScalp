@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
@@ -16,6 +16,12 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "PokeScalp",
   description: "Gestion de stock et d'opérations Pokémon (scalp et collection)",
+  // Ajoutée à l'écran d'accueil de l'iPhone : s'ouvre en plein écran, comme une app (icône : app/apple-icon.png).
+  appleWebApp: { capable: true, title: "PokeScalp", statusBarStyle: "black" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b0c11",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
