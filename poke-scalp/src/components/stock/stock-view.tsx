@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { PackageIcon, SearchIcon, XIcon } from "lucide-react";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { ArticlePhoto } from "@/components/article-photo";
 import { EmptyState } from "@/components/empty-state";
 import { SegmentedControl } from "@/components/segmented";
 import { StatCard } from "@/components/stat-card";
@@ -126,8 +127,18 @@ export function StockView({
                   {flux === "tout" && <FluxBadge flux={ligne.flux} />}
                 </span>
                 <span className="mt-1 line-clamp-2 text-sm font-medium">{ligne.nom}</span>
-                <span className="mt-auto pt-3 text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
-                <span className="text-xs text-muted-foreground">{pluriel(ligne.quantite, "article")}</span>
+                {/* Bas de la card : prix à gauche, photo à droite dans tout l'espace libre (sans agrandir la card). */}
+                <span className="flex flex-1 items-end gap-2">
+                  <span className="flex shrink-0 flex-col pt-3">
+                    <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
+                    <span className="text-xs text-muted-foreground">{pluriel(ligne.quantite, "article")}</span>
+                  </span>
+                  {ligne.image_url && (
+                    <span className="relative -mr-1 -mb-1 flex-1 self-stretch">
+                      <ArticlePhoto url={ligne.image_url} />
+                    </span>
+                  )}
+                </span>
               </button>
             </li>
           ))}

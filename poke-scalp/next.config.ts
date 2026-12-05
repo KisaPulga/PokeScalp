@@ -6,9 +6,13 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
-  // Logos et symboles des extensions (TCGdex), affichés sans passer par l'optimiseur d'images.
+  // Logos des extensions et photos des cartes (TCGdex), photos des produits scellés (TCGplayer),
+  // affichés sans passer par l'optimiseur d'images.
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "assets.tcgdex.net", pathname: "/**" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "assets.tcgdex.net", pathname: "/**" },
+      { protocol: "https", hostname: "tcgplayer-cdn.tcgplayer.com", pathname: "/product/**" },
+    ],
   },
   partialPrefetching: true,
   turbopack: {

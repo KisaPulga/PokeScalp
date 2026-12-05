@@ -25,6 +25,7 @@ import { createOperationAction, updateOperationAction } from "@/server/actions/o
 import { FLUX, TYPES_OPERATION, operationSchema, type OperationValues } from "@/schemas/operation.schema";
 import type { Catalogue, ProduitOption } from "@/server/services/catalogue.service";
 import { LiensPanel } from "./liens-panel";
+import { PhotoField } from "./photo-field";
 import { ProduitCombobox } from "./produit-combobox";
 import { ProduitDialog } from "./produit-dialog";
 import { SerieCombobox } from "./serie-combobox";
@@ -92,6 +93,7 @@ export function OperationForm({
     noteGradation,
     labelGradation,
     idSerie,
+    imageUrl,
     quantite,
     prixUnitaire,
     dateOperation,
@@ -108,6 +110,7 @@ export function OperationForm({
       "note_gradation",
       "label_gradation",
       "id_serie",
+      "image_url",
       "quantite",
       "prix_unitaire",
       "date_operation",
@@ -121,13 +124,21 @@ export function OperationForm({
   // Gold / Black Label : seulement pour les sociétés qui le proposent (ex. CCC).
   const avecLabel = catalogue.gradations.find((g) => g.id_gradation === idGradation)?.avec_label ?? false;
   const precisions = useMemo(() => precisionsDe(catalogue.types, typeItem), [catalogue.types, typeItem]);
+  // Série choisie : ses produits et ceux sans série (le produit déjà choisi reste toujours proposé).
   const produitsDuType = useMemo(
-    () => produits.filter((p) => produitCorrespond(catalogue.types, p.id_type_item, typeItem, precision)),
-    [produits, catalogue.types, typeItem, precision]
+    () =>
+      produits.filter(
+        (p) =>
+          produitCorrespond(catalogue.types, p.id_type_item, typeItem, precision) &&
+          (!idSerie || !p.id_serie || p.id_serie === idSerie || p.id_produit === idProduit)
+      ),
+    [produits, catalogue.types, typeItem, precision, idSerie, idProduit]
   );
   const produitChoisi = produits.find((p) => p.id_produit === idProduit) ?? null;
   // Cartes : un seul produit générique ("Carte"), choisi d'office ; le champ Produit serait redondant.
   const produitImplicite = nomLibreRequis && produitsDuType.length === 1 && produitChoisi !== null;
+  // Série de l'article : celle choisie, sinon celle du produit (photos proposées dans son catalogue).
+  const idSerieEffective = idSerie || produitChoisi?.id_serie || "";
   const total = Number.isFinite(quantite) && Number.isFinite(prixUnitaire) ? quantite * prixUnitaire : null;
 
   // Nouveau type ou nouvelle précision : on garde le produit s'il correspond encore, sinon on le retire.
@@ -139,6 +150,8 @@ export function OperationForm({
       setValue("id_gradation", "");
       setValue("note_gradation", null);
       setValue("label_gradation", null);
+      // Une photo de carte ne convient pas à un produit scellé (et inversement).
+      setValue("image_url", null);
     }
     if (produitChoisi && produitCorrespond(catalogue.types, produitChoisi.id_type_item, principal, nouvellePrecision)) return;
     const candidats = produits.filter((p) => produitCorrespond(catalogue.types, p.id_type_item, principal, nouvellePrecision));
@@ -300,6 +313,19 @@ export function OperationForm({
         />
       </Field>
 
+      {typeItem && (
+        <PhotoField
+          value={imageUrl}
+          onChange={(url) => setValue("image_url", url)}
+          photoProduit={produitChoisi?.image_url ?? null}
+          idSerie={idSerieEffective}
+          serieNom={catalogue.series.find((s) => s.id_serie === idSerieEffective)?.nom ?? null}
+          genre={nomLibreRequis ? "carte" : "scelle"}
+          // Le premier mot du nom de la carte (ex. « Dracaufeu ») suffit à la retrouver.
+          rechercheInitiale={nomLibreRequis ? (nomLibre.trim().split(/\s+/)[0] ?? "") : ""}
+        />
+      )}
+
       {nomLibreRequis && (
         <FieldSet className="gap-3">
           <FieldLegend variant="label">État de la carte</FieldLegend>
@@ -432,7 +458,7 @@ export function OperationForm({
             id_gradation: carteGradee ? idGradation : "",
             note_gradation: carteGradee ? noteGradation : null,
             label_gradation: carteGradee && avecLabel ? labelGradation : null,
-            id_serie: idSerie || produitChoisi?.id_serie || "",
+            id_serie: idSerieEffective,
             date_operation: dateOperation,
             id_vente: enModification ? mode.id : undefined,
           }}

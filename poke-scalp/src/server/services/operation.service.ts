@@ -57,6 +57,7 @@ function venteArgs(v: Awaited<ReturnType<typeof normaliser>>) {
     p_note_gradation: v.note_gradation,
     p_label_gradation: v.label_gradation,
     p_id_serie: v.id_serie,
+    p_image_url: v.image_url,
     p_liens: v.liens,
   };
 }
@@ -74,6 +75,7 @@ function achatData(v: Awaited<ReturnType<typeof normaliser>>) {
     note_gradation: v.note_gradation,
     label_gradation: v.label_gradation,
     id_serie: v.id_serie,
+    image_url: v.image_url,
   };
 }
 
@@ -117,6 +119,7 @@ export const operationService = {
       label_gradation: o.label_gradation,
       id_serie: o.id_serie,
       serie_libelle: o.serie_libelle,
+      image_url: o.image_affichee,
       source_libelle: o.source_libelle,
       date_operation: o.date_operation,
       quantite_restante: o.quantite_restante ?? 0,

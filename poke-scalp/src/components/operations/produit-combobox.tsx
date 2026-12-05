@@ -10,11 +10,16 @@ import {
 } from "@/components/ui/combobox";
 import type { ProduitOption } from "@/server/services/catalogue.service";
 
+// La série n'est ajoutée que si le nom ne la contient pas déjà (ex. « ETB Règne Delta »).
 export function produitLabel(produit: ProduitOption): string {
-  return produit.serie_libelle ? `${produit.nom} · ${produit.serie_libelle}` : produit.nom;
+  const serie = produit.serie_libelle;
+  return serie && !produit.nom.toLowerCase().includes(serie.toLowerCase()) ? `${produit.nom} · ${serie}` : produit.nom;
 }
 
-// Recherche d'un produit dans le catalogue (déjà filtré par type d'article).
+// Le catalogue compte des milliers de produits : on n'en affiche qu'une partie, la recherche affine.
+const MAX_RESULTATS = 100;
+
+// Recherche d'un produit dans le catalogue (déjà filtré par type d'article et par série).
 export function ProduitCombobox({
   id,
   produits,
@@ -43,6 +48,7 @@ export function ProduitCombobox({
       itemToStringLabel={produitLabel}
       itemToStringValue={(p) => p.id_produit}
       isItemEqualToValue={(a, b) => a.id_produit === b.id_produit}
+      limit={MAX_RESULTATS}
       disabled={disabled}
     >
       <ComboboxInput

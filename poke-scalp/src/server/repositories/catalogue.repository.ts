@@ -7,7 +7,7 @@ function echapperLike(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
-const PRODUIT_COLUMNS = "id_produit, nom, statut, id_type_item, id_serie, serie(nom)";
+const PRODUIT_COLUMNS = "id_produit, nom, statut, id_type_item, id_serie, image_url, serie(nom)";
 
 // Référentiels utilisés par le formulaire d'opération.
 // La RLS limite les produits visibles : approuvés + ceux "en attente" créés par l'utilisateur.

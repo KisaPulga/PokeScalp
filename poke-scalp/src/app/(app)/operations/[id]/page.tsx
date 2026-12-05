@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PencilIcon, ShoppingCartIcon } from "lucide-react";
+import { ArticlePhoto } from "@/components/article-photo";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,6 +78,7 @@ async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">)
                   note: o.note_gradation,
                   label: o.label_gradation,
                   serie: o.id_serie,
+                  image: o.image_affichee,
                 })}
                 className={cn(buttonVariants({ variant: "success", size: "lg" }), "h-11 flex-1 md:h-9")}
               >
@@ -98,8 +100,13 @@ async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">)
         }
       />
 
-      <Card className="p-5">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
+      <Card className="gap-5 p-5 sm:flex-row sm:items-start">
+        {o.image_affichee && (
+          <span className="relative h-44 w-36 shrink-0 self-center sm:self-start">
+            <ArticlePhoto url={o.image_affichee} alt={nomOperation(o)} className="items-start justify-center" />
+          </span>
+        )}
+        <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
           <Info label="Date">{formatDate(o.date_operation)}</Info>
           <Info label="Source">{o.source_libelle}</Info>
           <Info label="Quantité">{o.quantite}</Info>
