@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { z } from "zod";
 import { imagesTcgplayer } from "@/lib/images-cartes";
-import type { GenrePhoto, PhotoCatalogue } from "@/lib/photo";
+import { type GenrePhoto, type PhotoCatalogue, separerCartesLettres } from "@/lib/photo";
 import { BusinessError } from "../error";
 import { catalogueService } from "./catalogue.service";
 
@@ -107,7 +107,9 @@ async function photosCartes(serie: Serie): Promise<PhotoCatalogue[]> {
   ]);
   // « Collection Classique 30ᵉ Anniversaire » -> « Collection Classique ».
   const sousSet = complement.nom?.replace(serie.nom, "").trim() || "Cartes spéciales";
-  return [...principal.cartes, ...complement.cartes.map((c) => ({ ...c, sous_set: sousSet }))];
+  // Cartes à lettres du set principal (Mew R/G/B) : à part, après le sous-set.
+  const { numerotees, lettres } = separerCartesLettres(principal.cartes);
+  return [...numerotees, ...complement.cartes.map((c) => ({ ...c, sous_set: sousSet })), ...lettres];
 }
 
 async function photosScelles(idGroupe: number | null): Promise<PhotoCatalogue[]> {

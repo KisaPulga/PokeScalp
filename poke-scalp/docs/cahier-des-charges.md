@@ -139,6 +139,8 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   tiennent sur une seule tuile « Cartes » (valeur totale, nombre) qu'on déplie pour les voir (une recherche les montre). Set = toutes les cartes (et sous-sets), en gris si
   absentes du stock, en couleur sinon ; barre de progression (cartes en stock / cartes existantes) ; bouton « + » sur
   chaque carte vers le formulaire d'ajout pré-rempli (provenance « Ouverte d'un booster » par défaut : prix 0, source « Booster ouvert »).
+  Les cartes du set principal numérotées par des lettres (Mew R/G/B du 30ᵉ Anniversaire) forment un groupe à part,
+  après les sous-sets.
 - **Stock** : onglets Scalp / Collection / Tout ; articles en stock avec nom, type, quantité restante, prix d'achat
   associé, valeur totale du stock. Le détail d'un article liste ses achats, chacun avec son bouton « Ouvrir »
   (scellé / booster Collection). Tuile « Ouverts · hors stock » : achats ouverts, « Remettre en stock », lien
