@@ -4,13 +4,15 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { SignOutButton } from "@/components/layout/sign-out-button";
+import { PasswordForm } from "@/components/profil/password-form";
+import { PseudoForm } from "@/components/profil/pseudo-form";
 import { requireUser, userService } from "@/server/services/user.service";
 
 export default function ProfilPage() {
   return (
     <>
       <PageHeader title="Profil" />
-      <Suspense fallback={<Skeleton className="h-32 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-96 w-full max-w-2xl rounded-xl" />}>
         <ProfilContent />
       </Suspense>
     </>
@@ -23,15 +25,28 @@ async function ProfilContent() {
   const profil = await userService.getProfil(user.id);
 
   return (
-    <Card className="gap-4 p-5">
-      <div>
-        <p className="text-xl font-semibold">{profil.pseudo}</p>
-        <p className="text-sm text-muted-foreground">{user.email}</p>
-        {profil.is_admin && <p className="mt-2 text-xs font-medium text-primary">Administrateur</p>}
-      </div>
-      <div className="w-fit">
-        <SignOutButton />
-      </div>
-    </Card>
+    <div className="flex max-w-2xl flex-col gap-4">
+      <Card className="gap-4 p-5">
+        <div>
+          <p className="text-xl font-semibold">{profil.pseudo}</p>
+          <p className="text-sm text-muted-foreground">{user.email}</p>
+          {profil.is_admin && <p className="mt-2 text-xs font-medium text-primary">Administrateur</p>}
+        </div>
+        <div className="w-fit">
+          <SignOutButton />
+        </div>
+      </Card>
+
+      <Card className="gap-4 p-5">
+        <h2 className="font-medium">Modifier le pseudo</h2>
+        {/* key : le formulaire repart du nouveau pseudo après modification. */}
+        <PseudoForm key={profil.pseudo} pseudo={profil.pseudo} />
+      </Card>
+
+      <Card className="gap-4 p-5">
+        <h2 className="font-medium">Changer le mot de passe</h2>
+        <PasswordForm />
+      </Card>
+    </div>
   );
 }

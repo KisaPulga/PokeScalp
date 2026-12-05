@@ -13,7 +13,7 @@ export function FluxBadge({ flux }: { flux: Enums<"flux_operation"> }) {
 
 export function TypeBadge({ type }: { type: Enums<"type_operation"> }) {
   return (
-    <Badge variant="secondary" className={cn(type === "vente" && "bg-success/15 text-success")}>
+    <Badge className={cn(type === "vente" ? "bg-success/15 text-success" : "bg-loss/15 text-loss")}>
       {TYPE_LABEL[type]}
     </Badge>
   );

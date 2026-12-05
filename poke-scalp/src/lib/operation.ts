@@ -1,4 +1,4 @@
-import { arrondi, beneficeVente } from "./fifo";
+import { beneficeVente } from "./fifo";
 import type { Views } from "@/types/database.types";
 
 type Detail = Views<"operation_detail">;
@@ -8,64 +8,18 @@ export function nomOperation(o: Pick<Detail, "produit_nom" | "nom_libre">): stri
   return o.nom_libre ?? o.produit_nom;
 }
 
+// Ligne d'infos sous le nom : série · type · précision (ex. "ME05 · Scellés · ETB").
+// Le produit générique des cartes ("Carte") n'est pas répété : le nom de la carte suffit.
+export function sousTitre(
+  o: Pick<Detail, "serie_libelle" | "type_libelle" | "sous_type_libelle">
+): string {
+  return [o.serie_libelle, o.type_libelle, o.sous_type_libelle].filter(Boolean).join(" · ");
+}
+
 // Bénéfice d'une vente sur ses articles liés (null pour un achat ou une vente sans lien).
 export function beneficeOperation(o: Detail): number | null {
   if (o.type_operation !== "vente" || !o.quantite_liee) return null;
   return beneficeVente(Number(o.prix_unitaire), o.quantite_liee, Number(o.cout_lie ?? 0));
-}
-
-export type LigneStock = {
-  cle: string;
-  nom: string;
-  produit_nom: string;
-  type_libelle: string;
-  serie_libelle: string | null;
-  flux: Detail["flux"];
-  quantite: number;
-  valeur: number;
-  lots: { id_operation: string; date_operation: string; quantite_restante: number; prix_unitaire: number; source_libelle: string }[];
-};
-
-// Regroupe les achats en stock par produit (et carte), en gardant le détail par lot d'achat.
-// La valeur du stock = Σ quantité restante × prix d'achat réel du lot (pas de prix moyen).
-export function grouperStock(achats: Detail[]): { lignes: LigneStock[]; quantite: number; valeur: number } {
-  const lignes = new Map<string, LigneStock>();
-  for (const a of achats) {
-    const restant = a.quantite_restante ?? 0;
-    if (restant <= 0) continue;
-    const cle = `${a.flux}|${a.id_produit}|${(a.nom_libre ?? "").toLowerCase()}`;
-    let ligne = lignes.get(cle);
-    if (!ligne) {
-      ligne = {
-        cle,
-        nom: nomOperation(a),
-        produit_nom: a.produit_nom,
-        type_libelle: a.type_libelle,
-        serie_libelle: a.serie_libelle,
-        flux: a.flux,
-        quantite: 0,
-        valeur: 0,
-        lots: [],
-      };
-      lignes.set(cle, ligne);
-    }
-    const prix = Number(a.prix_unitaire);
-    ligne.quantite += restant;
-    ligne.valeur = arrondi(ligne.valeur + restant * prix);
-    ligne.lots.push({
-      id_operation: a.id_operation,
-      date_operation: a.date_operation,
-      quantite_restante: restant,
-      prix_unitaire: prix,
-      source_libelle: a.source_libelle,
-    });
-  }
-  const liste = [...lignes.values()].sort((x, y) => x.nom.localeCompare(y.nom, "fr"));
-  return {
-    lignes: liste,
-    quantite: liste.reduce((s, l) => s + l.quantite, 0),
-    valeur: arrondi(liste.reduce((s, l) => s + l.valeur, 0)),
-  };
 }
 
 // Valeurs de départ du formulaire de modification, à partir d'une opération enregistrée.

@@ -78,10 +78,20 @@ export const authService = {
         throw new BusinessError("Mot de passe trop faible.", "password");
       case "reauthentication_needed":
       case "session_not_found":
-        throw new BusinessError("Le lien a expiré : refais une demande de mot de passe oublié.");
+        throw new BusinessError("Ta session a expiré : reconnecte-toi (ou refais une demande de mot de passe oublié).");
     }
     console.error("Supabase updateUser error:", error.code, error.message);
     throw new BusinessError("Impossible de modifier le mot de passe, réessaie plus tard.");
+  },
+
+  // Changement depuis le profil : on vérifie d'abord le mot de passe actuel.
+  async changePassword(email: string, current: string, password: string) {
+    const { error } = await authRepository.signIn(email, current);
+    if (error) {
+      if (error.code === "over_request_rate_limit") throw new BusinessError(RATE_LIMIT);
+      throw new BusinessError("Mot de passe actuel incorrect.", "current");
+    }
+    await this.updatePassword(password);
   },
 
   // Lien avec modèle d'email personnalisé (?token_hash=...&type=...).

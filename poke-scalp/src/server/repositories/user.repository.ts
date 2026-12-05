@@ -19,4 +19,9 @@ export const userRepository = {
       .eq("id_user", idUser)
       .single();
   },
+  // La base n'autorise la modification que du pseudo et de la confidentialité (droits par colonne + RLS).
+  async updatePseudo(idUser: string, pseudo: string) {
+    const supabase = await createClient();
+    return supabase.from("profil").update({ pseudo }).eq("id_user", idUser).select("pseudo").single();
+  },
 };

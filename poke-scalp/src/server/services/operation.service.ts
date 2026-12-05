@@ -3,6 +3,7 @@ import { operationRepository } from "../repositories/operation.repository";
 import { catalogueService } from "./catalogue.service";
 import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
 import type { AchatDisponible } from "@/lib/fifo";
+import type { LotStock } from "@/lib/stock";
 import type { AchatsDisponiblesInput, ListeFiltres, OperationValues } from "@/schemas/operation.schema";
 import type { Views } from "@/types/database.types";
 
@@ -70,13 +71,24 @@ export const operationService = {
     return { items: data ?? [], total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
   },
 
-  async stock(filtres: Pick<ListeFiltres, "flux" | "q">) {
-    const { data, error } = await operationRepository.listStock({
-      flux: filtres.flux === "tout" ? undefined : filtres.flux,
-      recherche: filtres.q,
-    });
+  // Tout le stock de l'utilisateur (les filtres s'appliquent ensuite dans le navigateur).
+  async stock(): Promise<LotStock[]> {
+    const { data, error } = await operationRepository.listStock({});
     throwIfDbError(error);
-    return data ?? [];
+    return (data ?? []).map((o) => ({
+      id_operation: o.id_operation,
+      flux: o.flux,
+      id_produit: o.id_produit,
+      produit_nom: o.produit_nom,
+      nom_libre: o.nom_libre,
+      type_libelle: o.type_libelle,
+      sous_type_libelle: o.sous_type_libelle,
+      serie_libelle: o.serie_libelle,
+      source_libelle: o.source_libelle,
+      date_operation: o.date_operation,
+      quantite_restante: o.quantite_restante ?? 0,
+      prix_unitaire: Number(o.prix_unitaire),
+    }));
   },
 
   async detail(id: string): Promise<OperationAvecLiens | null> {

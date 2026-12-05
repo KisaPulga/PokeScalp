@@ -37,10 +37,11 @@ export type Database = {
         Relationships: [];
       };
       type_item: {
-        Row: { id_type_item: string; libelle: string; nom_libre_requis: boolean };
-        Insert: { id_type_item?: string; libelle: string; nom_libre_requis?: boolean };
-        Update: { libelle?: string; nom_libre_requis?: boolean };
-        Relationships: [];
+        // id_parent : null = type principal ; sinon précision de ce type (ex. ETB -> Scellés).
+        Row: { id_type_item: string; libelle: string; nom_libre_requis: boolean; id_parent: string | null };
+        Insert: { id_type_item?: string; libelle: string; nom_libre_requis?: boolean; id_parent?: string | null };
+        Update: { libelle?: string; nom_libre_requis?: boolean; id_parent?: string | null };
+        Relationships: [FK<"type_item_id_parent_fkey", "id_parent", "type_item", "id_type_item">];
       };
       serie: {
         Row: { id_serie: string; libelle_court: string; libelle_long: string };
@@ -185,6 +186,8 @@ export type Database = {
           // vente uniquement
           quantite_liee: number | null;
           cout_lie: number | null;
+          // précision du type principal (ex. ETB pour un scellé)
+          sous_type_libelle: string | null;
         };
         Relationships: [];
       };

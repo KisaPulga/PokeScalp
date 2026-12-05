@@ -18,6 +18,7 @@ import { useActionForm } from "@/hooks/use-action-form";
 import type { Lien } from "@/lib/fifo";
 import { aujourdhui, formatEuro } from "@/lib/format";
 import { FLUX_LABEL, TYPE_LABEL } from "@/lib/labels";
+import { decomposerType, precisionsDe, produitCorrespond, typesPrincipaux } from "@/lib/type-item";
 import { createOperationAction, updateOperationAction } from "@/server/actions/operation.action";
 import { FLUX, TYPES_OPERATION, operationSchema, type OperationValues } from "@/schemas/operation.schema";
 import type { Catalogue, ProduitOption } from "@/server/services/catalogue.service";
@@ -25,6 +26,7 @@ import { LiensPanel } from "./liens-panel";
 import { ProduitCombobox } from "./produit-combobox";
 import { ProduitDialog } from "./produit-dialog";
 
+const SANS_PRECISION = "aucune";
 const FLUX_OPTIONS = FLUX.map((value) => ({ value, label: FLUX_LABEL[value] }));
 const TYPE_OPTIONS = TYPES_OPERATION.map((value) => ({ value, label: TYPE_LABEL[value] }));
 
@@ -47,8 +49,12 @@ export function OperationForm({
   const verrouille = enModification && mode.achatVendu;
 
   const [produits, setProduits] = useState(catalogue.produits);
-  const [typeItem, setTypeItem] = useState(
-    () => catalogue.produits.find((p) => p.id_produit === defaultValues.id_produit)?.id_type_item ?? ""
+  // Type principal (Scellés, Booster, Cartes, Autres) et précision facultative (ex. ETB).
+  const [{ principal: typeItem, precision }, setType] = useState(() =>
+    decomposerType(
+      catalogue.types,
+      catalogue.produits.find((p) => p.id_produit === defaultValues.id_produit)?.id_type_item ?? ""
+    )
   );
   const [recherche, setRecherche] = useState("");
   const [dialogOuvert, setDialogOuvert] = useState(false);
@@ -77,21 +83,27 @@ export function OperationForm({
 
   const typeCourant = catalogue.types.find((t) => t.id_type_item === typeItem);
   const nomLibreRequis = typeCourant?.nom_libre_requis ?? false;
-  const produitsDuType = useMemo(() => produits.filter((p) => p.id_type_item === typeItem), [produits, typeItem]);
+  const precisions = useMemo(() => precisionsDe(catalogue.types, typeItem), [catalogue.types, typeItem]);
+  const produitsDuType = useMemo(
+    () => produits.filter((p) => produitCorrespond(catalogue.types, p.id_type_item, typeItem, precision)),
+    [produits, catalogue.types, typeItem, precision]
+  );
   const produitChoisi = produits.find((p) => p.id_produit === idProduit) ?? null;
   const total = Number.isFinite(quantite) && Number.isFinite(prixUnitaire) ? quantite * prixUnitaire : null;
 
-  const choisirType = (id: string) => {
-    setTypeItem(id);
-    const candidats = produits.filter((p) => p.id_type_item === id);
+  // Nouveau type ou nouvelle précision : on garde le produit s'il correspond encore, sinon on le retire.
+  const choisirType = (principal: string, nouvellePrecision: string) => {
+    setType({ principal, precision: nouvellePrecision });
+    if (produitChoisi && produitCorrespond(catalogue.types, produitChoisi.id_type_item, principal, nouvellePrecision)) return;
+    const candidats = produits.filter((p) => produitCorrespond(catalogue.types, p.id_type_item, principal, nouvellePrecision));
     // Un seul produit pour ce type (ex. le produit générique "Carte") : choisi d'office.
     const auto = candidats.length === 1 ? candidats[0].id_produit : "";
-    if (produitChoisi?.id_type_item !== id) setValue("id_produit", auto, { shouldValidate: auto !== "" });
+    setValue("id_produit", auto, { shouldValidate: auto !== "" });
   };
 
   const produitCree = (produit: ProduitOption) => {
     setProduits((liste) => [...liste, produit].sort((a, b) => a.nom.localeCompare(b.nom, "fr")));
-    setTypeItem(produit.id_type_item);
+    setType(decomposerType(catalogue.types, produit.id_type_item));
     setValue("id_produit", produit.id_produit, { shouldValidate: true });
     toast.success(`Produit « ${produit.nom} » créé (en attente de validation)`);
   };
@@ -145,18 +157,36 @@ export function OperationForm({
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="type_item">Type d&apos;article</FieldLabel>
           <SimpleSelect
             id="type_item"
             placeholder="Choisir"
-            options={catalogue.types.map((t) => ({ value: t.id_type_item, label: t.libelle }))}
+            options={typesPrincipaux(catalogue.types).map((t) => ({ value: t.id_type_item, label: t.libelle }))}
             value={typeItem}
-            onChange={choisirType}
+            onChange={(id) => choisirType(id, "")}
             disabled={verrouille}
           />
         </Field>
+        {precisions.length > 0 && (
+          <Field>
+            <FieldLabel htmlFor="precision">Précision (facultatif)</FieldLabel>
+            <SimpleSelect
+              id="precision"
+              options={[
+                { value: SANS_PRECISION, label: "Aucune" },
+                ...precisions.map((t) => ({ value: t.id_type_item, label: t.libelle })),
+              ]}
+              value={precision || SANS_PRECISION}
+              onChange={(id) => choisirType(typeItem, id === SANS_PRECISION ? "" : id)}
+              disabled={verrouille}
+            />
+          </Field>
+        )}
+      </div>
+
+      <div>
         <Controller
           control={control}
           name="id_produit"
@@ -253,6 +283,7 @@ export function OperationForm({
         catalogue={catalogue}
         defaultNom={produitChoisi ? "" : recherche}
         defaultTypeItem={typeItem}
+        defaultPrecision={precision}
         onCreated={produitCree}
       />
     </form>

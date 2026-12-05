@@ -22,7 +22,7 @@ function motifRecherche(recherche: string): string | null {
 function filtreRecherche(recherche: string | undefined): string | null {
   const motif = recherche ? motifRecherche(recherche) : null;
   if (!motif) return null;
-  return ["produit_nom", "nom_libre", "serie_libelle", "type_libelle", "source_libelle"]
+  return ["produit_nom", "nom_libre", "serie_libelle", "type_libelle", "sous_type_libelle", "source_libelle"]
     .map((col) => `${col}.ilike.${motif}`)
     .join(",");
 }
@@ -55,6 +55,9 @@ export const operationRepository = {
     return query
       .order("date_operation", { ascending: false })
       .order("created_at", { ascending: false })
+      // Départage final : sans lui, des opérations créées au même instant (import) pourraient
+      // apparaître sur deux pages ou sur aucune.
+      .order("id_operation", { ascending: false })
       .range(offset, offset + limit - 1);
   },
 

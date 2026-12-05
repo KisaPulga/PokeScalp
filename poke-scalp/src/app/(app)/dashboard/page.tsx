@@ -133,6 +133,12 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
         />
         <StatCard label="Bénéfice" value={formatEuroSigne(t.benefice)} tone={tone(t.benefice)} hint="Sur les articles liés" />
         <StatCard
+          label="Stock actuel"
+          value={formatEuro(d.stock.valeur)}
+          hint={`${pluriel(d.stock.quantite, "article")}, au prix d'achat`}
+          href={hrefAvec("/stock", {}, { flux: filtres.flux }, { flux: "tout" })}
+        />
+        <StatCard
           label="ROI ventes"
           value={t.roiVentes === null ? "—" : formatPourcent(t.roiVentes)}
           tone={tone(t.roiVentes)}
@@ -143,11 +149,6 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
           value={t.roiAchats === null ? "—" : formatPourcent(t.roiAchats)}
           tone={tone(t.roiAchats)}
           hint="Sur toutes les dépenses de la période"
-        />
-        <StatCard
-          label="Stock actuel"
-          value={formatEuro(d.stock.valeur)}
-          hint={`${pluriel(d.stock.quantite, "article")}, au prix d'achat`}
         />
       </div>
 

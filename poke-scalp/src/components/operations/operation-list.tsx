@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronRightIcon } from "lucide-react";
 import { formatDate, formatEuro, formatEuroSigne } from "@/lib/format";
-import { beneficeOperation, nomOperation } from "@/lib/operation";
+import { beneficeOperation, nomOperation, sousTitre } from "@/lib/operation";
 import { cn } from "@/lib/utils";
 import type { Views } from "@/types/database.types";
 import { FluxBadge, PendingBadge, TypeBadge } from "./operation-badges";
@@ -44,7 +44,7 @@ export function OperationList({ operations }: { operations: Detail[] }) {
               </div>
               <p className="mt-1.5 truncate font-medium">{nomOperation(o)}</p>
               <p className="truncate text-xs text-muted-foreground">
-                {[o.nom_libre ? o.produit_nom : null, o.serie_libelle, o.type_libelle].filter(Boolean).join(" · ")}
+                {sousTitre(o)}
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {formatDate(o.date_operation)} · {o.source_libelle}
