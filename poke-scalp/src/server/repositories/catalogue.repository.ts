@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { toutesLesLignes } from "./pagination";
 import type { TablesInsert } from "@/types/database.types";
 
 // Recherche exacte insensible à la casse : %, _ et \ sont échappés.
@@ -12,9 +13,12 @@ const PRODUIT_COLUMNS = "id_produit, nom, statut, id_type_item, id_serie, image_
 // Référentiels utilisés par le formulaire d'opération.
 // La RLS limite les produits visibles : approuvés + ceux "en attente" créés par l'utilisateur.
 export const catalogueRepository = {
+  // Le catalogue dépasse 1000 produits : lu page par page.
   async getProduits() {
     const supabase = await createClient();
-    return supabase.from("produit").select(PRODUIT_COLUMNS).order("nom");
+    return toutesLesLignes((from, to) =>
+      supabase.from("produit").select(PRODUIT_COLUMNS).order("nom").order("id_produit").range(from, to)
+    );
   },
   async getProduit(id: string) {
     const supabase = await createClient();

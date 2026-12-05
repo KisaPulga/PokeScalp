@@ -29,6 +29,7 @@ export function ProduitDialog({
   defaultNom,
   defaultTypeItem,
   defaultPrecision,
+  defaultSerie,
   onCreated,
 }: {
   open: boolean;
@@ -37,6 +38,8 @@ export function ProduitDialog({
   defaultNom: string;
   defaultTypeItem: string;
   defaultPrecision: string;
+  // Série déjà choisie dans le formulaire ("" = aucune).
+  defaultSerie: string;
   onCreated: (produit: ProduitOption) => void;
 }) {
   return (
@@ -56,7 +59,7 @@ export function ProduitDialog({
               nom: defaultNom,
               id_type_item: defaultTypeItem,
               precision: defaultPrecision || SANS_PRECISION,
-              id_serie: "",
+              id_serie: defaultSerie,
             }}
             onCancel={() => onOpenChange(false)}
             onCreated={(produit) => {

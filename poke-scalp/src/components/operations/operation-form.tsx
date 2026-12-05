@@ -20,6 +20,7 @@ import type { Lien } from "@/lib/fifo";
 import { aujourdhui, formatEuro } from "@/lib/format";
 import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation } from "@/lib/gradation";
 import { FLUX_LABEL, TYPE_LABEL } from "@/lib/labels";
+import { produitParDefaut, produitsPourSerie } from "@/lib/produit";
 import { decomposerType, precisionsDe, produitCorrespond, typesPrincipaux } from "@/lib/type-item";
 import { createOperationAction, updateOperationAction } from "@/server/actions/operation.action";
 import { FLUX, TYPES_OPERATION, operationSchema, type OperationValues } from "@/schemas/operation.schema";
@@ -124,17 +125,21 @@ export function OperationForm({
   // Gold / Black Label : seulement pour les sociétés qui le proposent (ex. CCC).
   const avecLabel = catalogue.gradations.find((g) => g.id_gradation === idGradation)?.avec_label ?? false;
   const precisions = useMemo(() => precisionsDe(catalogue.types, typeItem), [catalogue.types, typeItem]);
-  // Série choisie : ses produits et ceux sans série (le produit déjà choisi reste toujours proposé).
-  const produitsDuType = useMemo(
-    () =>
-      produits.filter(
-        (p) =>
-          produitCorrespond(catalogue.types, p.id_type_item, typeItem, precision) &&
-          (!idSerie || !p.id_serie || p.id_serie === idSerie || p.id_produit === idProduit)
+  // Produits proposés pour un type, une précision et une série.
+  const candidats = useCallback(
+    (principal: string, prec: string, serie: string) =>
+      produitsPourSerie(
+        produits.filter((p) => produitCorrespond(catalogue.types, p.id_type_item, principal, prec)),
+        serie
       ),
-    [produits, catalogue.types, typeItem, precision, idSerie, idProduit]
+    [produits, catalogue.types]
   );
   const produitChoisi = produits.find((p) => p.id_produit === idProduit) ?? null;
+  // Le produit déjà choisi reste proposé (ex. modification d'un ancien achat sans série).
+  const produitsDuType = useMemo(() => {
+    const liste = candidats(typeItem, precision, idSerie);
+    return produitChoisi && !liste.includes(produitChoisi) ? [produitChoisi, ...liste] : liste;
+  }, [candidats, typeItem, precision, idSerie, produitChoisi]);
   // Cartes : un seul produit générique ("Carte"), choisi d'office ; le champ Produit serait redondant.
   const produitImplicite = nomLibreRequis && produitsDuType.length === 1 && produitChoisi !== null;
   // Série de l'article : celle choisie, sinon celle du produit (photos proposées dans son catalogue).
@@ -153,11 +158,23 @@ export function OperationForm({
       // Une photo de carte ne convient pas à un produit scellé (et inversement).
       setValue("image_url", null);
     }
-    if (produitChoisi && produitCorrespond(catalogue.types, produitChoisi.id_type_item, principal, nouvellePrecision)) return;
-    const candidats = produits.filter((p) => produitCorrespond(catalogue.types, p.id_type_item, principal, nouvellePrecision));
-    // Un seul produit pour ce type (ex. le produit générique "Carte") : choisi d'office.
-    const auto = candidats.length === 1 ? candidats[0].id_produit : "";
-    setValue("id_produit", auto, { shouldValidate: auto !== "" });
+    ajusterProduit(principal, nouvellePrecision, idSerie);
+  };
+
+  // Type ou série changé : le produit est gardé s'il correspond encore ; sinon il est choisi d'office
+  // quand c'est évident (ex. Scellé + ETB + 30ᵉ Anniversaire -> « ETB 30ᵉ Anniversaire »), ou retiré.
+  const ajusterProduit = (principal: string, prec: string, serie: string) => {
+    const liste = candidats(principal, prec, serie);
+    if (produitChoisi && liste.includes(produitChoisi)) return;
+    const libelleType = catalogue.types.find((t) => t.id_type_item === (prec || principal))?.libelle ?? null;
+    const serieNom = catalogue.series.find((s) => s.id_serie === serie)?.nom ?? null;
+    const auto = produitParDefaut(liste, libelleType, serieNom);
+    setValue("id_produit", auto?.id_produit ?? "", { shouldValidate: auto !== null });
+  };
+
+  const choisirSerie = (serie: string) => {
+    setValue("id_serie", serie);
+    ajusterProduit(typeItem, precision, serie);
   };
 
   // Un produit rattaché à une série (ex. ETB Nuit Noire) pré-remplit la série de l'opération.
@@ -252,6 +269,24 @@ export function OperationForm({
         )}
       </div>
 
+      <Field>
+        <FieldLabel htmlFor="id_serie">Série (facultatif)</FieldLabel>
+        <Controller
+          control={control}
+          name="id_serie"
+          render={({ field }) => (
+            <SerieCombobox
+              id="id_serie"
+              series={catalogue.series}
+              blocs={catalogue.blocs}
+              value={field.value}
+              onChange={choisirSerie}
+              disabled={verrouille}
+            />
+          )}
+        />
+      </Field>
+
       <div hidden={produitImplicite}>
         <Controller
           control={control}
@@ -294,24 +329,6 @@ export function OperationForm({
           disabled={verrouille}
         />
       )}
-
-      <Field>
-        <FieldLabel htmlFor="id_serie">Série (facultatif)</FieldLabel>
-        <Controller
-          control={control}
-          name="id_serie"
-          render={({ field }) => (
-            <SerieCombobox
-              id="id_serie"
-              series={catalogue.series}
-              blocs={catalogue.blocs}
-              value={field.value}
-              onChange={field.onChange}
-              disabled={verrouille}
-            />
-          )}
-        />
-      </Field>
 
       {typeItem && (
         <PhotoField
@@ -489,6 +506,7 @@ export function OperationForm({
         defaultNom={produitChoisi ? "" : recherche}
         defaultTypeItem={typeItem}
         defaultPrecision={precision}
+        defaultSerie={idSerie}
         onCreated={produitCree}
       />
     </form>
