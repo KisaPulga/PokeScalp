@@ -9,3 +9,6 @@ export const TYPE_LABEL: Record<Enums<"type_operation">, string> = {
   achat: "Achat",
   vente: "Vente",
 };
+
+// Source d'une carte tirée d'un booster ouvert : pas de prix d'achat (coût 0).
+export const SOURCE_BOOSTER = "Booster ouvert";

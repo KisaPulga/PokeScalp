@@ -19,7 +19,7 @@ import { useActionForm } from "@/hooks/use-action-form";
 import type { Lien } from "@/lib/fifo";
 import { aujourdhui, formatEuro } from "@/lib/format";
 import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation } from "@/lib/gradation";
-import { FLUX_LABEL, TYPE_LABEL } from "@/lib/labels";
+import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_LABEL } from "@/lib/labels";
 import { produitParDefaut, produitsPourSerie } from "@/lib/produit";
 import { decomposerType, precisionsDe, produitCorrespond, typesPrincipaux } from "@/lib/type-item";
 import { createOperationAction, updateOperationAction } from "@/server/actions/operation.action";
@@ -37,6 +37,11 @@ const NOTE_OPTIONS = NOTES_GRADATION.map((n) => ({ value: String(n), label: form
 const LABEL_OPTIONS = [{ value: SANS_LABEL, label: "Aucun" }, ...LABELS_GRADATION];
 const FLUX_OPTIONS = FLUX.map((value) => ({ value, label: FLUX_LABEL[value] }));
 const TYPE_OPTIONS = TYPES_OPERATION.map((value) => ({ value, label: TYPE_LABEL[value] }));
+type Provenance = "achetee" | "booster";
+const PROVENANCE_OPTIONS = [
+  { value: "achetee", label: "Achetée" },
+  { value: "booster", label: "Ouverte d'un booster" },
+] as const satisfies readonly { value: Provenance; label: string }[];
 
 export type OperationFormMode =
   | { kind: "creation" }
@@ -102,6 +107,7 @@ export function OperationForm({
     quantite,
     prixUnitaire,
     dateOperation,
+    idSource,
     liens,
   ] = useWatch({
     control,
@@ -120,6 +126,7 @@ export function OperationForm({
       "quantite",
       "prix_unitaire",
       "date_operation",
+      "id_source",
       "liens",
     ],
   });
@@ -149,6 +156,18 @@ export function OperationForm({
   const produitImplicite = nomLibreRequis && produitsDuType.length === 1 && produitChoisi !== null;
   // Série de l'article : celle choisie, sinon celle du produit (photos proposées dans son catalogue).
   const idSerieEffective = idSerie || produitChoisi?.id_serie || "";
+  // Carte achetée ou tirée d'un booster (source « Booster ouvert », prix 0) : ni prix ni source à saisir.
+  const sourceBooster = catalogue.sources.find((s) => s.libelle === SOURCE_BOOSTER) ?? null;
+  const choixProvenance = type === "achat" && nomLibreRequis && sourceBooster !== null;
+  const ouverteBooster = choixProvenance && idSource === sourceBooster?.id_source;
+  const sourceOptions = catalogue.sources
+    .filter((s) => s.id_source !== sourceBooster?.id_source || (!choixProvenance && s.id_source === idSource))
+    .map((s) => ({ value: s.id_source, label: s.libelle }));
+  const choisirProvenance = (provenance: Provenance) => {
+    const booster = provenance === "booster";
+    setValue("prix_unitaire", booster ? 0 : NaN, { shouldValidate: booster });
+    setValue("id_source", booster ? (sourceBooster?.id_source ?? "") : "", { shouldValidate: booster });
+  };
   const total = Number.isFinite(quantite) && Number.isFinite(prixUnitaire) ? quantite * prixUnitaire : null;
 
   // Nouveau type ou nouvelle précision : on garde le produit s'il correspond encore, sinon on le retire.
@@ -454,25 +473,41 @@ export function OperationForm({
         </FieldSet>
       )}
 
-      <div className="grid grid-cols-2 gap-4">
-        <NumberField control={control} name="quantite" label="Quantité" placeholder="1" />
-        <NumberField control={control} name="prix_unitaire" label="Prix unitaire" decimal suffix="€" placeholder="0,00" />
-      </div>
+      {choixProvenance && (
+        <Field>
+          <FieldLabel>Provenance</FieldLabel>
+          <SegmentedControl
+            label="Provenance de la carte"
+            options={PROVENANCE_OPTIONS}
+            value={ouverteBooster ? "booster" : "achetee"}
+            onChange={choisirProvenance}
+          />
+        </Field>
+      )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <TextField control={control} name="date_operation" label="Date" type="date" />
-        <SelectField
-          control={control}
-          name="id_source"
-          label="Source"
-          placeholder="Choisir"
-          options={catalogue.sources.map((s) => ({ value: s.id_source, label: s.libelle }))}
-        />
-      </div>
+      {ouverteBooster ? (
+        <div className="grid grid-cols-2 gap-4">
+          <NumberField control={control} name="quantite" label="Quantité" placeholder="1" />
+          <TextField control={control} name="date_operation" label="Date" type="date" />
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-4">
+            <NumberField control={control} name="quantite" label="Quantité" placeholder="1" />
+            <NumberField control={control} name="prix_unitaire" label="Prix unitaire" decimal suffix="€" placeholder="0,00" />
+          </div>
 
-      <p className="text-sm text-muted-foreground">
-        Total : <span className="font-medium text-foreground tabular-nums">{total === null ? "—" : formatEuro(total)}</span>
-      </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField control={control} name="date_operation" label="Date" type="date" />
+            <SelectField control={control} name="id_source" label="Source" placeholder="Choisir" options={sourceOptions} />
+          </div>
+
+          <p className="text-sm text-muted-foreground">
+            Total :{" "}
+            <span className="font-medium text-foreground tabular-nums">{total === null ? "—" : formatEuro(total)}</span>
+          </p>
+        </>
+      )}
 
       {type === "vente" && (
         <LiensPanel

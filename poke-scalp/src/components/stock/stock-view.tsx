@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { PackageIcon, SearchIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, PackageIcon, SearchIcon, XIcon } from "lucide-react";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { ArticlePhoto } from "@/components/article-photo";
 import { EmptyState } from "@/components/empty-state";
@@ -19,9 +19,11 @@ import {
   filtrerLots,
   grouperStock,
   recapBoostersOuverts,
+  separerCartes,
   typesPresents,
 } from "@/lib/stock";
 import { hrefAvec } from "@/lib/url";
+import { cn } from "@/lib/utils";
 import { SetView } from "@/components/blocs/set-view";
 import type { PhotoCatalogue } from "@/lib/photo";
 import { StockDetailDialog } from "./stock-detail-dialog";
@@ -41,7 +43,8 @@ const OPTIONS_AVEC_SET = [...FLUX_OPTIONS, { value: "set", label: "Set" }] as co
 
 // Le stock entier est chargé une fois : changer de flux, de type ou chercher est instantané.
 // chemin : page qui affiche le stock (le flux choisi y est gardé dans l'adresse).
-// set : cartes de l'extension (page d'une extension), affichées dans l'onglet « Set ».
+// set : cartes de l'extension (page d'une extension), affichées dans l'onglet « Set ». Sur cette page, les cartes
+// en stock tiennent sur une seule tuile (total et nombre) qu'on déplie pour les voir.
 export function StockView({
   lots,
   fluxInitial,
@@ -59,6 +62,7 @@ export function StockView({
   const [typesMasques, setTypesMasques] = useState<string[]>([]);
   const [recherche, setRecherche] = useState("");
   const [detail, setDetail] = useState<LigneStock | null>(null);
+  const [cartesOuvertes, setCartesOuvertes] = useState(false);
 
   const types = useMemo(() => typesPresents(lots), [lots]);
   const visibles = useMemo(
@@ -67,6 +71,11 @@ export function StockView({
   );
   const { lignes, quantite, valeur } = useMemo(() => grouperStock(visibles), [visibles]);
   const boosters = useMemo(() => recapBoostersOuverts(visibles), [visibles]);
+  // Une recherche montre directement les cartes trouvées.
+  const regroupees = useMemo(
+    () => (set !== undefined && !recherche.trim() ? separerCartes(lignes) : null),
+    [set, recherche, lignes]
+  );
 
   const changerFlux = (value: OngletStock) => {
     setOnglet(value);
@@ -147,42 +156,93 @@ export function StockView({
               </p>
             </li>
           )}
-          {lignes.map((ligne) => {
-            const photo = ligne.image_url;
-            return (
-            <li key={ligne.cle}>
+          {regroupees && regroupees.cartes.length > 0 && (
+            <li>
               <button
                 type="button"
-                onClick={() => setDetail(ligne)}
-                className="flex h-full w-full flex-col rounded-xl border border-border bg-card p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                onClick={() => setCartesOuvertes((o) => !o)}
+                aria-expanded={cartesOuvertes}
+                aria-controls="cartes-en-stock"
+                className="flex h-full w-full flex-col rounded-xl border border-border bg-card p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:border-primary/60"
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs text-muted-foreground">
-                    {[ligne.type_libelle, ligne.sous_type_libelle, libelleGradation(ligne)].filter(Boolean).join(" · ")}
-                  </span>
-                  {flux === "tout" && <FluxBadge flux={ligne.flux} />}
+                  <span className="truncate text-xs text-muted-foreground">Cartes</span>
+                  <ChevronDownIcon
+                    aria-hidden
+                    className={cn("size-4 text-muted-foreground transition-transform", cartesOuvertes && "rotate-180")}
+                  />
                 </span>
-                <span className="mt-1 line-clamp-2 text-sm font-medium">{ligne.nom}</span>
-                {/* Bas de la card : prix à gauche, photo à droite dans tout l'espace libre (sans agrandir la card). */}
+                <span className="mt-1 text-sm font-medium">{pluriel(regroupees.cartes.length, "carte différente", "cartes différentes")}</span>
                 <span className="flex flex-1 items-end gap-2">
                   <span className="flex shrink-0 flex-col pt-3">
-                    <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
-                    <span className="text-xs text-muted-foreground">{pluriel(ligne.quantite, "article")}</span>
+                    <span className="text-lg font-semibold tabular-nums">{formatEuro(regroupees.valeur)}</span>
+                    <span className="text-xs text-muted-foreground">{pluriel(regroupees.quantite, "carte")}</span>
                   </span>
-                  {photo && (
+                  {regroupees.photos.length > 0 && (
                     <span className="relative -mr-1 -mb-1 flex-1 self-stretch">
-                      <ArticlePhoto url={photo} />
+                      {regroupees.photos.map((url, i) => (
+                        <ArticlePhoto
+                          key={url}
+                          url={url}
+                          className={cn(i === 1 && "-translate-x-3 -rotate-6", i === 2 && "-translate-x-6 -rotate-12")}
+                        />
+                      )).reverse()}
                     </span>
                   )}
                 </span>
               </button>
             </li>
-            );
-          })}
+          )}
+          {(regroupees ? regroupees.autres : lignes).map((ligne) => (
+            <LigneTuile key={ligne.cle} ligne={ligne} avecFlux={flux === "tout"} onClick={() => setDetail(ligne)} />
+          ))}
         </ul>
+      )}
+
+      {regroupees && regroupees.cartes.length > 0 && cartesOuvertes && (
+        <section id="cartes-en-stock" aria-label="Cartes en stock" className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-muted-foreground">Cartes</h3>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {regroupees.cartes.map((ligne) => (
+              <LigneTuile key={ligne.cle} ligne={ligne} avecFlux={flux === "tout"} onClick={() => setDetail(ligne)} />
+            ))}
+          </ul>
+        </section>
       )}
 
       <StockDetailDialog ligne={detail} onClose={() => setDetail(null)} />
     </div>
+  );
+}
+
+function LigneTuile({ ligne, avecFlux, onClick }: { ligne: LigneStock; avecFlux: boolean; onClick: () => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex h-full w-full flex-col rounded-xl border border-border bg-card p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <span className="flex items-center justify-between gap-2">
+          <span className="truncate text-xs text-muted-foreground">
+            {[ligne.type_libelle, ligne.sous_type_libelle, libelleGradation(ligne)].filter(Boolean).join(" · ")}
+          </span>
+          {avecFlux && <FluxBadge flux={ligne.flux} />}
+        </span>
+        <span className="mt-1 line-clamp-2 text-sm font-medium">{ligne.nom}</span>
+        {/* Bas de la card : prix à gauche, photo à droite dans tout l'espace libre (sans agrandir la card). */}
+        <span className="flex flex-1 items-end gap-2">
+          <span className="flex shrink-0 flex-col pt-3">
+            <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
+            <span className="text-xs text-muted-foreground">{pluriel(ligne.quantite, "article")}</span>
+          </span>
+          {ligne.image_url && (
+            <span className="relative -mr-1 -mb-1 flex-1 self-stretch">
+              <ArticlePhoto url={ligne.image_url} />
+            </span>
+          )}
+        </span>
+      </button>
+    </li>
   );
 }

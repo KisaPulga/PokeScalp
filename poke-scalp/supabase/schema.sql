@@ -915,6 +915,7 @@ insert into public.source (libelle, est_plateforme) values
   ('Leboncoin', true),
   ('Boutique', false),
   ('RMP', false),
+  ('Booster ouvert', false),
   ('Autre', false);
 
 -- Produit générique pour les cartes (le nom précis va dans operation.nom_libre).

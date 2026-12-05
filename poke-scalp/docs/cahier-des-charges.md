@@ -73,7 +73,9 @@ jamais modifier lui-même son statut administrateur.
   demi-point, obligatoire dans le formulaire) et, si la société le propose (`gradation.avec_label`, ex. CCC), un
   `label_gradation` facultatif : Gold Label ou Black Label. Achat et vente liés doivent avoir la même note et le même label.
 - **Source** : id_source (UUID), libelle, est_plateforme (bool) — ex. Cardmarket, eBay, Vinted, Leboncoin,
-  Boutique, RMP, Autre
+  Boutique, RMP, Booster ouvert, Autre
+  - **Décision du 2026-12-05 :** une carte achetée en Collection/Scalp peut venir d'un booster ouvert : provenance
+    « Ouverte d'un booster » dans le formulaire = source « Booster ouvert », prix unitaire 0, sans saisir prix ni source.
 - **Operation** : id_operation (UUID), type_operation (achat | vente), flux (scalp | collection),
   quantite (entier > 0), prix_unitaire (numérique), date_operation, id_user, id_produit, id_source,
   nom_libre (nullable). Le prix total n'est pas stocké : `quantite × prix_unitaire`.
@@ -121,6 +123,10 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
 
 - **Home** (publique) : logo, présentation rapide, boutons Se connecter / S'inscrire.
 - **Main** : dernières opérations (achats et ventes), badge Scalp/Collection, recherche, bouton flottant « + ».
+- **Extension** : onglets Tout / Scalp / Collection / Set. Dans Tout / Scalp / Collection, les cartes en stock
+  tiennent sur une seule tuile « Cartes » (valeur totale, nombre) qu'on déplie pour les voir (une recherche les montre). Set = toutes les cartes (et sous-sets), en gris si
+  absentes du stock, en couleur sinon ; barre de progression (cartes en stock / cartes existantes) ; bouton « + » sur
+  chaque carte vers le formulaire d'ajout pré-rempli.
 - **Stock** : onglets Scalp / Collection / Tout ; articles en stock avec nom, type, quantité restante, prix d'achat
   associé, valeur totale du stock.
 - **Historique** : onglets Scalp / Collection / Tout, filtres Tout / Achats / Ventes ; recherche, modification,

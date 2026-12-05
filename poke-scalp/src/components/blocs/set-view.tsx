@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { SearchIcon, XIcon } from "lucide-react";
+import { PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { SegmentedControl } from "@/components/segmented";
 import { type PhotoCatalogue, filtrerPhotos } from "@/lib/photo";
@@ -20,7 +21,8 @@ const FILTRES = [
 ] as const satisfies readonly { value: Filtre; label: string }[];
 
 // Toutes les cartes de l'extension : en gris celles qu'on n'a pas, en couleur celles en stock (Scalp ou Collection).
-// Une carte mène au formulaire d'achat, pré-rempli avec son nom, sa série et sa photo.
+// Le bouton « + » d'une carte mène au formulaire d'ajout, pré-rempli avec son nom, sa série et sa photo
+// (on y saisit le prix et la date, ou on indique qu'elle sort d'un booster).
 export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; lots: LotStock[]; idSerie: string }) {
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<Filtre>("toutes");
@@ -33,33 +35,23 @@ export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; l
         (filtre === "toutes" || (filtre === "possedees" ? c.quantite > 0 : c.quantite === 0))
     );
   }, [etat, recherche, filtre]);
-  // Cartes principales d'abord, puis chaque sous-set sous son titre.
+  // Cartes principales d'abord, puis chaque sous-set sous son titre, avec sa progression.
   const groupes = useMemo(() => {
-    const parSousSet = new Map<string, CarteDuSet[]>();
-    for (const c of visibles) parSousSet.set(c.sous_set ?? "", [...(parSousSet.get(c.sous_set ?? "") ?? []), c]);
-    return [...parSousSet];
-  }, [visibles]);
-  const pourcentage = cartes.length ? Math.round((etat.possedees / cartes.length) * 100) : 0;
+    const parSousSet = new Map<string, { cartes: CarteDuSet[]; total: number; possedees: number }>();
+    for (const c of etat.cartes) {
+      const groupe = parSousSet.get(c.sous_set ?? "") ?? { cartes: [], total: 0, possedees: 0 };
+      groupe.total++;
+      if (c.quantite > 0) groupe.possedees++;
+      if (visibles.includes(c)) groupe.cartes.push(c);
+      parSousSet.set(c.sous_set ?? "", groupe);
+    }
+    return [...parSousSet].filter(([, g]) => g.cartes.length > 0);
+  }, [etat, visibles]);
 
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-xl border border-border bg-card p-4">
-        <p className="flex items-baseline justify-between gap-2">
-          <span className="text-sm text-muted-foreground">Cartes en stock</span>
-          <span className="text-lg font-semibold tabular-nums">
-            {etat.possedees} / {cartes.length}
-          </span>
-        </p>
-        <div
-          className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
-          role="progressbar"
-          aria-valuenow={pourcentage}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Progression du set"
-        >
-          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pourcentage}%` }} />
-        </div>
+        <Progression libelle="Cartes du set en stock" possedees={etat.possedees} total={cartes.length} />
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -90,60 +82,101 @@ export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; l
         <p className="py-8 text-center text-sm text-muted-foreground">Aucune carte ne correspond.</p>
       ) : (
         <div className="flex flex-col gap-6">
-          {groupes.map(([sousSet, cartesDuGroupe]) => (
-            <section key={sousSet} aria-label={sousSet || "Cartes de l'extension"} className="flex flex-col gap-2">
-              {sousSet && <h2 className="text-sm font-semibold text-muted-foreground">{sousSet}</h2>}
-            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
-              {cartesDuGroupe.map((carte) => {
-                const possedee = carte.quantite > 0;
-                return (
-                  <li key={carte.id}>
-                    <Link
-                      href={hrefAvec("/operations/nouvelle", {}, {
-                        type: "achat",
-                        flux: "collection",
-                        carte: 1,
-                        nom: carte.numero ? `${carte.nom} ${carte.numero}` : carte.nom,
-                        serie: idSerie,
-                        image: carte.url,
-                      })}
-                      aria-label={`${carte.nom}${carte.numero ? ` n° ${carte.numero}` : ""} : ${possedee ? `${carte.quantite} en stock` : "manquante"}, ajouter un achat`}
-                      className="group flex flex-col gap-1 rounded-lg p-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                    >
-                      <span className="relative flex aspect-[245/337] items-center justify-center">
-                        <Image
-                          src={carte.url}
-                          alt=""
-                          width={245}
-                          height={337}
-                          unoptimized
-                          loading="lazy"
-                          className={cn(
-                            "h-auto max-h-full w-auto max-w-full rounded-[4%] transition duration-200",
-                            possedee
-                              ? "drop-shadow-md"
-                              : "opacity-40 grayscale group-hover:opacity-70 group-focus-visible:opacity-70"
-                          )}
-                        />
-                        {carte.quantite > 1 && (
-                          <span className="absolute top-1 right-1 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums">
-                            ×{carte.quantite}
-                          </span>
-                        )}
-                      </span>
-                      <span className={cn("truncate text-xs", possedee ? "text-foreground" : "text-muted-foreground")}>
-                        {carte.numero && <span className="tabular-nums">{carte.numero} · </span>}
-                        {carte.nom}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+          {groupes.map(([sousSet, groupe]) => (
+            <section key={sousSet} aria-label={sousSet || "Cartes de l'extension"} className="flex flex-col gap-3">
+              {sousSet && (
+                <Progression libelle={sousSet} possedees={groupe.possedees} total={groupe.total} petite />
+              )}
+              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
+                {groupe.cartes.map((carte) => (
+                  <CarteSet key={carte.id} carte={carte} idSerie={idSerie} />
+                ))}
+              </ul>
             </section>
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+function Progression({
+  libelle,
+  possedees,
+  total,
+  petite = false,
+}: {
+  libelle: string;
+  possedees: number;
+  total: number;
+  petite?: boolean;
+}) {
+  const pourcentage = total ? Math.round((possedees / total) * 100) : 0;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="flex items-baseline justify-between gap-2">
+        <span className={cn(petite ? "text-sm font-semibold" : "text-sm", "text-muted-foreground")}>{libelle}</span>
+        <span className={cn(petite ? "text-sm" : "text-lg", "font-semibold tabular-nums")}>
+          {possedees} / {total}
+          <span className="ml-2 text-sm font-normal text-muted-foreground">{pourcentage} %</span>
+        </span>
+      </p>
+      <div
+        className={cn("overflow-hidden rounded-full bg-muted", petite ? "h-1.5" : "h-2.5")}
+        role="progressbar"
+        aria-valuenow={pourcentage}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`${libelle} : ${possedees} sur ${total}`}
+      >
+        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pourcentage}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function CarteSet({ carte, idSerie }: { carte: CarteDuSet; idSerie: string }) {
+  const possedee = carte.quantite > 0;
+  const titre = `${carte.nom}${carte.numero ? ` n° ${carte.numero}` : ""}`;
+  return (
+    <li className="flex flex-col gap-1 p-1">
+      <span className="relative flex aspect-[245/337] items-center justify-center">
+        <Image
+          src={carte.url}
+          alt={`${titre} : ${possedee ? `${carte.quantite} en stock` : "manquante"}`}
+          width={245}
+          height={337}
+          unoptimized
+          loading="lazy"
+          className={cn(
+            "h-auto max-h-full w-auto max-w-full rounded-[4%] transition duration-200",
+            possedee ? "drop-shadow-md" : "opacity-40 grayscale"
+          )}
+        />
+        {carte.quantite > 1 && (
+          <span className="absolute top-1 left-1 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums">
+            ×{carte.quantite}
+          </span>
+        )}
+        <Link
+          href={hrefAvec("/operations/nouvelle", {}, {
+            type: "achat",
+            flux: "collection",
+            carte: 1,
+            nom: carte.numero ? `${carte.nom} ${carte.numero}` : carte.nom,
+            serie: idSerie,
+            image: carte.url,
+          })}
+          aria-label={`Ajouter ${titre}`}
+          className={cn(buttonVariants({ size: "icon" }), "absolute right-1 bottom-1 rounded-full shadow-md")}
+        >
+          <PlusIcon />
+        </Link>
+      </span>
+      <span className={cn("truncate text-xs", possedee ? "text-foreground" : "text-muted-foreground")}>
+        {carte.numero && <span className="tabular-nums">{carte.numero} · </span>}
+        {carte.nom}
+      </span>
+    </li>
   );
 }

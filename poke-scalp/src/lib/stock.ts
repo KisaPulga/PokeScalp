@@ -154,3 +154,22 @@ export function recapBoostersOuverts(lots: LotStock[]): { quantite: number; vale
 export function typesPresents(lots: LotStock[]): string[] {
   return [...new Set(lots.map((l) => l.type_libelle))].sort((a, b) => a.localeCompare(b, "fr"));
 }
+
+// Page d'une extension : les cartes (lignes avec un nom de carte) sont regroupées sur une seule tuile.
+export function separerCartes(lignes: LigneStock[]): {
+  cartes: LigneStock[];
+  autres: LigneStock[];
+  quantite: number;
+  valeur: number;
+  // Jusqu'à 3 photos de cartes pour illustrer la tuile.
+  photos: string[];
+} {
+  const cartes = lignes.filter((l) => l.nom_libre !== null);
+  return {
+    cartes,
+    autres: lignes.filter((l) => l.nom_libre === null),
+    quantite: cartes.reduce((s, l) => s + l.quantite, 0),
+    valeur: arrondi(cartes.reduce((s, l) => s + l.valeur, 0)),
+    photos: cartes.flatMap((l) => (l.image_url ? [l.image_url] : [])).slice(0, 3),
+  };
+}
