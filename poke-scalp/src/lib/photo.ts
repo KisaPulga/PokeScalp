@@ -47,3 +47,26 @@ export function filtrerPhotos(photos: PhotoCatalogue[], recherche: string): Phot
 export function nomDeCarte(photo: Pick<PhotoCatalogue, "nom" | "numero">): string {
   return photo.numero ? `${photo.nom} ${photo.numero}` : photo.nom;
 }
+
+// Couleurs des cartes à lettres, dans l'ordre où on les cite (Mew R/G/B du 30ᵉ Anniversaire).
+const ORDRE_LETTRES = "RGB";
+const rangLettre = (numero: string) => {
+  const i = ORDRE_LETTRES.indexOf(numero.toUpperCase());
+  return i === -1 ? ORDRE_LETTRES.length : i;
+};
+
+// Cartes du set principal « numérotées » avec des lettres (ex. Mew R, G et B) : groupe à part, rangé après
+// les sous-sets. Nom du groupe : « Mew R/G/B » si elles portent toutes le même nom, sinon « Cartes spéciales ».
+export function separerCartesLettres(cartes: PhotoCatalogue[]): { numerotees: PhotoCatalogue[]; lettres: PhotoCatalogue[] } {
+  const estLettre = (c: PhotoCatalogue) => c.numero !== null && /^[a-z]+$/i.test(c.numero);
+  const lettres = cartes
+    .filter(estLettre)
+    .sort((a, b) => rangLettre(a.numero!) - rangLettre(b.numero!) || a.numero!.localeCompare(b.numero!));
+  if (lettres.length === 0) return { numerotees: cartes, lettres: [] };
+  const noms = new Set(lettres.map((c) => c.nom));
+  const sousSet = noms.size === 1 ? `${lettres[0].nom} ${lettres.map((c) => c.numero).join("/")}` : "Cartes spéciales";
+  return {
+    numerotees: cartes.filter((c) => !estLettre(c)),
+    lettres: lettres.map((c) => ({ ...c, sous_set: sousSet })),
+  };
+}
