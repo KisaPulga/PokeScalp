@@ -31,8 +31,15 @@ export function StockDetailDialog({ ligne, onClose }: { ligne: LigneStock | null
                 <span className="text-muted-foreground"> · {pluriel(ligne.quantite, "article")}</span>
               </p>
               {photo && (
-                <span className="relative h-36 w-32 shrink-0">
-                  <ArticlePhoto url={photo} alt={ligne.nom} />
+                <span className="flex shrink-0 gap-2">
+                  <span className="relative h-36 w-28">
+                    <ArticlePhoto url={photo} alt={ligne.image_dos ? `${ligne.nom} (avant)` : ligne.nom} />
+                  </span>
+                  {ligne.image_dos && (
+                    <span className="relative h-36 w-28">
+                      <ArticlePhoto url={ligne.image_dos} alt={`${ligne.nom} (dos)`} />
+                    </span>
+                  )}
                 </span>
               )}
             </div>

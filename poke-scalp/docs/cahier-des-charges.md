@@ -72,6 +72,9 @@ jamais modifier lui-même son statut administrateur.
   **Décision du 2026-12-05 :** une carte gradée porte aussi sa note sur 10 (`note_gradation`, de 1 à 10 par
   demi-point, obligatoire dans le formulaire) et, si la société le propose (`gradation.avec_label`, ex. CCC), un
   `label_gradation` facultatif : Gold Label ou Black Label. Achat et vente liés doivent avoir la même note et le même label.
+  **Décision du 2026-12-05 :** l'achat d'une carte gradée porte le prix payé pour la gradation (`prix_gradation`,
+  0 par défaut). Il est compris dans `prix_unitaire` (coût réel de la carte pour le stock et le bénéfice) ; le
+  formulaire montre les deux montants séparément.
 - **Source** : id_source (UUID), libelle, est_plateforme (bool) — ex. Cardmarket, eBay, Vinted, Leboncoin,
   Boutique, RMP, Booster ouvert, Autre
   - **Décision du 2026-12-05 :** une carte achetée en Collection/Scalp peut venir d'un booster ouvert : provenance
@@ -95,6 +98,8 @@ jamais modifier lui-même son statut administrateur.
   le chemin (contrainte : dossier de l'utilisateur) ; affichage par liens signés temporaires. Priorité : photo de
   l'utilisateur, puis photo du catalogue, puis photo du produit. Une photo remplacée ou une opération supprimée
   supprime le fichier.
+  **Décision du 2026-12-05 :** l'achat d'une carte peut avoir une seconde photo, celle du dos
+  (`operation.photo_perso_dos`, mêmes règles). La tuile du stock montre l'avant ; le détail montre les deux.
 - **Lier** : id_operation_vente, id_operation_achat, quantite (entier > 0) — PK (vente, achat)
 
 ## 7. Règles métier (côté serveur ET base de données)
@@ -126,7 +131,7 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
 - **Extension** : onglets Tout / Scalp / Collection / Set. Dans Tout / Scalp / Collection, les cartes en stock
   tiennent sur une seule tuile « Cartes » (valeur totale, nombre) qu'on déplie pour les voir (une recherche les montre). Set = toutes les cartes (et sous-sets), en gris si
   absentes du stock, en couleur sinon ; barre de progression (cartes en stock / cartes existantes) ; bouton « + » sur
-  chaque carte vers le formulaire d'ajout pré-rempli.
+  chaque carte vers le formulaire d'ajout pré-rempli (prix 0 et source « Autre » pour un ajout rapide).
 - **Stock** : onglets Scalp / Collection / Tout ; articles en stock avec nom, type, quantité restante, prix d'achat
   associé, valeur totale du stock.
 - **Historique** : onglets Scalp / Collection / Tout, filtres Tout / Achats / Ventes ; recherche, modification,

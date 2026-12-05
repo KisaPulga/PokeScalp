@@ -104,15 +104,25 @@ async function Detail({ params }: Pick<PageProps<"/operations/[id]">, "params">)
 
       <Card className="gap-5 p-5 sm:flex-row sm:items-start">
         {photo && (
-          <span className="relative h-44 w-36 shrink-0 self-center sm:self-start">
-            <ArticlePhoto url={photo} alt={nomOperation(o)} className="items-start justify-center" />
-          </span>
+          <div className="flex shrink-0 gap-3 self-center sm:self-start">
+            <span className="relative h-44 w-36">
+              <ArticlePhoto url={photo} alt={`${nomOperation(o)} (avant)`} className="items-start justify-center" />
+            </span>
+            {detail.photoPersoDos && (
+              <span className="relative h-44 w-36">
+                <ArticlePhoto url={detail.photoPersoDos} alt={`${nomOperation(o)} (dos)`} className="items-start justify-center" />
+              </span>
+            )}
+          </div>
         )}
         <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4">
           <Info label="Date">{formatDate(o.date_operation)}</Info>
           <Info label="Source">{o.source_libelle}</Info>
           <Info label="Quantité">{o.quantite}</Info>
           <Info label="Prix unitaire">{formatEuro(Number(o.prix_unitaire))}</Info>
+          {Number(o.prix_gradation ?? 0) > 0 && (
+            <Info label="Dont gradation">{formatEuro(Number(o.prix_gradation))}</Info>
+          )}
           <Info label="Total">{formatEuro(Number(o.prix_total))}</Info>
           {achat ? (
             <>

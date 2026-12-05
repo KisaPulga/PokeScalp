@@ -23,6 +23,9 @@ const prefillSchema = z.object({
   image: z.string().refine(estPhotoValide).optional().catch(undefined),
   // Depuis l'onglet « Set » : une carte (le produit générique « Carte » est choisi d'office).
   carte: z.literal("1").optional().catch(undefined),
+  // Ajout rapide depuis l'onglet « Set » : prix unitaire (ex. 0) et source par son nom (ex. Autre).
+  prix: z.coerce.number().min(0).max(99_999_999.99).optional().catch(undefined),
+  source: z.string().trim().max(50).optional().catch(undefined),
 });
 
 export default function NouvelleOperationPage({ searchParams }: PageProps<"/operations/nouvelle">) {
@@ -50,6 +53,9 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
       : undefined;
   const gradation = catalogue.gradations.find((g) => g.id_gradation === prefill.gradation);
   const serie = catalogue.series.find((s) => s.id_serie === prefill.serie);
+  const source = prefill.source
+    ? catalogue.sources.find((s) => s.libelle.toLowerCase() === prefill.source?.toLowerCase())
+    : undefined;
 
   const defaultValues: OperationValues = {
     type_operation: prefill.type,
@@ -63,10 +69,12 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
     id_serie: serie?.id_serie ?? "",
     image_url: prefill.image ?? null,
     photo_perso: null,
+    photo_perso_dos: null,
     quantite: 1,
-    prix_unitaire: NaN,
+    prix_unitaire: prefill.prix ?? NaN,
+    prix_gradation: 0,
     date_operation: "",
-    id_source: "",
+    id_source: source?.id_source ?? "",
     liens: [],
   };
 

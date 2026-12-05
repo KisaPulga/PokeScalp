@@ -28,7 +28,7 @@ async function Formulaire({ params }: Pick<PageProps<"/operations/[id]/modifier"
 
   const [detail, catalogue] = await Promise.all([operationService.detail(id.data), catalogueService.getCatalogue()]);
   if (!detail) notFound();
-  const { operation, liens, photoPerso } = detail;
+  const { operation, liens, photoPerso, photoPersoDos } = detail;
 
   const liensVente =
     operation.type_operation === "vente"
@@ -42,6 +42,7 @@ async function Formulaire({ params }: Pick<PageProps<"/operations/[id]/modifier"
         mode={{ kind: "modification", id: operation.id_operation, achatVendu: (operation.quantite_vendue ?? 0) > 0 }}
         defaultValues={valeursDepuisOperation(operation, liensVente)}
         photoPersoUrl={photoPerso}
+        photoPersoDosUrl={photoPersoDos}
       />
     </NouvelleVisite>
   );

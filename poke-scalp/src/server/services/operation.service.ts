@@ -3,7 +3,7 @@ import { operationRepository } from "../repositories/operation.repository";
 import { catalogueService } from "./catalogue.service";
 import { photoPersoService } from "./photo-perso.service";
 import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
-import type { AchatDisponible } from "@/lib/fifo";
+import { type AchatDisponible, arrondi } from "@/lib/fifo";
 import type { LotStock } from "@/lib/stock";
 import type { AchatsDisponiblesInput, ListeFiltres, OperationValues } from "@/schemas/operation.schema";
 import type { Views } from "@/types/database.types";
@@ -32,8 +32,15 @@ async function normaliser(values: OperationValues) {
     throw new BusinessError("Choisis la note", "note_gradation");
   }
   const gradee = carte && values.gradee;
+  const achatCarte = carte && values.type_operation === "achat";
+  // Le prix de la gradation (achat d'une carte gradée) s'ajoute au prix de la carte.
+  const prixGradation = gradee && values.type_operation === "achat" ? values.prix_gradation : 0;
   return {
     ...values,
+    prix_unitaire: arrondi(values.prix_unitaire + prixGradation),
+    prix_gradation: prixGradation,
+    // Photo du dos : achat d'une carte uniquement.
+    photo_perso_dos: achatCarte ? values.photo_perso_dos : null,
     nom_libre: carte ? nomLibre : null,
     // null = carte loose (ou produit qui n'est pas une carte).
     id_gradation: gradee ? values.id_gradation : null,
@@ -79,15 +86,26 @@ function achatData(v: Awaited<ReturnType<typeof normaliser>>) {
     id_serie: v.id_serie,
     image_url: v.image_url,
     photo_perso: v.photo_perso,
+    prix_gradation: v.prix_gradation,
+    photo_perso_dos: v.photo_perso_dos,
   };
+}
+
+// Photos de l'utilisateur envoyées mais pas gardées (remplacées, retirées ou plus utilisées) : supprimées.
+async function supprimerPhotosInutiles(avant: (string | null)[], apres: (string | null)[]) {
+  const gardees = new Set(apres.filter(Boolean));
+  for (const chemin of avant) {
+    if (chemin && !gardees.has(chemin)) await photoPersoService.supprimer(chemin);
+  }
 }
 
 export type OperationAvecLiens = {
   operation: OperationDetail;
   // Pour une vente : les achats liés ; pour un achat : les ventes liées.
   liens: { operation: OperationDetail; quantite: number }[];
-  // Lien d'affichage de la photo prise par l'utilisateur (temporaire), s'il y en a une.
+  // Liens d'affichage des photos prises par l'utilisateur (temporaires) : avant, et dos d'une carte.
   photoPerso: string | null;
+  photoPersoDos: string | null;
 };
 
 export const operationService = {
@@ -110,7 +128,7 @@ export const operationService = {
   async stock(): Promise<LotStock[]> {
     const { data, error } = await operationRepository.listStock({});
     throwIfDbError(error);
-    const photos = await photoPersoService.liens((data ?? []).map((o) => o.photo_perso));
+    const photos = await photoPersoService.liens((data ?? []).flatMap((o) => [o.photo_perso, o.photo_perso_dos]));
     return (data ?? []).map((o) => ({
       id_operation: o.id_operation,
       flux: o.flux,
@@ -127,6 +145,7 @@ export const operationService = {
       serie_libelle: o.serie_libelle,
       // Photo de l'utilisateur en priorité, sinon celle choisie dans le catalogue ou celle du produit.
       image_url: (o.photo_perso && photos.get(o.photo_perso)) || o.image_affichee,
+      image_dos: (o.photo_perso_dos && photos.get(o.photo_perso_dos)) || null,
       image_catalogue: o.image_url,
       source_libelle: o.source_libelle,
       date_operation: o.date_operation,
@@ -139,9 +158,9 @@ export const operationService = {
     const { data: operation, error } = await operationRepository.getById(id);
     throwIfDbError(error);
     if (!operation) return null;
-    const photoPerso = operation.photo_perso
-      ? ((await photoPersoService.liens([operation.photo_perso])).get(operation.photo_perso) ?? null)
-      : null;
+    const photos = await photoPersoService.liens([operation.photo_perso, operation.photo_perso_dos]);
+    const photoPerso = (operation.photo_perso && photos.get(operation.photo_perso)) || null;
+    const photoPersoDos = (operation.photo_perso_dos && photos.get(operation.photo_perso_dos)) || null;
 
     const liensRes =
       operation.type_operation === "vente"
@@ -152,7 +171,7 @@ export const operationService = {
       id: "id_operation_achat" in l ? l.id_operation_achat : l.id_operation_vente,
       quantite: l.quantite,
     }));
-    if (liens.length === 0) return { operation, liens: [], photoPerso };
+    if (liens.length === 0) return { operation, liens: [], photoPerso, photoPersoDos };
 
     const { data: autres, error: autresError } = await operationRepository.getByIds(liens.map((l) => l.id));
     throwIfDbError(autresError);
@@ -160,6 +179,7 @@ export const operationService = {
     return {
       operation,
       photoPerso,
+      photoPersoDos,
       liens: liens
         .flatMap((l) => {
           const o = parId.get(l.id);
@@ -222,6 +242,8 @@ export const operationService = {
 
   async creer(values: OperationValues): Promise<string> {
     const v = await normaliser(values);
+    // Photo du dos envoyée mais plus utile (ex. l'article n'est plus une carte).
+    await supprimerPhotosInutiles([values.photo_perso_dos], [v.photo_perso_dos]);
     if (v.type_operation === "achat") {
       const { data, error } = await operationRepository.insertAchat({ type_operation: "achat", ...achatData(v) });
       throwIfDbError(error);
@@ -248,10 +270,11 @@ export const operationService = {
       const res = await operationRepository.modifierVente(id, venteArgs(v));
       throwIfDbError(res.error);
     }
-    // Photo remplacée ou retirée : l'ancienne n'est plus utilisée.
-    if (actuelle.photo_perso && actuelle.photo_perso !== v.photo_perso) {
-      await photoPersoService.supprimer(actuelle.photo_perso);
-    }
+    // Photos remplacées ou retirées : les anciennes ne sont plus utilisées.
+    await supprimerPhotosInutiles(
+      [actuelle.photo_perso, actuelle.photo_perso_dos, values.photo_perso_dos],
+      [v.photo_perso, v.photo_perso_dos]
+    );
     return id;
   },
 
@@ -264,6 +287,6 @@ export const operationService = {
     }
     const res = await operationRepository.delete(id);
     throwIfDbError(res.error, messages);
-    if (operation.photo_perso) await photoPersoService.supprimer(operation.photo_perso);
+    await supprimerPhotosInutiles([operation.photo_perso, operation.photo_perso_dos], []);
   },
 };
