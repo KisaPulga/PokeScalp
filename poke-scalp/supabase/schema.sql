@@ -141,6 +141,8 @@ create table public.operation (
   photo_perso_dos text,
   -- Achat Collection d'un scellé / booster : nombre d'articles ouverts, sortis du stock (0 sinon).
   quantite_ouverte integer not null default 0,
+  -- Achat Collection d'une carte : false = gardée seulement pour le Set (classeur), absente du stock Collection.
+  afficher_collection boolean not null default true,
   -- Une carte loose n'a ni note ni label.
   constraint operation_gradation_check
     check (id_gradation is not null or (note_gradation is null and label_gradation is null)),
@@ -158,7 +160,9 @@ create table public.operation (
            and (prix_gradation = 0 or (type_operation = 'achat' and id_gradation is not null))),
   constraint operation_quantite_ouverte_check
     check (quantite_ouverte >= 0 and quantite_ouverte <= quantite
-           and (quantite_ouverte = 0 or (type_operation = 'achat' and flux = 'collection')))
+           and (quantite_ouverte = 0 or (type_operation = 'achat' and flux = 'collection'))),
+  constraint operation_afficher_collection_check
+    check (afficher_collection or (type_operation = 'achat' and flux = 'collection'))
 );
 
 -- Lien vente -> achat(s). Supprimer une vente supprime ses liens (cascade).
@@ -577,7 +581,8 @@ select
   o.photo_perso,
   o.prix_gradation,
   o.photo_perso_dos,
-  o.quantite_ouverte
+  o.quantite_ouverte,
+  o.afficher_collection
 from public.operation o
 join public.produit p        on p.id_produit = o.id_produit
 join public.type_item t      on t.id_type_item = p.id_type_item

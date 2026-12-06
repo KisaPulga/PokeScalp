@@ -173,12 +173,12 @@ export type StockCategorie = { categorie: string; quantite: number; valeur: numb
 // Valeur actuelle du stock par type d'article (quantité restante × prix d'achat réel du lot).
 // Les articles ouverts ne sont plus du stock : quantite_restante les exclut déjà.
 export function stockParCategorie(
-  lots: { type_libelle: string; quantite_restante: number | null; prix_unitaire: number }[]
+  lots: { type_libelle: string; quantite_restante: number | null; prix_unitaire: number; afficher_collection?: boolean }[]
 ): StockCategorie[] {
   const parType = new Map<string, StockCategorie>();
   for (const lot of lots) {
     const q = lot.quantite_restante ?? 0;
-    if (q <= 0) continue;
+    if (q <= 0 || lot.afficher_collection === false) continue;
     const c = parType.get(lot.type_libelle) ?? { categorie: lot.type_libelle, quantite: 0, valeur: 0 };
     c.quantite += q;
     c.valeur = arrondi(c.valeur + q * Number(lot.prix_unitaire));

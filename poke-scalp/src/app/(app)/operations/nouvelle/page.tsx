@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { NouvelleVisite } from "@/components/forms/nouvelle-visite";
 import { OperationForm } from "@/components/operations/operation-form";
 import { estNoteValide } from "@/lib/gradation";
+import { SOURCE_BOOSTER } from "@/lib/labels";
 import { estPhotoValide } from "@/lib/photo";
 import { cheminRetour } from "@/lib/url";
 import { FLUX, TYPES_OPERATION, type OperationValues } from "@/schemas/operation.schema";
@@ -73,6 +74,8 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
     image_url: prefill.image ?? null,
     photo_perso: null,
     photo_perso_dos: null,
+    // Carte tirée d'un booster : seulement dans le Set, sauf si on coche « Afficher dans la collection ».
+    afficher_collection: source?.libelle !== SOURCE_BOOSTER,
     quantite: 1,
     prix_unitaire: prefill.prix ?? NaN,
     prix_gradation: 0,

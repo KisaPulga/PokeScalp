@@ -162,6 +162,7 @@ export type Database = {
           prix_gradation: number;
           photo_perso_dos: string | null;
           quantite_ouverte: number;
+          afficher_collection: boolean;
           created_at: string;
         };
         Insert: {
@@ -184,6 +185,7 @@ export type Database = {
           prix_gradation?: number;
           photo_perso_dos?: string | null;
           quantite_ouverte?: number;
+          afficher_collection?: boolean;
         };
         Update: {
           flux?: Database["public"]["Enums"]["flux_operation"];
@@ -202,6 +204,7 @@ export type Database = {
           prix_gradation?: number;
           photo_perso_dos?: string | null;
           quantite_ouverte?: number;
+          afficher_collection?: boolean;
         };
         Relationships: [
           FK<"operation_id_user_fkey", "id_user", "profil", "id_user">,
@@ -285,6 +288,8 @@ export type Database = {
           photo_perso_dos: string | null;
           // achat : articles ouverts (scellé / booster Collection), sortis du stock
           quantite_ouverte: number;
+          // achat Collection d'une carte : false = seulement dans le Set, absente du stock
+          afficher_collection: boolean;
         };
         Relationships: [];
       };

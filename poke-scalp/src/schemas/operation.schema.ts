@@ -35,6 +35,8 @@ export const operationSchema = z
     photo_perso: z.string().regex(PHOTO_PERSO, "Photo invalide").nullable(),
     // Achat d'une carte : photo du dos (la photo ci-dessus est celle de l'avant).
     photo_perso_dos: z.string().regex(PHOTO_PERSO, "Photo invalide").nullable(),
+    // Achat d'une carte en Collection : décochée = gardée seulement pour le Set, pas dans le stock Collection.
+    afficher_collection: z.boolean(),
     quantite: z
       .number({ error: "Indique une quantité" })
       .int("Nombre entier attendu")

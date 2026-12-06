@@ -137,6 +137,7 @@ async function Detail({ params, searchParams }: PageProps<"/operations/[id]">) {
               <Info label="Vendus">{vendu}</Info>
               <Info label="En stock">{restant}</Info>
               {(ouvrable || ouvert > 0) && <Info label="Ouverts">{ouvert}</Info>}
+              {!o.afficher_collection && <Info label="Collection">Seulement dans le Set</Info>}
             </>
           ) : (
             <ResumeVente operation={o} />
