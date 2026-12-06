@@ -18,14 +18,17 @@ import { Button } from "@/components/ui/button";
 import { deleteOperationAction } from "@/server/actions/operation.action";
 
 // retour : page où aller après la suppression (celle d'où l'on vient : stock, extension...), sinon l'historique.
+// onDeleted : on reste sur la page (ex. fenêtre du stock), qui se met à jour seule.
 export function DeleteOperationButton({
   id,
   description,
   retour = null,
+  onDeleted,
 }: {
   id: string;
   description: string;
   retour?: string | null;
+  onDeleted?: () => void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -40,7 +43,9 @@ export function DeleteOperationButton({
         return;
       }
       toast.success("Opération supprimée");
-      router.replace(retour ?? "/historique");
+      setOpen(false);
+      if (onDeleted) onDeleted();
+      else router.replace(retour ?? "/historique");
     });
 
   return (

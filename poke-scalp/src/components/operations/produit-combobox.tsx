@@ -29,6 +29,7 @@ export function ProduitCombobox({
   disabled,
   invalid,
   placeholder,
+  libre = false,
 }: {
   id: string;
   produits: ProduitOption[];
@@ -38,6 +39,8 @@ export function ProduitCombobox({
   disabled?: boolean;
   invalid?: boolean;
   placeholder: string;
+  // Articles libres (type « Autre ») : on peut écrire un nom absent de la liste ; pas de mention « en attente ».
+  libre?: boolean;
 }) {
   return (
     <Combobox
@@ -59,12 +62,12 @@ export function ProduitCombobox({
         className="h-11 w-full md:h-10"
       />
       <ComboboxContent>
-        <ComboboxEmpty>Aucun produit trouvé</ComboboxEmpty>
+        <ComboboxEmpty>{libre ? "Nouvel article : utilise le bouton sous le champ" : "Aucun produit trouvé"}</ComboboxEmpty>
         <ComboboxList>
           {(produit: ProduitOption) => (
             <ComboboxItem key={produit.id_produit} value={produit}>
               <span className="truncate">{produitLabel(produit)}</span>
-              {produit.statut === "pending" && (
+              {produit.statut === "pending" && !libre && (
                 <span className="ml-auto shrink-0 text-xs text-muted-foreground">en attente</span>
               )}
             </ComboboxItem>

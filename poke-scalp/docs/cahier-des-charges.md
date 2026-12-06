@@ -150,6 +150,9 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
 - **Ajouter une opération** : flux, type, produit, type d'article, quantité, prix unitaire, date, source,
   nom libre si nécessaire. Pour une vente : achats disponibles, FIFO proposé, stock disponible affiché.
   Produit inexistant → proposer de le créer en `pending`.
+  Type « Autre » (**décision du 2026-12-06**) : pas de produit imposé ; on choisit un article existant ou on écrit
+  le sien (« Utiliser « … » », ou directement à l'enregistrement), créé pour l'utilisateur seul, sans badge « en attente ».
+  Après l'enregistrement, le bouton Retour ramène à la page d'où le formulaire a été ouvert, jamais au formulaire.
 - **Dashboard** : onglets Scalp / Collection / Total ; total acheté, total vendu, stock restant, valeur du stock
   par catégorie, bénéfices, ROI sur les ventes (coûts d'acquisition réellement liés aux quantités vendues),
   ROI sur tous les achats (investissement total) ; graphiques.

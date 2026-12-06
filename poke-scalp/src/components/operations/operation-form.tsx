@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { PlusIcon } from "lucide-react";
+import { Loader2Icon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -19,16 +19,16 @@ import { useActionForm } from "@/hooks/use-action-form";
 import type { Lien } from "@/lib/fifo";
 import { aujourdhui, formatEuro } from "@/lib/format";
 import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation } from "@/lib/gradation";
-import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_LABEL } from "@/lib/labels";
+import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_AUTRE, TYPE_LABEL } from "@/lib/labels";
 import { type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
 import { produitParDefaut, produitsPourSerie } from "@/lib/produit";
 import { decomposerType, precisionsDe, produitCorrespond, typesPrincipaux } from "@/lib/type-item";
-import { createOperationAction, updateOperationAction } from "@/server/actions/operation.action";
+import { createOperationAction, createProduitAction, updateOperationAction } from "@/server/actions/operation.action";
 import { FLUX, TYPES_OPERATION, operationSchema, type OperationValues } from "@/schemas/operation.schema";
 import type { Catalogue, ProduitOption } from "@/server/services/catalogue.service";
 import { LiensPanel } from "./liens-panel";
 import { PhotoField } from "./photo-field";
-import { ProduitCombobox } from "./produit-combobox";
+import { ProduitCombobox, produitLabel } from "./produit-combobox";
 import { ProduitDialog } from "./produit-dialog";
 import { SerieCombobox } from "./serie-combobox";
 
@@ -80,6 +80,7 @@ export function OperationForm({
   );
   const [recherche, setRecherche] = useState("");
   const [dialogOuvert, setDialogOuvert] = useState(false);
+  const [creationLibre, startCreationLibre] = useTransition();
 
   const form = useForm<OperationValues>({ resolver: zodResolver(operationSchema), defaultValues });
   const { control, setValue } = form;
@@ -89,9 +90,11 @@ export function OperationForm({
     (values) => (mode.kind === "creation" ? createOperationAction(values) : updateOperationAction(mode.id, values)),
     (id) => {
       toast.success(mode.kind === "creation" ? "Opération enregistrée" : "Opération modifiée");
-      // replace : le bouton retour ne ramène pas au formulaire déjà enregistré.
+      // replace : le bouton retour ne ramène jamais au formulaire déjà enregistré, mais à la page
+      // d'où on l'a ouvert (bouton « + », stock, extension...).
       if (retour) router.replace(retour);
-      else router.push(`/operations/${id}`);
+      else if (mode.kind === "modification" && window.history.length > 1) revenirEnArriere(router);
+      else router.replace(`/operations/${id}`);
     }
   );
 
@@ -145,6 +148,8 @@ export function OperationForm({
 
   const typeCourant = catalogue.types.find((t) => t.id_type_item === typeItem);
   const nomLibreRequis = typeCourant?.nom_libre_requis ?? false;
+  // Type « Autre » : on choisit un article existant ou on écrit simplement le sien.
+  const estAutre = typeCourant?.libelle === TYPE_AUTRE;
   const carteGradee = nomLibreRequis && gradee;
   // Gold / Black Label : seulement pour les sociétés qui le proposent (ex. CCC).
   const avecLabel = catalogue.gradations.find((g) => g.id_gradation === idGradation)?.avec_label ?? false;
@@ -236,17 +241,47 @@ export function OperationForm({
     choisirProduit(produit);
   };
 
-  const produitCree = (produit: ProduitOption) => {
+  const produitCree = (produit: ProduitOption, libre = false) => {
     setProduits((liste) => [...liste, produit].sort((a, b) => a.nom.localeCompare(b.nom, "fr")));
     setType(decomposerType(catalogue.types, produit.id_type_item));
     choisirProduit(produit);
-    toast.success(`Produit « ${produit.nom} » créé (en attente de validation)`);
+    toast.success(libre ? `« ${produit.nom} » ajouté` : `Produit « ${produit.nom} » créé (en attente de validation)`);
+  };
+
+  // « Autre » : texte tapé qui ne correspond à aucun article existant -> proposé tel quel.
+  const texteLibre = recherche.trim();
+  const proposerTexteLibre =
+    estAutre &&
+    !verrouille &&
+    texteLibre.length > 0 &&
+    !produitsDuType.some((p) =>
+      [p.nom, produitLabel(p)].some((n) => n.localeCompare(texteLibre, "fr", { sensitivity: "base" }) === 0)
+    );
+  const utiliserTexteLibre = () =>
+    startCreationLibre(async () => {
+      const result = await createProduitAction({ nom: texteLibre, id_type_item: typeItem, id_serie: idSerie || null });
+      if (result.ok) produitCree(result.data, true);
+      else toast.error(result.error);
+    });
+
+  // Article « Autre » écrit mais pas encore ajouté : on l'ajoute avant d'enregistrer l'opération.
+  const envoyer = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (proposerTexteLibre && !idProduit) {
+      const result = await createProduitAction({ nom: texteLibre, id_type_item: typeItem, id_serie: idSerie || null });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      produitCree(result.data, true);
+    }
+    await onSubmit(e);
   };
 
   const changerLiens = useCallback((l: Lien[]) => setValue("liens", l, { shouldValidate: false }), [setValue]);
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex max-w-2xl flex-col gap-5">
+    <form noValidate onSubmit={envoyer} className="flex max-w-2xl flex-col gap-5">
       {formError && <FormAlert>{formError}</FormAlert>}
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -347,8 +382,8 @@ export function OperationForm({
           render={({ fieldState }) => (
             <Field data-invalid={fieldState.invalid || undefined}>
               <div className="flex items-center justify-between gap-2">
-                <FieldLabel htmlFor="id_produit">Produit</FieldLabel>
-                {typeItem && !verrouille && !nomLibreRequis && (
+                <FieldLabel htmlFor="id_produit">{estAutre ? "Article" : "Produit"}</FieldLabel>
+                {typeItem && !verrouille && !nomLibreRequis && !estAutre && (
                   <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={() => setDialogOuvert(true)}>
                     <PlusIcon />
                     Nouveau produit
@@ -363,8 +398,24 @@ export function OperationForm({
                 onInputChange={setRecherche}
                 disabled={!typeItem || verrouille}
                 invalid={fieldState.invalid}
-                placeholder={typeItem ? "Rechercher un produit" : "Choisis d'abord un type"}
+                placeholder={
+                  !typeItem ? "Choisis d'abord un type" : estAutre ? "Rechercher ou écrire un article" : "Rechercher un produit"
+                }
+                libre={estAutre}
               />
+              {proposerTexteLibre && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="h-11 justify-start md:h-9"
+                  onClick={utiliserTexteLibre}
+                  disabled={creationLibre}
+                >
+                  {creationLibre ? <Loader2Icon className="animate-spin" /> : <PlusIcon />}
+                  <span className="truncate">Utiliser « {texteLibre} »</span>
+                </Button>
+              )}
               <FieldError errors={[fieldState.error]} />
             </Field>
           )}
@@ -606,4 +657,10 @@ export function OperationForm({
       />
     </form>
   );
+}
+
+// Retour à la page précédente (celle d'où l'on a ouvert le formulaire), rechargée pour montrer la modification.
+function revenirEnArriere(router: ReturnType<typeof useRouter>) {
+  window.addEventListener("popstate", () => router.refresh(), { once: true });
+  router.back();
 }

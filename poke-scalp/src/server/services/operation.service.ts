@@ -150,6 +150,7 @@ export const operationService = {
       source_libelle: o.source_libelle,
       date_operation: o.date_operation,
       quantite_restante: o.quantite_restante ?? 0,
+      quantite_vendue: o.quantite_vendue ?? 0,
       quantite_ouverte: o.quantite_ouverte,
       ouvrable: peutOuvrir(o),
       prix_unitaire: Number(o.prix_unitaire),
