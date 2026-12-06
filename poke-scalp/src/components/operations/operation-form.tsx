@@ -184,6 +184,8 @@ export function OperationForm({
     const booster = provenance === "booster";
     setValue("prix_unitaire", booster ? 0 : NaN, { shouldValidate: booster });
     setValue("id_source", booster ? (sourceBooster?.id_source ?? "") : "", { shouldValidate: booster });
+    // Carte tirée d'un booster : par défaut seulement dans le Set ; achetée : affichée dans la collection.
+    setValue("afficher_collection", !booster);
   };
   // Achat d'une carte gradée : le prix de la gradation s'ajoute au prix de la carte.
   const gradationPayee = carteGradee && type === "achat";
@@ -586,6 +588,31 @@ export function OperationForm({
             onChange={choisirProvenance}
           />
         </Field>
+      )}
+
+      {type === "achat" && flux === "collection" && nomLibreRequis && (
+        <Controller
+          control={control}
+          name="afficher_collection"
+          render={({ field }) => (
+            <Field orientation="horizontal" className="items-start gap-3">
+              <input
+                id="afficher_collection"
+                type="checkbox"
+                checked={field.value}
+                onChange={(e) => field.onChange(e.target.checked)}
+                className="mt-0.5 size-5 shrink-0 accent-primary"
+              />
+              <div className="flex flex-col gap-0.5">
+                <FieldLabel htmlFor="afficher_collection">Afficher dans la collection ?</FieldLabel>
+                <p className="text-sm text-muted-foreground">
+                  Décochée : la carte compte dans l&apos;onglet Set de l&apos;extension, mais n&apos;apparaît pas dans ton stock
+                  Collection.
+                </p>
+              </div>
+            </Field>
+          )}
+        />
       )}
 
       {ouverteBooster ? (

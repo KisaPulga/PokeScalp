@@ -44,6 +44,7 @@ export function valeursDepuisOperation(o: Detail, liens: { id_operation_achat: s
     image_url: o.image_url,
     photo_perso: o.photo_perso,
     photo_perso_dos: o.photo_perso_dos,
+    afficher_collection: o.afficher_collection ?? true,
     quantite: o.quantite,
     // Le prix enregistré comprend la gradation : le formulaire les montre séparément.
     prix_unitaire: arrondi(Number(o.prix_unitaire) - Number(o.prix_gradation ?? 0)),

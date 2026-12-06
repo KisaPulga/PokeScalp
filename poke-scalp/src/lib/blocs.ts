@@ -35,11 +35,11 @@ export function periodeBloc(bloc: Pick<Bloc, "en_cours">, series: Pick<Serie, "d
 
 // Articles en stock par série (les boosters ouverts de la Collection ne sont plus en stock).
 export function stockParSerie(
-  lots: { id_serie: string | null; quantite_restante: number }[]
+  lots: { id_serie: string | null; quantite_restante: number; afficher: boolean }[]
 ): Map<string, number> {
   const parSerie = new Map<string, number>();
   for (const lot of lots) {
-    if (!lot.id_serie || lot.quantite_restante <= 0) continue;
+    if (!lot.id_serie || lot.quantite_restante <= 0 || !lot.afficher) continue;
     parSerie.set(lot.id_serie, (parSerie.get(lot.id_serie) ?? 0) + lot.quantite_restante);
   }
   return parSerie;

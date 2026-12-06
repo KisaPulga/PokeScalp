@@ -31,6 +31,8 @@ export type LotStock = {
   source_libelle: string;
   date_operation: string;
   quantite_restante: number;
+  // false : carte gardée seulement pour le Set (classeur), absente du stock.
+  afficher: boolean;
   // Articles déjà vendus : un achat lié à des ventes ne peut pas être supprimé.
   quantite_vendue: number;
   // Articles ouverts : sortis du stock, mais toujours comptés dans les achats.
@@ -101,12 +103,13 @@ export type LigneStock = {
   lots: LotStock[];
 };
 
-// Regroupe les lots par produit (et carte, avec sa gradation), par série et par flux. Les articles ouverts sont exclus.
+// Regroupe les lots par produit (et carte, avec sa gradation), par série et par flux. Les articles ouverts
+// et les cartes gardées seulement pour le Set sont exclus.
 // Valeur = Σ quantité restante × prix d'achat réel du lot (jamais de prix moyen).
 export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite: number; valeur: number } {
   const lignes = new Map<string, LigneStock>();
   for (const lot of lots) {
-    if (lot.quantite_restante <= 0) continue;
+    if (lot.quantite_restante <= 0 || !lot.afficher) continue;
     const cle = `${lot.flux}|${lot.id_produit}|${(lot.nom_libre ?? "").toLowerCase()}|${lot.id_gradation ?? ""}|${lot.note_gradation ?? ""}|${lot.label_gradation ?? ""}|${lot.id_serie ?? ""}`;
     let ligne = lignes.get(cle);
     if (!ligne) {

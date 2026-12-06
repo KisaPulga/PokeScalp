@@ -41,6 +41,8 @@ async function normaliser(values: OperationValues) {
     prix_gradation: prixGradation,
     // Photo du dos : achat d'une carte uniquement.
     photo_perso_dos: achatCarte ? values.photo_perso_dos : null,
+    // Masquer du stock : seulement une carte achetée en Collection.
+    afficher_collection: achatCarte && values.flux === "collection" ? values.afficher_collection : true,
     nom_libre: carte ? nomLibre : null,
     // null = carte loose (ou produit qui n'est pas une carte).
     id_gradation: gradee ? values.id_gradation : null,
@@ -88,6 +90,7 @@ function achatData(v: Awaited<ReturnType<typeof normaliser>>) {
     photo_perso: v.photo_perso,
     prix_gradation: v.prix_gradation,
     photo_perso_dos: v.photo_perso_dos,
+    afficher_collection: v.afficher_collection,
   };
 }
 
@@ -151,6 +154,7 @@ export const operationService = {
       date_operation: o.date_operation,
       quantite_restante: o.quantite_restante ?? 0,
       quantite_vendue: o.quantite_vendue ?? 0,
+      afficher: o.afficher_collection,
       quantite_ouverte: o.quantite_ouverte,
       ouvrable: peutOuvrir(o),
       prix_unitaire: Number(o.prix_unitaire),
