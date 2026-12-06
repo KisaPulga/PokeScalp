@@ -13,6 +13,7 @@ import { OuvertureButton } from "@/components/stock/ouverture-button";
 import { FluxBadge, PendingBadge, TypeBadge } from "@/components/operations/operation-badges";
 import { formatDate, formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
 import { beneficeOperation, nomOperation, sousTitre } from "@/lib/operation";
+import { TYPE_AUTRE } from "@/lib/labels";
 import { peutOuvrir } from "@/lib/stock";
 import { cheminRetour, hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -61,7 +62,7 @@ async function Detail({ params, searchParams }: PageProps<"/operations/[id]">) {
       <div className="flex flex-wrap items-center gap-1.5">
         <TypeBadge type={o.type_operation} />
         <FluxBadge flux={o.flux} />
-        {o.produit_statut === "pending" && <PendingBadge />}
+        {o.produit_statut === "pending" && o.type_libelle !== TYPE_AUTRE && <PendingBadge />}
       </div>
       <PageHeader
         title={nomOperation(o)}

@@ -31,6 +31,8 @@ export type LotStock = {
   source_libelle: string;
   date_operation: string;
   quantite_restante: number;
+  // Articles déjà vendus : un achat lié à des ventes ne peut pas être supprimé.
+  quantite_vendue: number;
   // Articles ouverts : sortis du stock, mais toujours comptés dans les achats.
   quantite_ouverte: number;
   // Scellé / booster de la Collection : peut être ouvert.

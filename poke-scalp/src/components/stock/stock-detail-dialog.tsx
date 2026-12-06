@@ -10,6 +10,7 @@ import { FLUX_LABEL } from "@/lib/labels";
 import type { LigneStock } from "@/lib/stock";
 import { sousTitre } from "@/lib/operation";
 import { hrefAvec } from "@/lib/url";
+import { DeleteOperationButton } from "@/components/operations/delete-operation-button";
 import { OuvertureButton } from "./ouverture-button";
 
 // Détail d'un article en stock : un lot par achat (date, source, quantité restante × prix d'achat).
@@ -83,6 +84,13 @@ export function StockDetailDialog({
             </ul>
             <DialogFooter>
               {/* Un seul achat : on peut le modifier directement. Plusieurs : chaque ligne ci-dessus mène à son achat. */}
+              {ligne.lots.length === 1 && ligne.lots[0].quantite_vendue === 0 && (
+                <DeleteOperationButton
+                  id={ligne.lots[0].id_operation}
+                  description={`L'achat « ${ligne.nom} » sera définitivement supprimé.`}
+                  onDeleted={onClose}
+                />
+              )}
               {ligne.lots.length === 1 && (
                 <Link
                   href={hrefAvec(`/operations/${ligne.lots[0].id_operation}/modifier`, {}, { retour })}

@@ -10,5 +10,8 @@ export const TYPE_LABEL: Record<Enums<"type_operation">, string> = {
   vente: "Vente",
 };
 
+// Type d'article libre : chacun écrit l'article qu'il veut (créé pour lui seul s'il n'existe pas encore).
+export const TYPE_AUTRE = "Autre";
+
 // Source d'une carte tirée d'un booster ouvert : pas de prix d'achat (coût 0).
 export const SOURCE_BOOSTER = "Booster ouvert";
