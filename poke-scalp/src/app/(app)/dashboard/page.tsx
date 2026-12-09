@@ -122,7 +122,7 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
       <Filtres filtres={filtres} annee={d.annee} annees={d.annees} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <DepensesCard depenses={t.depenses} nbAchats={t.nbAchats} repartition={t.repartition} />
+        <DepensesCard depenses={t.depenses} nbAchats={t.nbAchats} repartition={t.repartition} recupere={t.ventesSansAchat} />
         <StatCard
           label="Ventes"
           value={formatEuro(t.ventes)}
@@ -142,7 +142,11 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
         <StatCard
           label="Ouvert"
           value={formatEuro(t.ouvert)}
-          hint={`${pluriel(t.nbOuverts, "article ouvert", "articles ouverts")} · hors stock`}
+          hint={
+            t.ventesSansAchat > 0
+              ? `${pluriel(t.nbOuverts, "article ouvert", "articles ouverts")} · ${formatEuro(t.ventesSansAchat)} récupérés en revente`
+              : `${pluriel(t.nbOuverts, "article ouvert", "articles ouverts")} · hors stock`
+          }
         />
         <StatCard
           label="ROI ventes"

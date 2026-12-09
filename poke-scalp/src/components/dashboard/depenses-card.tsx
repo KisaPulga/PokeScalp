@@ -15,13 +15,18 @@ export function DepensesCard({
   depenses,
   nbAchats,
   repartition,
+  recupere,
 }: {
   depenses: number;
   nbAchats: number;
   repartition: Repartition;
+  // Ventes sans achat lié (cartes tirées des ouvertures, revendues) : l'argent récupéré sur l'ouvert.
+  recupere: number;
 }) {
   const parts = PARTS.map((p) => ({ ...p, valeur: repartition[p.cle] }));
   const part = (valeur: number) => (depenses > 0 ? valeur / depenses : 0);
+  // Dans la barre, la part récupérée ne peut pas dépasser l'ouvert.
+  const recupereBarre = Math.min(recupere, repartition.ouvert);
 
   return (
     <Card className="col-span-2 gap-3 p-4 lg:col-span-3">
@@ -45,10 +50,23 @@ export function DepensesCard({
               .map((p) => (
                 <div
                   key={p.cle}
-                  title={`${p.label} : ${formatEuro(p.valeur)} (${formatPart(part(p.valeur))})`}
-                  className="h-full min-w-1 first:rounded-l-full last:rounded-r-full"
+                  title={`${p.label} : ${formatEuro(p.valeur)} (${formatPart(part(p.valeur))})${
+                    p.cle === "ouvert" && recupere > 0 ? ` · ${formatEuro(recupere)} récupérés en revente` : ""
+                  }`}
+                  className="flex h-full min-w-1 first:rounded-l-full last:rounded-r-full"
                   style={{ width: `${part(p.valeur) * 100}%`, background: p.couleur }}
-                />
+                >
+                  {p.cle === "ouvert" && recupereBarre > 0 && (
+                    // Hachures : la part de l'ouvert déjà revendue (cartes tirées).
+                    <div
+                      className="h-full"
+                      style={{
+                        width: `${(recupereBarre / p.valeur) * 100}%`,
+                        background: `repeating-linear-gradient(135deg, ${p.couleur} 0 3px, #c9c1ff 3px 5px)`,
+                      }}
+                    />
+                  )}
+                </div>
               ))}
           </div>
           <ul className="grid gap-2 sm:grid-cols-3">
@@ -62,6 +80,22 @@ export function DepensesCard({
                     <span className="text-muted-foreground tabular-nums"> · {formatPart(part(p.valeur))}</span>
                   </span>
                   <span className="text-xs text-muted-foreground">{p.aide}</span>
+                  {p.cle === "ouvert" && recupere > 0 && (
+                    <span className="mt-0.5 flex items-center gap-1.5 text-xs">
+                      <span
+                        aria-hidden
+                        className="size-2.5 shrink-0 rounded-sm"
+                        style={{ background: `repeating-linear-gradient(135deg, ${p.couleur} 0 2px, #c9c1ff 2px 4px)` }}
+                      />
+                      <span>
+                        dont <span className="font-medium tabular-nums">{formatEuro(recupere)}</span> récupérés en
+                        revente
+                        {p.valeur > 0 && (
+                          <span className="text-muted-foreground tabular-nums"> · {formatPart(recupere / p.valeur)}</span>
+                        )}
+                      </span>
+                    </span>
+                  )}
                 </span>
               </li>
             ))}
