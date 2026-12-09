@@ -161,7 +161,9 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   par catégorie, bénéfices, ROI sur les ventes (coûts d'acquisition réellement liés aux quantités vendues),
   ROI sur tous les achats (investissement total) ; graphiques. **Décision du 2026-12-09 :** la carte Dépenses (pleine
   largeur) montre une barre de répartition des achats de la période : Vendu (coût d'achat vendu) + Ouvert + Restant
-  (stock ou classeur) = dépenses ; carte « Ouvert » (argent des articles ouverts, hors stock).
+  (stock ou classeur) = dépenses ; carte « Ouvert » (argent des articles ouverts, hors stock). Les ventes sans
+  achat lié sont montrées comme « récupérées en revente » sur l'ouvert (hachures dans la part Ouvert, plafonnées à
+  l'ouvert), sans changer le total des dépenses.
 - **Profil** : pseudo, infos du compte, export Excel (uniquement les opérations dont la source a
   `est_plateforme = true`), déconnexion.
 
