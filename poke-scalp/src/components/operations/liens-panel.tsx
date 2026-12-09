@@ -124,7 +124,7 @@ export function LiensPanel({
   const stock = achats?.reduce((sum, a) => sum + a.disponible, 0) ?? 0;
   const sansAchat = Math.max(0, quantiteValide - lie);
   const cout = achats ? coutLie(liens, achats) : 0;
-  const benefice = Number.isFinite(prixUnitaire) ? beneficeVente(prixUnitaire, lie, cout) : null;
+  const benefice = Number.isFinite(prixUnitaire) ? beneficeVente(prixUnitaire, quantiteValide, cout) : null;
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-border bg-card/50 p-4" aria-labelledby="liens-titre">
@@ -206,7 +206,7 @@ export function LiensPanel({
             <span className="font-medium tabular-nums">
               {lie} / {quantiteValide}
             </span>
-            {lie > 0 && benefice !== null && (
+            {quantiteValide > 0 && benefice !== null && (
               <>
                 <span className="text-muted-foreground"> · bénéfice </span>
                 <span className={cn("font-medium tabular-nums", benefice > 0 && "text-success", benefice < 0 && "text-loss")}>
@@ -217,7 +217,7 @@ export function LiensPanel({
           </p>
           {sansAchat > 0 && (
             <p className="text-muted-foreground">
-              {pluriel(sansAchat, "article")} sans achat associé : hors stock, hors bénéfice et ROI.
+              {pluriel(sansAchat, "article")} sans achat associé : coût 0, leur prix compte entièrement en bénéfice.
             </p>
           )}
         </div>

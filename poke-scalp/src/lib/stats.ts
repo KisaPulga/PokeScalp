@@ -114,7 +114,8 @@ export function cases({ debut, fin, granularite }: Intervalle): { cle: string; l
 }
 
 function beneficeDe(o: OperationStat): number {
-  return (o.quantite_liee ?? 0) * o.prix_unitaire - (o.cout_lie ?? 0);
+  // Articles sans achat associé : coût 0, leur vente est un bénéfice pur.
+  return o.quantite * o.prix_unitaire - (o.cout_lie ?? 0);
 }
 
 export function calculerStats(operations: OperationStat[], inter: Intervalle): { points: PointStat[]; totaux: Totaux } {

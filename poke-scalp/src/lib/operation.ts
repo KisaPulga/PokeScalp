@@ -23,10 +23,10 @@ export function sousTitre(
     .join(" · ");
 }
 
-// Bénéfice d'une vente sur ses articles liés (null pour un achat ou une vente sans lien).
+// Bénéfice d'une vente (null pour un achat) : les articles sans achat associé comptent comme bénéfice pur.
 export function beneficeOperation(o: Detail): number | null {
-  if (o.type_operation !== "vente" || !o.quantite_liee) return null;
-  return beneficeVente(Number(o.prix_unitaire), o.quantite_liee, Number(o.cout_lie ?? 0));
+  if (o.type_operation !== "vente") return null;
+  return beneficeVente(Number(o.prix_unitaire), o.quantite, Number(o.cout_lie ?? 0));
 }
 
 // Valeurs de départ du formulaire de modification, à partir d'une opération enregistrée.
