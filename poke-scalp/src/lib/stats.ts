@@ -1,6 +1,6 @@
 // Statistiques du dashboard (fonctions pures, sans accès base).
-// Règles : jamais de prix moyen ; le bénéfice d'une vente ne porte que sur ses articles
-// liés à un achat (coût réel), et il est compté à la date de la vente.
+// Règles : jamais de prix moyen ; le bénéfice d'une vente = son prix moins le coût réel des achats liés
+// (un article sans achat associé coûte 0), compté à la date de la vente.
 
 import { arrondi } from "./fifo";
 
@@ -15,7 +15,14 @@ export type OperationStat = {
   prix_unitaire: number;
   quantite_liee: number | null;
   cout_lie: number | null;
+  // Achat : articles vendus, ouverts et encore là (stock ou classeur).
+  quantite_vendue?: number | null;
+  quantite_ouverte?: number | null;
+  quantite_restante?: number | null;
 };
+
+// Où est passé l'argent des achats : vendu + ouvert + restant = dépenses (au prix d'achat réel).
+export type Repartition = { vendu: number; ouvert: number; restant: number };
 
 export type Intervalle = { debut: string; fin: string; granularite: Granularite };
 
@@ -29,6 +36,10 @@ export type Totaux = {
   ventesSansAchat: number;
   nbAchats: number;
   nbVentes: number;
+  // Achats de la période : argent des articles ouverts, et leur nombre.
+  ouvert: number;
+  nbOuverts: number;
+  repartition: Repartition;
   // null quand le dénominateur est nul (pas de ROI calculable)
   roiVentes: number | null;
   roiAchats: number | null;
@@ -123,6 +134,7 @@ export function calculerStats(operations: OperationStat[], inter: Intervalle): {
     cases(inter).map(({ cle, label }) => [cle, { cle, label, depenses: 0, ventes: 0, benefice: 0 }])
   );
   const t = { depenses: 0, ventes: 0, benefice: 0, coutLie: 0, ventesSansAchat: 0, nbAchats: 0, nbVentes: 0 };
+  const r = { vendu: 0, ouvert: 0, restant: 0, nbOuverts: 0 };
 
   for (const o of operations) {
     if (o.date_operation < inter.debut || o.date_operation > inter.fin) continue;
@@ -131,6 +143,13 @@ export function calculerStats(operations: OperationStat[], inter: Intervalle): {
     if (o.type_operation === "achat") {
       t.depenses += total;
       t.nbAchats += 1;
+      const vendus = o.quantite_vendue ?? 0;
+      const ouverts = o.quantite_ouverte ?? 0;
+      r.vendu += vendus * o.prix_unitaire;
+      r.ouvert += ouverts * o.prix_unitaire;
+      r.nbOuverts += ouverts;
+      // Le reste (encore en stock ou dans le classeur) : ce qui n'est ni vendu ni ouvert.
+      r.restant += (o.quantite_restante ?? o.quantite - vendus - ouverts) * o.prix_unitaire;
       if (point) point.depenses += total;
     } else {
       const benefice = beneficeDe(o);
@@ -161,6 +180,9 @@ export function calculerStats(operations: OperationStat[], inter: Intervalle): {
       ventesSansAchat: arrondi(t.ventesSansAchat),
       nbAchats: t.nbAchats,
       nbVentes: t.nbVentes,
+      ouvert: arrondi(r.ouvert),
+      nbOuverts: r.nbOuverts,
+      repartition: { vendu: arrondi(r.vendu), ouvert: arrondi(r.ouvert), restant: arrondi(r.restant) },
       // ROI sur les ventes : bénéfice / coût d'acquisition réellement lié aux articles vendus.
       roiVentes: t.coutLie > 0 ? t.benefice / t.coutLie : null,
       // ROI sur tous les achats : bénéfice / investissement total de la période.

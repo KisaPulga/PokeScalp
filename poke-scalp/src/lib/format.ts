@@ -56,3 +56,10 @@ export function formatEuroCompact(value: number): string {
 export function formatPourcent(value: number): string {
   return pourcent.format(value);
 }
+
+const part = new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 0 });
+
+// Part d'un total, sans signe : « 19 % ».
+export function formatPart(value: number): string {
+  return part.format(value);
+}

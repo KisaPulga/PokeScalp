@@ -71,7 +71,9 @@ export const operationRepository = {
     return toutesLesLignes((from, to) => {
       let query = supabase
         .from("operation_detail")
-        .select("type_operation, date_operation, quantite, prix_unitaire, quantite_liee, cout_lie")
+        .select(
+          "type_operation, date_operation, quantite, prix_unitaire, quantite_liee, cout_lie, quantite_vendue, quantite_ouverte, quantite_restante"
+        )
         .gte("date_operation", debut)
         .lte("date_operation", fin);
       if (flux) query = query.eq("flux", flux);
