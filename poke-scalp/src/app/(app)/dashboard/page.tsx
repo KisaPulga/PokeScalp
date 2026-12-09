@@ -131,7 +131,7 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
               : pluriel(t.nbVentes, "vente")
           }
         />
-        <StatCard label="Bénéfice" value={formatEuroSigne(t.benefice)} tone={tone(t.benefice)} hint="Sur les articles liés" />
+        <StatCard label="Bénéfice" value={formatEuroSigne(t.benefice)} tone={tone(t.benefice)} hint={t.ventesSansAchat > 0 ? "Ventes sans achat associé comptées en bénéfice pur" : "Ventes moins coût d'achat lié"} />
         <StatCard
           label="Stock actuel"
           value={formatEuro(d.stock.valeur)}

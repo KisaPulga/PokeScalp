@@ -39,9 +39,11 @@ export function coutLie(liens: Lien[], achats: Pick<AchatDisponible, "id_operati
   return arrondi(liens.reduce((sum, l) => sum + l.quantite * (prix.get(l.id_operation_achat) ?? 0), 0));
 }
 
-// Bénéfice d'une vente : seuls les articles liés à un achat comptent.
-export function beneficeVente(prixUnitaireVente: number, quantiteLiee: number, coutLieTotal: number): number {
-  return arrondi(quantiteLiee * prixUnitaireVente - coutLieTotal);
+// Bénéfice d'une vente : prix de tous les articles vendus moins le coût des achats liés. Un article sans achat
+// associé (tiré d'un booster ouvert, acheté avant l'app...) n'a pas de coût : sa vente est un bénéfice pur
+// (la dépense a déjà été comptée ailleurs, ex. le booster ouvert).
+export function beneficeVente(prixUnitaireVente: number, quantiteVendue: number, coutLieTotal: number): number {
+  return arrondi(quantiteVendue * prixUnitaireVente - coutLieTotal);
 }
 
 export function arrondi(value: number): number {

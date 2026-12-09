@@ -112,8 +112,9 @@ Contraintes sur Lier :
 - une vente peut être liée à plusieurs achats, un achat à plusieurs ventes ;
 - Σ quantités liées d'une vente ≤ quantité vendue. **Décision du 2026-12-05 (remplace « exactement égale ») :**
   une vente peut être liée partiellement ou pas du tout (articles achetés avant l'app, cadeaux…). La partie non
-  liée n'a pas de coût connu : elle ne touche pas au stock et n'entre ni dans le bénéfice ni dans le ROI ; elle
-  est comptée dans le total vendu et signalée comme « vente sans achat associé » ;
+  liée ne touche pas au stock et est signalée comme « vente sans achat associé ». **Décision du 2026-12-09 :** elle
+  compte comme un bénéfice pur (coût 0) : ex. un booster ouvert est une dépense, la vente des cartes tirées est du
+  bénéfice ; sur le total, le résultat est exact ;
 - Σ quantités liées d'un achat ≤ quantité achetée ;
 - même utilisateur, même flux, même produit (et même `nom_libre` pour les cartes) ;
 - une vente ne peut pas être antérieure à l'achat ;

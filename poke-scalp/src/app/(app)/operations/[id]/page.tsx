@@ -194,7 +194,7 @@ function ResumeVente({ operation: o }: { operation: OperationAvecLiens["operatio
       </Info>
       {lie < o.quantite && (
         <p className="col-span-full text-sm text-muted-foreground">
-          {pluriel(o.quantite - lie, "article")} sans achat associé : non comptés dans le bénéfice, le ROI et le stock.
+          {pluriel(o.quantite - lie, "article")} sans achat associé : coût 0, leur prix compte entièrement en bénéfice.
         </p>
       )}
     </>
