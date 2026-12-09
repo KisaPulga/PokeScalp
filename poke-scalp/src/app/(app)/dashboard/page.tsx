@@ -9,6 +9,7 @@ import { SegmentedLinks } from "@/components/segmented";
 import { StatCard } from "@/components/stat-card";
 import { AnneeSelect } from "@/components/dashboard/annee-select";
 import { EvolutionCharts } from "@/components/dashboard/evolution-charts";
+import { DepensesCard } from "@/components/dashboard/depenses-card";
 import { StockCategories } from "@/components/dashboard/stock-categories";
 import { formatDate, formatEuro, formatEuroSigne, formatPourcent, pluriel } from "@/lib/format";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
@@ -121,7 +122,7 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
       <Filtres filtres={filtres} annee={d.annee} annees={d.annees} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatCard label="Dépenses" value={formatEuro(t.depenses)} hint={pluriel(t.nbAchats, "achat")} />
+        <DepensesCard depenses={t.depenses} nbAchats={t.nbAchats} repartition={t.repartition} />
         <StatCard
           label="Ventes"
           value={formatEuro(t.ventes)}
@@ -137,6 +138,11 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
           value={formatEuro(d.stock.valeur)}
           hint={`${pluriel(d.stock.quantite, "article")}, au prix d'achat`}
           href={hrefAvec("/stock", {}, { flux: filtres.flux }, { flux: "tout" })}
+        />
+        <StatCard
+          label="Ouvert"
+          value={formatEuro(t.ouvert)}
+          hint={`${pluriel(t.nbOuverts, "article ouvert", "articles ouverts")} · hors stock`}
         />
         <StatCard
           label="ROI ventes"

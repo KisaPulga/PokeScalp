@@ -159,7 +159,9 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   Après l'enregistrement, le bouton Retour ramène à la page d'où le formulaire a été ouvert, jamais au formulaire.
 - **Dashboard** : onglets Scalp / Collection / Total ; total acheté, total vendu, stock restant, valeur du stock
   par catégorie, bénéfices, ROI sur les ventes (coûts d'acquisition réellement liés aux quantités vendues),
-  ROI sur tous les achats (investissement total) ; graphiques.
+  ROI sur tous les achats (investissement total) ; graphiques. **Décision du 2026-12-09 :** la carte Dépenses (pleine
+  largeur) montre une barre de répartition des achats de la période : Vendu (coût d'achat vendu) + Ouvert + Restant
+  (stock ou classeur) = dépenses ; carte « Ouvert » (argent des articles ouverts, hors stock).
 - **Profil** : pseudo, infos du compte, export Excel (uniquement les opérations dont la source a
   `est_plateforme = true`), déconnexion.
 
