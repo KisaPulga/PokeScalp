@@ -2,7 +2,7 @@ import "server-only";
 import { operationRepository } from "../repositories/operation.repository";
 import { throwIfDbError } from "../error";
 import { arrondi } from "@/lib/fifo";
-import { optionsPeriode, periodeChoisie } from "@/lib/periode";
+import { periodeChoisie, selectsPeriode } from "@/lib/periode";
 import { aujourdhuiParis, calculerStats, intervalle, stockParCategorie } from "@/lib/stats";
 import type { DashboardFiltres } from "@/schemas/dashboard.schema";
 
@@ -19,7 +19,7 @@ export const dashboardService = {
 
     // Semaine, mois ou année précis : proposés de la première opération à aujourd'hui (le plus récent d'abord).
     const choisie = periodeChoisie(filtres, premiereDate, aujourdhui);
-    const options = optionsPeriode(filtres.periode, premiereDate, aujourdhui);
+    const selects = selectsPeriode(filtres.periode, choisie, premiereDate, aujourdhui);
 
     const inter = intervalle(filtres.periode, choisie, aujourdhui, premiereDate);
     const [operations, stock] = await Promise.all([
@@ -39,7 +39,7 @@ export const dashboardService = {
       vide: premiereDate === null,
       intervalle: inter,
       choisie,
-      options,
+      selects,
       points,
       totaux,
       stock: {

@@ -159,7 +159,7 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   par son achat le plus récent, ou le plus ancien) ; prix = valeur affichée sur la tuile.
 - **Historique** : onglets Scalp / Collection / Tout, filtres Tout / Achats / Ventes ; recherche, modification,
   suppression, détail d'une opération. **Décision du 2026-12-17 :** filtre de période Semaine / Mois / Année / Tout
-  (Tout par défaut), avec une liste pour choisir une semaine (du lundi au dimanche), un mois ou une année précis.
+  (Tout par défaut), avec les mêmes listes en cascade que le dashboard.
 - **Ajouter une opération** : flux, type, produit, type d'article, quantité, prix unitaire, date, source,
   nom libre si nécessaire. Pour une vente : achats disponibles, FIFO proposé, stock disponible affiché.
   Produit inexistant → proposer de le créer en `pending`.
@@ -170,11 +170,14 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   par catégorie, bénéfices, ROI sur les ventes (coûts d'acquisition réellement liés aux quantités vendues),
   ROI sur tous les achats (investissement total) ; graphiques. **Décision du 2026-12-09 :** la carte Dépenses (pleine
   largeur) montre une barre de répartition des achats de la période : Vendu (coût d'achat vendu) + Ouvert + Restant
-  (stock ou classeur) = dépenses ; carte « Ouvert » (argent des articles ouverts, hors stock). Les ventes sans
-  achat lié sont montrées comme « récupérées en revente » sur l'ouvert (hachures dans la part Ouvert, plafonnées à
-  l'ouvert), sans changer le total des dépenses.
+  (stock ou classeur) = dépenses ; carte « Ouvert » (argent des articles ouverts, hors stock), cliquable : elle
+  mène au stock avec la liste des articles ouverts affichée. **Décision du 2026-12-17 :** sous la barre, une jauge
+  « Non vendu » (ouvert + restant, en gris) avec en vert la part couverte par le bénéfice de la période ; la part
+  « récupérée en revente » de l'ouvert est retirée.
   **Décision du 2026-12-17 :** Semaine et Mois sont une semaine (lundi–dimanche) ou un mois du calendrier, choisis
-  dans une liste comme l'année (la courante par défaut). Un seul graphique : dépenses, ventes et bénéfice en colonnes
+  dans des listes en cascade sous les onglets (la période courante par défaut) : Semaine → semaine + mois
+  + année (seulement les semaines du mois choisi, une semaine à cheval sur deux mois apparaît dans les deux) ;
+  Mois → mois + année ; Année → année. Un seul graphique : dépenses, ventes et bénéfice en colonnes
   côte à côte (bénéfice sous zéro quand il est négatif). Couleurs : achats / dépenses en rouge, ventes en rose, vert réservé au bénéfice ; dans le tableau,
   0 € reste blanc. Barre des dépenses : Vendu rose (#ff3db8, comme les ventes), Ouvert jaune, Restant dans l'orange de l'app (#ffaf40).
 - **Profil** : pseudo, infos du compte, export Excel (uniquement les opérations dont la source a
