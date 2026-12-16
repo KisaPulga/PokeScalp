@@ -174,9 +174,9 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   achat lié sont montrées comme « récupérées en revente » sur l'ouvert (hachures dans la part Ouvert, plafonnées à
   l'ouvert), sans changer le total des dépenses.
   **Décision du 2026-12-17 :** Semaine et Mois sont une semaine (lundi–dimanche) ou un mois du calendrier, choisis
-  dans une liste comme l'année (la courante par défaut). Un seul graphique : dépenses et ventes en barres, bénéfice
-  en courbe. Couleurs : achats / dépenses en rouge, ventes en rose, vert réservé au bénéfice ; dans le tableau,
-  0 € reste blanc. Barre des dépenses : Vendu rose, Ouvert jaune, Restant orange.
+  dans une liste comme l'année (la courante par défaut). Un seul graphique : dépenses, ventes et bénéfice en colonnes
+  côte à côte (bénéfice sous zéro quand il est négatif). Couleurs : achats / dépenses en rouge, ventes en rose, vert réservé au bénéfice ; dans le tableau,
+  0 € reste blanc. Barre des dépenses : Vendu rose (#ff3db8, comme les ventes), Ouvert jaune, Restant dans l'orange de l'app (#ffaf40).
 - **Profil** : pseudo, infos du compte, export Excel (uniquement les opérations dont la source a
   `est_plateforme = true`), déconnexion.
 

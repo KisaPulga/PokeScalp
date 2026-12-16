@@ -82,7 +82,7 @@
   --success-foreground: oklch(0.16 0.03 155);
   --loss: oklch(0.67 0.21 25);
   /* Rose des ventes (validé à côté du rouge des dépenses et du vert du bénéfice, daltonisme compris). */
-  --vente: #e35fc6;
+  --vente: #ff3db8;
   --vente-foreground: oklch(0.18 0.04 340);
   --destructive: oklch(0.64 0.22 25);
 
