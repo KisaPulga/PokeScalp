@@ -152,6 +152,34 @@ export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite
   };
 }
 
+// Ordre des tuiles du stock. Date = date d'achat des lots (une ligne à plusieurs lots se classe par son achat
+// le plus récent, ou le plus ancien pour « Plus ancien ») ; prix = valeur affichée sur la tuile.
+export const TRIS_STOCK = [
+  { value: "recent", label: "Plus récent en haut" },
+  { value: "ancien", label: "Plus ancien en haut" },
+  { value: "cher", label: "Plus cher en haut" },
+  { value: "moins-cher", label: "Moins cher en haut" },
+] as const;
+export type TriStock = (typeof TRIS_STOCK)[number]["value"];
+export const TRI_STOCK_DEFAUT: TriStock = "recent";
+
+export function estTriStock(valeur: unknown): valeur is TriStock {
+  return TRIS_STOCK.some((t) => t.value === valeur);
+}
+
+export function trierLignes(lignes: LigneStock[], tri: TriStock): LigneStock[] {
+  const dates = (l: LigneStock) => l.lots.map((lot) => lot.date_operation).sort();
+  const plusRecente = (l: LigneStock) => dates(l).at(-1) ?? "";
+  const plusAncienne = (l: LigneStock) => dates(l)[0] ?? "";
+  const comparer: (a: LigneStock, b: LigneStock) => number = {
+    recent: (a: LigneStock, b: LigneStock) => plusRecente(b).localeCompare(plusRecente(a)),
+    ancien: (a: LigneStock, b: LigneStock) => plusAncienne(a).localeCompare(plusAncienne(b)),
+    cher: (a: LigneStock, b: LigneStock) => b.valeur - a.valeur,
+    "moins-cher": (a: LigneStock, b: LigneStock) => a.valeur - b.valeur,
+  }[tri];
+  return [...lignes].sort((a, b) => comparer(a, b) || a.nom.localeCompare(b.nom, "fr"));
+}
+
 // Articles ouverts (hors stock) : les achats concernés et l'argent qu'on y a mis.
 export function recapOuverts(lots: LotStock[]): { lots: LotStock[]; quantite: number; valeur: number } {
   const ouverts = lots
