@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition, type ChangeEvent } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore, useTransition, type ChangeEvent } from "react";
 import Image from "next/image";
 import { CameraIcon, ImageIcon, Loader2Icon, SearchIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -14,6 +14,22 @@ import { compresserPhoto } from "@/lib/compresser-photo";
 import { type GenrePhoto, type PhotoCatalogue, filtrerPhotos } from "@/lib/photo";
 import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
 import { deposerPhotoAction, photosSerieAction, supprimerPhotoAction } from "@/server/actions/photo.action";
+
+// Écran d'ordinateur / tablette (sm) : le catalogue s'ouvre dans une fenêtre. Sur téléphone, il s'ouvre dans la
+// page : Safari iOS ne fait pas défiler une grille dans une fenêtre par-dessus la page (le doigt fait défiler la
+// page derrière), alors que la page elle-même défile toujours.
+const GRAND_ECRAN = "(min-width: 640px)";
+function useGrandEcran() {
+  return useSyncExternalStore(
+    (rappel) => {
+      const media = window.matchMedia(GRAND_ECRAN);
+      media.addEventListener("change", rappel);
+      return () => media.removeEventListener("change", rappel);
+    },
+    () => window.matchMedia(GRAND_ECRAN).matches,
+    () => false
+  );
+}
 
 // Au-delà, on demande d'affiner la recherche (une extension peut compter plusieurs centaines de cartes).
 const MAX_AFFICHEES = 400;
@@ -105,9 +121,10 @@ export function PhotoField({
   dos?: { chemin: string | null; onChange: (chemin: string | null) => void; urlInitiale: string | null };
 }) {
   const [ouvert, setOuvert] = useState(false);
-  // La grille n'est affichée qu'une fois l'animation d'ouverture finie : sur Safari iOS, une zone qui défile
-  // affichée pendant l'animation reste bloquée (on ne peut pas descendre) jusqu'au prochain rendu.
-  const [pret, setPret] = useState(false);
+  const grandEcran = useGrandEcran();
+  const champRef = useRef<HTMLDivElement>(null);
+  // Téléphone : à l'ouverture, la page descend jusqu'au catalogue.
+  const versCatalogue = useCallback((el: HTMLElement | null) => el?.scrollIntoView({ block: "start" }), []);
   const [recherche, setRecherche] = useState("");
   const [chargement, setChargement] = useState<Chargement | null>(null);
   const [pending, startTransition] = useTransition();
@@ -131,14 +148,70 @@ export function PhotoField({
   const choisir = (url: string, photo: PhotoCatalogue) => {
     perso.retirer();
     onChange(url, photo);
+    fermer();
+  };
+
+  // Téléphone : on revient au champ Photo.
+  const fermer = () => {
     setOuvert(false);
+    if (!grandEcran) champRef.current?.scrollIntoView({ block: "center" });
   };
 
   const trouvees = actuel?.etat === "ok" ? filtrerPhotos(actuel.photos, recherche) : [];
+  const champRecherche = (
+    <InputGroup className="h-11 shrink-0 bg-background md:h-10">
+      <InputGroupAddon>
+        <SearchIcon />
+      </InputGroupAddon>
+      <InputGroupInput
+        type="search"
+        aria-label="Rechercher une photo"
+        placeholder={genre === "carte" ? "Nom ou numéro de la carte" : "Ex. Elite Trainer Box, Bundle…"}
+        value={recherche}
+        onChange={(e) => setRecherche(e.target.value)}
+        // Sur téléphone, la recherche est dans le formulaire : Entrée ne doit pas l'envoyer.
+        onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+        maxLength={100}
+      />
+    </InputGroup>
+  );
+  const grille = (
+    <>
+      {pending || !actuel ? (
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="aspect-[3/4] rounded-lg" />
+          ))}
+        </div>
+      ) : actuel.etat === "erreur" ? (
+        <p className="py-6 text-center text-sm text-destructive">{actuel.message}</p>
+      ) : trouvees.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          {actuel.photos.length === 0
+            ? "Pas de photo disponible pour cette extension."
+            : "Aucune photo ne correspond à ta recherche."}
+        </p>
+      ) : (
+        <>
+          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {trouvees.slice(0, MAX_AFFICHEES).map((photo) => (
+              <PhotoChoix key={photo.id} photo={photo} choisie={value} onChoisir={choisir} />
+            ))}
+          </ul>
+          {trouvees.length > MAX_AFFICHEES && (
+            <p className="py-3 text-center text-xs text-muted-foreground">
+              {trouvees.length - MAX_AFFICHEES} autres : affine ta recherche.
+            </p>
+          )}
+        </>
+      )}
+    </>
+  );
+  const description = [serieNom, genre === "carte" ? "cartes de l'extension" : "produits scellés"].filter(Boolean).join(" · ");
   const libelle = photoPerso ? "Ta photo" : value ? "Photo du catalogue" : photoProduit ? "Photo du produit" : "Aucune photo";
 
   return (
-    <Field>
+    <Field ref={champRef}>
       <FieldLabel>{dos ? "Photos (facultatif)" : "Photo (facultatif)"}</FieldLabel>
       <div className="flex items-center gap-4">
         <Vignette envoi={perso.envoi} url={affichee} legende={dos ? "Avant" : undefined} />
@@ -173,62 +246,37 @@ export function PhotoField({
         <FieldDescription>Prends ta propre photo, ou choisis la série pour voir les photos du catalogue.</FieldDescription>
       )}
 
-      <Dialog open={ouvert} onOpenChange={setOuvert} onOpenChangeComplete={setPret}>
-        {/* Sur téléphone : plein écran, sans décalage (translate) ni zoom. Safari iOS envoie sinon le glissement
-            du doigt à la page derrière au lieu de faire défiler la grille. */}
-        <DialogContent className="flex max-h-[90dvh] flex-col max-sm:inset-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-none max-sm:rounded-none max-sm:pt-[max(1rem,env(safe-area-inset-top))] max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:data-open:zoom-in-100 max-sm:data-closed:zoom-out-100 sm:max-w-2xl">
+      {/* Ordinateur : fenêtre. */}
+      <Dialog open={ouvert && grandEcran} onOpenChange={(o) => (o ? setOuvert(true) : fermer())}>
+        <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Choisir une photo</DialogTitle>
-            <DialogDescription>
-              {[serieNom, genre === "carte" ? "cartes de l'extension" : "produits scellés"].filter(Boolean).join(" · ")}
-            </DialogDescription>
+            <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
-          <InputGroup className="h-11 shrink-0 md:h-10">
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-            <InputGroupInput
-              type="search"
-              aria-label="Rechercher une photo"
-              placeholder={genre === "carte" ? "Nom ou numéro de la carte" : "Ex. Elite Trainer Box, Bundle…"}
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              maxLength={100}
-            />
-          </InputGroup>
-
-          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
-            {pending || !actuel || !pret ? (
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <Skeleton key={i} className="aspect-[3/4] rounded-lg" />
-                ))}
-              </div>
-            ) : actuel.etat === "erreur" ? (
-              <p className="py-6 text-center text-sm text-destructive">{actuel.message}</p>
-            ) : trouvees.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                {actuel.photos.length === 0
-                  ? "Pas de photo disponible pour cette extension."
-                  : "Aucune photo ne correspond à ta recherche."}
-              </p>
-            ) : (
-              <>
-                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {trouvees.slice(0, MAX_AFFICHEES).map((photo) => (
-                    <PhotoChoix key={photo.id} photo={photo} choisie={value} onChoisir={choisir} />
-                  ))}
-                </ul>
-                {trouvees.length > MAX_AFFICHEES && (
-                  <p className="py-3 text-center text-xs text-muted-foreground">
-                    {trouvees.length - MAX_AFFICHEES} autres : affine ta recherche.
-                  </p>
-                )}
-              </>
-            )}
-          </div>
+          {champRecherche}
+          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">{grille}</div>
         </DialogContent>
       </Dialog>
+
+      {/* Téléphone : dans la page, qui défile normalement. La recherche reste collée sous l'en-tête. */}
+      {ouvert && !grandEcran && (
+        <section ref={versCatalogue} aria-label="Choisir une photo" className="flex scroll-mt-16 flex-col gap-3 rounded-xl border border-border p-3">
+          <div className="sticky top-14 z-10 -mx-3 -mt-3 flex flex-col gap-2 rounded-t-xl bg-background px-3 pt-3 pb-2 shadow-[0_1px_0_var(--border)]">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-medium">Choisir une photo</p>
+                <p className="truncate text-xs text-muted-foreground">{description}</p>
+              </div>
+              <Button type="button" variant="outline" onClick={fermer}>
+                <XIcon />
+                Fermer
+              </Button>
+            </div>
+            {champRecherche}
+          </div>
+          {grille}
+        </section>
+      )}
     </Field>
   );
 }
