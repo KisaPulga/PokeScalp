@@ -720,6 +720,36 @@ begin
 end;
 $$;
 
+-- Administration : articles du type « Autre » (et de ses précisions), avec leur créateur et leur utilisation.
+-- security definer : les opérations sont privées, seule cette fonction les compte. Elle ne renvoie rien
+-- à un non-admin. En attente d'abord, puis les plus récents.
+create function public.admin_articles_autre()
+returns table (
+  id_produit      uuid,
+  nom             text,
+  statut          public.statut_produit,
+  type_libelle    text,
+  id_serie        uuid,
+  serie_nom       text,
+  created_at      timestamptz,
+  createur        text,
+  nb_operations   integer,
+  nb_utilisateurs integer
+)
+language sql stable security definer set search_path = ''
+as $$
+  select p.id_produit, p.nom, p.statut, t.libelle, p.id_serie, s.nom, p.created_at, pr.pseudo,
+    (select count(*)::integer from public.operation o where o.id_produit = p.id_produit),
+    (select count(distinct o.id_user)::integer from public.operation o where o.id_produit = p.id_produit)
+  from public.produit p
+  join public.type_item t on t.id_type_item = p.id_type_item
+  left join public.type_item tp on tp.id_type_item = t.id_parent
+  left join public.serie s on s.id_serie = p.id_serie
+  left join public.profil pr on pr.id_user = p.created_by
+  where public.is_admin() and 'Autre' in (t.libelle, tp.libelle)
+  order by p.statut = 'pending' desc, p.created_at desc;
+$$;
+
 -- =====================================================================
 -- 9. Groupes : création, adhésion par code, départ
 --     security definer : un non-membre ne peut pas lire le groupe, il faut donc
@@ -834,6 +864,7 @@ grant execute on function
   public.enregistrer_vente(public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, text, text, jsonb),
   public.modifier_vente(uuid, public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, text, text, jsonb),
   public.fusionner_produit(uuid, uuid),
+  public.admin_articles_autre(),
   public.ouvrir_achat(uuid, integer),
   public.creer_groupe(text),
   public.rejoindre_groupe(text),

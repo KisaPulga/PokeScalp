@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { AdminNav } from "@/components/layout/admin-nav";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { FloatingAddButton } from "@/components/layout/floating-add-button";
@@ -9,7 +10,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh">
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <MobileHeader />
+        <MobileHeader
+          adminLink={
+            <Suspense fallback={null}>
+              <AdminNav />
+            </Suspense>
+          }
+        />
         {/* pb-24 : laisse la place au bouton flottant sur mobile */}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 lg:px-8 lg:pt-8 lg:pb-8">{children}</main>
       </div>

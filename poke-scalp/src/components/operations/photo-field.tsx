@@ -174,7 +174,9 @@ export function PhotoField({
       )}
 
       <Dialog open={ouvert} onOpenChange={setOuvert} onOpenChangeComplete={setPret}>
-        <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-2xl">
+        {/* Sur téléphone : plein écran, sans décalage (translate) ni zoom. Safari iOS envoie sinon le glissement
+            du doigt à la page derrière au lieu de faire défiler la grille. */}
+        <DialogContent className="flex max-h-[90dvh] flex-col max-sm:inset-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-none max-sm:rounded-none max-sm:pt-[max(1rem,env(safe-area-inset-top))] max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:data-open:zoom-in-100 max-sm:data-closed:zoom-out-100 sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Choisir une photo</DialogTitle>
             <DialogDescription>

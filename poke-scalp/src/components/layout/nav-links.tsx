@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS, isActivePath } from "@/lib/navigation";
+import { ADMIN_NAV_ITEM, NAV_ITEMS, type NavItem, isActivePath } from "@/lib/navigation";
 
 type NavLinksProps = { onNavigate?: () => void };
 
@@ -25,26 +25,51 @@ function ActiveNavLinks(props: NavLinksProps) {
 function NavList({ onNavigate, pathname }: NavLinksProps & { pathname: string | null }) {
   return (
     <nav className="flex flex-col gap-1">
-      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-        const active = pathname !== null && isActivePath(pathname, href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
-              active
-                ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
-            )}
-          >
-            <Icon className={cn("size-4", active && "text-primary")} />
-            {label}
-          </Link>
-        );
-      })}
+      {NAV_ITEMS.map((item) => (
+        <NavItemLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />
+      ))}
     </nav>
+  );
+}
+
+// Onglet Admin, ajouté seulement pour les administrateurs. Sans props : un composant serveur ne peut pas
+// passer l'icône (une fonction) à un composant client.
+export function AdminNavLink() {
+  return (
+    <Suspense fallback={<NavItemLink item={ADMIN_NAV_ITEM} pathname={null} />}>
+      <ActiveNavLink item={ADMIN_NAV_ITEM} />
+    </Suspense>
+  );
+}
+
+function ActiveNavLink({ item }: { item: NavItem }) {
+  return <NavItemLink item={item} pathname={usePathname()} />;
+}
+
+function NavItemLink({
+  item: { href, label, icon: Icon },
+  pathname,
+  onNavigate,
+}: {
+  item: NavItem;
+  pathname: string | null;
+  onNavigate?: () => void;
+}) {
+  const active = pathname !== null && isActivePath(pathname, href);
+  return (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+        active
+          ? "bg-sidebar-accent text-sidebar-accent-foreground"
+          : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
+      )}
+    >
+      <Icon className={cn("size-4", active && "text-primary")} />
+      {label}
+    </Link>
   );
 }
