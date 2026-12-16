@@ -89,7 +89,7 @@ async function Detail({ params, searchParams }: PageProps<"/operations/[id]">) {
                   serie: o.id_serie,
                   image: o.image_affichee,
                 })}
-                className={cn(buttonVariants({ variant: "success", size: "lg" }), "h-11 flex-1 md:h-9")}
+                className={cn(buttonVariants({ variant: "vente", size: "lg" }), "h-11 flex-1 md:h-9")}
               >
                 <ShoppingCartIcon />
                 Vendre

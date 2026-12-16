@@ -4,6 +4,8 @@ import { catalogueService } from "./catalogue.service";
 import { photoPersoService } from "./photo-perso.service";
 import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
 import { type AchatDisponible, arrondi } from "@/lib/fifo";
+import { bornesPeriode, optionsPeriode, periodeChoisie } from "@/lib/periode";
+import { aujourdhuiParis } from "@/lib/stats";
 import { type LotStock, peutOuvrir } from "@/lib/stock";
 import type { AchatsDisponiblesInput, ListeFiltres, OperationValues, OuvertureInput } from "@/schemas/operation.schema";
 import type { Views } from "@/types/database.types";
@@ -113,12 +115,29 @@ export type OperationAvecLiens = {
 
 export const operationService = {
   // idSerie : limite aux opérations d'une extension (page d'une série).
-  async liste(filtres: ListeFiltres, idSerie?: string) {
+  // Période de l'historique : semaine / mois / année proposés (de la première opération du flux à aujourd'hui),
+  // celle retenue et ses bornes (null pour « tout »).
+  async periodeListe(filtres: ListeFiltres) {
+    const premiere = await operationRepository.premiereDate(filtres.flux === "tout" ? undefined : filtres.flux);
+    throwIfDbError(premiere.error);
+    const premiereDate = premiere.data?.date_operation ?? null;
+    const aujourdhui = aujourdhuiParis();
+    const choisie = periodeChoisie(filtres, premiereDate, aujourdhui);
+    return {
+      choisie,
+      options: optionsPeriode(filtres.periode, premiereDate, aujourdhui),
+      bornes: filtres.periode === "tout" ? null : bornesPeriode(filtres.periode, choisie, aujourdhui, premiereDate),
+    };
+  },
+
+  async liste(filtres: ListeFiltres, idSerie?: string, bornes?: { debut: string; fin: string } | null) {
     const { data, error, count } = await operationRepository.list({
       flux: filtres.flux === "tout" ? undefined : filtres.flux,
       idSerie,
       type: filtres.type === "tout" ? undefined : filtres.type,
       recherche: filtres.q,
+      debut: bornes?.debut,
+      fin: bornes?.fin,
       offset: (filtres.page - 1) * PAGE_SIZE,
       limit: PAGE_SIZE,
     });

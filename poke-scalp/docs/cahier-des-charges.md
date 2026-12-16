@@ -158,7 +158,8 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   défaut plus récent en haut, mémorisé sur l'appareil. Date = date d'achat (une tuile à plusieurs achats se classe
   par son achat le plus récent, ou le plus ancien) ; prix = valeur affichée sur la tuile.
 - **Historique** : onglets Scalp / Collection / Tout, filtres Tout / Achats / Ventes ; recherche, modification,
-  suppression, détail d'une opération.
+  suppression, détail d'une opération. **Décision du 2026-12-17 :** filtre de période Semaine / Mois / Année / Tout
+  (Tout par défaut), avec une liste pour choisir une semaine (du lundi au dimanche), un mois ou une année précis.
 - **Ajouter une opération** : flux, type, produit, type d'article, quantité, prix unitaire, date, source,
   nom libre si nécessaire. Pour une vente : achats disponibles, FIFO proposé, stock disponible affiché.
   Produit inexistant → proposer de le créer en `pending`.
@@ -172,6 +173,10 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   (stock ou classeur) = dépenses ; carte « Ouvert » (argent des articles ouverts, hors stock). Les ventes sans
   achat lié sont montrées comme « récupérées en revente » sur l'ouvert (hachures dans la part Ouvert, plafonnées à
   l'ouvert), sans changer le total des dépenses.
+  **Décision du 2026-12-17 :** Semaine et Mois sont une semaine (lundi–dimanche) ou un mois du calendrier, choisis
+  dans une liste comme l'année (la courante par défaut). Un seul graphique : dépenses et ventes en barres, bénéfice
+  en courbe. Couleurs : achats / dépenses en rouge, ventes en rose, vert réservé au bénéfice ; dans le tableau,
+  0 € reste blanc. Barre des dépenses : Vendu rose, Ouvert jaune, Restant orange.
 - **Profil** : pseudo, infos du compte, export Excel (uniquement les opérations dont la source a
   `est_plateforme = true`), déconnexion.
 

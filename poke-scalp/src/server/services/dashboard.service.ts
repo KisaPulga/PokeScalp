@@ -2,6 +2,7 @@ import "server-only";
 import { operationRepository } from "../repositories/operation.repository";
 import { throwIfDbError } from "../error";
 import { arrondi } from "@/lib/fifo";
+import { optionsPeriode, periodeChoisie } from "@/lib/periode";
 import { aujourdhuiParis, calculerStats, intervalle, stockParCategorie } from "@/lib/stats";
 import type { DashboardFiltres } from "@/schemas/dashboard.schema";
 
@@ -11,18 +12,16 @@ export const dashboardService = {
   async get(filtres: DashboardFiltres) {
     const flux = filtres.flux === "tout" ? undefined : filtres.flux;
     const aujourdhui = aujourdhuiParis();
-    const anneeCourante = Number(aujourdhui.slice(0, 4));
 
     const premiere = await operationRepository.premiereDate(flux);
     throwIfDbError(premiere.error);
     const premiereDate = premiere.data?.date_operation ?? null;
 
-    // Années proposées : de la première opération à aujourd'hui (la plus récente d'abord).
-    const premiereAnnee = Math.min(premiereDate ? Number(premiereDate.slice(0, 4)) : anneeCourante, anneeCourante);
-    const annees = Array.from({ length: anneeCourante - premiereAnnee + 1 }, (_, i) => anneeCourante - i);
-    const annee = filtres.annee && annees.includes(filtres.annee) ? filtres.annee : anneeCourante;
+    // Semaine, mois ou année précis : proposés de la première opération à aujourd'hui (le plus récent d'abord).
+    const choisie = periodeChoisie(filtres, premiereDate, aujourdhui);
+    const options = optionsPeriode(filtres.periode, premiereDate, aujourdhui);
 
-    const inter = intervalle(filtres.periode, annee, aujourdhui, premiereDate);
+    const inter = intervalle(filtres.periode, choisie, aujourdhui, premiereDate);
     const [operations, stock] = await Promise.all([
       operationRepository.listPourStats({ flux, debut: inter.debut, fin: inter.fin }),
       operationRepository.listStock({ flux }),
@@ -39,8 +38,8 @@ export const dashboardService = {
     return {
       vide: premiereDate === null,
       intervalle: inter,
-      annee,
-      annees,
+      choisie,
+      options,
       points,
       totaux,
       stock: {

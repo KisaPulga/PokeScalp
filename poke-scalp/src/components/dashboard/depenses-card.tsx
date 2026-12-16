@@ -2,12 +2,13 @@ import { Card } from "@/components/ui/card";
 import { formatEuro, formatPart, pluriel } from "@/lib/format";
 import type { Repartition } from "@/lib/stats";
 
-// Couleurs des parts (vérifiées sur le fond sombre des cartes : écart de luminosité, daltonisme, contraste).
+// Couleurs des parts (vérifiées sur le fond sombre des cartes : écart de luminosité, daltonisme, contraste) :
+// vendu en rose comme les ventes, ouvert en jaune, restant en orange.
 // Chaque part est aussi nommée avec son montant dans la légende : la couleur n'est jamais seule.
 const PARTS = [
-  { cle: "vendu", label: "Vendu", couleur: "#00a0d7", aide: "coût d'achat des articles vendus" },
-  { cle: "ouvert", label: "Ouvert", couleur: "#7e6cf7", aide: "scellés et boosters ouverts" },
-  { cle: "restant", label: "Restant", couleur: "#d98514", aide: "encore en stock ou dans le classeur" },
+  { cle: "vendu", label: "Vendu", couleur: "#e35fc6", aide: "coût d'achat des articles vendus" },
+  { cle: "ouvert", label: "Ouvert", couleur: "#b09f0a", aide: "scellés et boosters ouverts" },
+  { cle: "restant", label: "Restant", couleur: "#cc5b1c", aide: "encore en stock ou dans le classeur" },
 ] as const satisfies readonly { cle: keyof Repartition; label: string; couleur: string; aide: string }[];
 
 // Total dépensé sur la période, et ce qu'est devenu cet argent : vendu, ouvert ou encore là.
@@ -62,7 +63,7 @@ export function DepensesCard({
                       className="h-full"
                       style={{
                         width: `${(recupereBarre / p.valeur) * 100}%`,
-                        background: `repeating-linear-gradient(135deg, ${p.couleur} 0 3px, #c9c1ff 3px 5px)`,
+                        background: `repeating-linear-gradient(135deg, ${p.couleur} 0 3px, #f1e38c 3px 5px)`,
                       }}
                     />
                   )}
@@ -85,7 +86,7 @@ export function DepensesCard({
                       <span
                         aria-hidden
                         className="size-2.5 shrink-0 rounded-sm"
-                        style={{ background: `repeating-linear-gradient(135deg, ${p.couleur} 0 2px, #c9c1ff 2px 4px)` }}
+                        style={{ background: `repeating-linear-gradient(135deg, ${p.couleur} 0 2px, #f1e38c 2px 4px)` }}
                       />
                       <span>
                         dont <span className="font-medium tabular-nums">{formatEuro(recupere)}</span> récupérés en

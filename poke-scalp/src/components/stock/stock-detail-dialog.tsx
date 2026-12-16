@@ -112,7 +112,7 @@ export function StockDetailDialog({
                   serie: ligne.id_serie,
                   image: ligne.image_url,
                 })}
-                className={buttonVariants({ variant: "success", size: "lg" })}
+                className={buttonVariants({ variant: "vente", size: "lg" })}
               >
                 <ShoppingCartIcon />
                 Vendre

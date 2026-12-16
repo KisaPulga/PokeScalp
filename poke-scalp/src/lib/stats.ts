@@ -3,9 +3,9 @@
 // (un article sans achat associé coûte 0), compté à la date de la vente.
 
 import { arrondi } from "./fifo";
+import { type Periode, type PeriodeChoisie, ajouterJours, bornesPeriode } from "./periode";
 
-export const PERIODES = ["semaine", "mois", "annee", "tout"] as const;
-export type Periode = (typeof PERIODES)[number];
+export { PERIODES, type Periode } from "./periode";
 export type Granularite = "jour" | "mois" | "annee";
 
 export type OperationStat = {
@@ -45,42 +45,25 @@ export type Totaux = {
   roiAchats: number | null;
 };
 
-const JOUR = 86_400_000;
-
-function versDate(iso: string): Date {
-  return new Date(`${iso.slice(0, 10)}T00:00:00Z`);
-}
-function versIso(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-export function ajouterJours(iso: string, n: number): string {
-  return versIso(new Date(versDate(iso).getTime() + n * JOUR));
-}
 
 // Date du jour en France (le serveur tourne en UTC).
 export function aujourdhuiParis(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(now);
 }
 
-// Bornes de la période choisie (dates incluses) et pas du graphique.
-export function intervalle(periode: Periode, annee: number, aujourdhui: string, premiereDate: string | null): Intervalle {
-  switch (periode) {
-    case "semaine":
-      return { debut: ajouterJours(aujourdhui, -6), fin: aujourdhui, granularite: "jour" };
-    case "mois":
-      return { debut: ajouterJours(aujourdhui, -29), fin: aujourdhui, granularite: "jour" };
-    case "annee":
-      return { debut: `${annee}-01-01`, fin: `${annee}-12-31`, granularite: "mois" };
-    case "tout": {
-      const debut = premiereDate && premiereDate < aujourdhui ? premiereDate : aujourdhui;
-      const mois =
-        (Number(aujourdhui.slice(0, 4)) - Number(debut.slice(0, 4))) * 12 +
-        Number(aujourdhui.slice(5, 7)) -
-        Number(debut.slice(5, 7));
-      // Au-delà de 3 ans, un point par mois devient illisible : un point par année.
-      return { debut, fin: aujourdhui, granularite: mois > 36 ? "annee" : "mois" };
-    }
-  }
+// Bornes de la période choisie (dates incluses) et pas du graphique : un point par jour pour une semaine
+// ou un mois, par mois pour une année ; « tout » : par mois, ou par année au-delà de 3 ans.
+export function intervalle(
+  periode: Periode,
+  choisie: PeriodeChoisie,
+  aujourdhui: string,
+  premiereDate: string | null
+): Intervalle {
+  const { debut, fin } = bornesPeriode(periode, choisie, aujourdhui, premiereDate);
+  if (periode === "semaine" || periode === "mois") return { debut, fin, granularite: "jour" };
+  if (periode === "annee") return { debut, fin, granularite: "mois" };
+  const mois = (Number(fin.slice(0, 4)) - Number(debut.slice(0, 4))) * 12 + Number(fin.slice(5, 7)) - Number(debut.slice(5, 7));
+  return { debut, fin, granularite: mois > 36 ? "annee" : "mois" };
 }
 
 const MOIS_COURT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];

@@ -7,13 +7,14 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { SegmentedLinks } from "@/components/segmented";
 import { StatCard } from "@/components/stat-card";
-import { AnneeSelect } from "@/components/dashboard/annee-select";
+import { PeriodeFiltre, valeurPeriode } from "@/components/periode-filtre";
 import { EvolutionCharts } from "@/components/dashboard/evolution-charts";
 import { DepensesCard } from "@/components/dashboard/depenses-card";
 import { StockCategories } from "@/components/dashboard/stock-categories";
 import { formatDate, formatEuro, formatEuroSigne, formatPourcent, pluriel } from "@/lib/format";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
-import type { Intervalle, Periode } from "@/lib/stats";
+import { type Periode, type PeriodeChoisie, type OptionPeriode, labelPeriode } from "@/lib/periode";
+import type { Intervalle } from "@/lib/stats";
 import { hrefAvec } from "@/lib/url";
 import { dashboardFiltresSchema, type DashboardFiltres } from "@/schemas/dashboard.schema";
 import { dashboardService } from "@/server/services/dashboard.service";
@@ -25,26 +26,11 @@ const FLUX_OPTIONS = [
   { value: "collection", label: "Collection" },
 ] as const;
 
-const PERIODE_OPTIONS = [
-  { value: "semaine", label: "Semaine" },
-  { value: "mois", label: "Mois" },
-  { value: "annee", label: "Année" },
-  { value: "tout", label: "Tout" },
-] as const satisfies readonly { value: Periode; label: string }[];
-
 const DEFAUTS = { flux: "tout", periode: "annee" };
 
-function descriptionPeriode(periode: Periode, annee: number, inter: Intervalle): string {
-  switch (periode) {
-    case "semaine":
-      return "7 derniers jours, par jour";
-    case "mois":
-      return "30 derniers jours, par jour";
-    case "annee":
-      return `Année ${annee}, par mois`;
-    case "tout":
-      return `Depuis le ${formatDate(inter.debut)}, par ${inter.granularite === "annee" ? "année" : "mois"}`;
-  }
+function descriptionPeriode(periode: Periode, choisie: PeriodeChoisie, inter: Intervalle): string {
+  if (periode === "tout") return `Depuis le ${formatDate(inter.debut)}, par ${inter.granularite === "annee" ? "année" : "mois"}`;
+  return `${labelPeriode(periode, choisie)}, par ${inter.granularite === "jour" ? "jour" : "mois"}`;
 }
 
 function tone(value: number | null) {
@@ -76,22 +62,22 @@ function DashboardSkeleton() {
   );
 }
 
-function Filtres({ filtres, annee, annees }: { filtres: DashboardFiltres; annee: number; annees: number[] }) {
-  const courant = { flux: filtres.flux, periode: filtres.periode, annee: filtres.periode === "annee" ? annee : undefined };
+function Filtres({
+  filtres,
+  choisie,
+  options,
+}: {
+  filtres: DashboardFiltres;
+  choisie: PeriodeChoisie;
+  options: OptionPeriode[];
+}) {
+  const courant = { flux: filtres.flux, periode: filtres.periode, [filtres.periode]: valeurPeriode(filtres.periode, choisie) };
   const href = (changes: Record<string, string | number | null>) => hrefAvec("/dashboard", courant, changes, DEFAUTS);
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
       <SegmentedLinks label="Flux" options={FLUX_OPTIONS} value={filtres.flux} href={(flux) => href({ flux })} />
-      <SegmentedLinks
-        label="Période"
-        options={PERIODE_OPTIONS}
-        value={filtres.periode}
-        href={(periode) => href({ periode, annee: null })}
-      />
-      {filtres.periode === "annee" && (
-        <AnneeSelect annee={annee} liens={annees.map((a) => ({ annee: a, href: href({ annee: a }) }))} />
-      )}
+      <PeriodeFiltre periode={filtres.periode} choisie={choisie} options={options} href={href} />
     </div>
   );
 }
@@ -119,7 +105,7 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
   const t = d.totaux;
   return (
     <div className="flex flex-col gap-4">
-      <Filtres filtres={filtres} annee={d.annee} annees={d.annees} />
+      <Filtres filtres={filtres} choisie={d.choisie} options={d.options} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <DepensesCard depenses={t.depenses} nbAchats={t.nbAchats} repartition={t.repartition} recupere={t.ventesSansAchat} />
@@ -162,7 +148,7 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
         />
       </div>
 
-      <EvolutionCharts points={d.points} description={descriptionPeriode(filtres.periode, d.annee, d.intervalle)} />
+      <EvolutionCharts points={d.points} description={descriptionPeriode(filtres.periode, d.choisie, d.intervalle)} />
       <StockCategories categories={d.stock.categories} />
     </div>
   );
