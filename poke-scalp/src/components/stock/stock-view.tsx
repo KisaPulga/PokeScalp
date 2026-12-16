@@ -19,6 +19,7 @@ import {
   grouperStock,
   recapOuverts,
   separerCartes,
+  trierLignes,
   typesPresents,
 } from "@/lib/stock";
 import { hrefAvec } from "@/lib/url";
@@ -27,6 +28,7 @@ import { SetView } from "@/components/blocs/set-view";
 import type { PhotoCatalogue } from "@/lib/photo";
 import { OuvertsDialog } from "./ouverts-dialog";
 import { StockDetailDialog } from "./stock-detail-dialog";
+import { TriStockMenu, useTriStock } from "./tri-stock-menu";
 
 const FLUX_OPTIONS = [
   { value: "tout", label: "Tout" },
@@ -65,13 +67,16 @@ export function StockView({
   const [detailCle, setDetailCle] = useState<string | null>(null);
   const [cartesOuvertes, setCartesOuvertes] = useState(false);
   const [voirOuverts, setVoirOuverts] = useState(false);
+  const [tri, setTri] = useTriStock();
 
   const types = useMemo(() => typesPresents(lots), [lots]);
   const visibles = useMemo(
     () => filtrerLots(lots, { flux, typesMasques, recherche }),
     [lots, flux, typesMasques, recherche]
   );
-  const { lignes, quantite, valeur } = useMemo(() => grouperStock(visibles), [visibles]);
+  const groupe = useMemo(() => grouperStock(visibles), [visibles]);
+  const { quantite, valeur } = groupe;
+  const lignes = useMemo(() => trierLignes(groupe.lignes, tri), [groupe, tri]);
   const ouverts = useMemo(() => recapOuverts(visibles), [visibles]);
   const detail = lignes.find((l) => l.cle === detailCle) ?? null;
   // Une recherche montre directement les cartes trouvées.
@@ -120,26 +125,29 @@ export function StockView({
       <div className="flex flex-col gap-3">
         {onglets}
         <ToggleChips label="Types d'article" options={types} actifs={(t) => !typesMasques.includes(t)} onToggle={basculerType} />
-        <InputGroup className="h-11 md:h-10">
-          <InputGroupAddon>
-            <SearchIcon />
-          </InputGroupAddon>
-          <InputGroupInput
-            type="search"
-            aria-label="Rechercher dans le stock"
-            placeholder="Rechercher un produit, une carte, une série…"
-            value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
-            maxLength={100}
-          />
-          {recherche && (
-            <InputGroupAddon align="inline-end">
-              <InputGroupButton size="icon-xs" aria-label="Effacer la recherche" onClick={() => setRecherche("")}>
-                <XIcon />
-              </InputGroupButton>
+        <div className="flex gap-2">
+          <InputGroup className="h-11 md:h-10">
+            <InputGroupAddon>
+              <SearchIcon />
             </InputGroupAddon>
-          )}
-        </InputGroup>
+            <InputGroupInput
+              type="search"
+              aria-label="Rechercher dans le stock"
+              placeholder="Rechercher un produit, une carte, une série…"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              maxLength={100}
+            />
+            {recherche && (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton size="icon-xs" aria-label="Effacer la recherche" onClick={() => setRecherche("")}>
+                  <XIcon />
+                </InputGroupButton>
+              </InputGroupAddon>
+            )}
+          </InputGroup>
+          <TriStockMenu tri={tri} onChange={setTri} />
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

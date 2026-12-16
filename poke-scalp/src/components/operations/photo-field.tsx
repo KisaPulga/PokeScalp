@@ -171,7 +171,9 @@ export function PhotoField({
       )}
 
       <Dialog open={ouvert} onOpenChange={setOuvert}>
-        <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-2xl">
+        {/* Hauteur fixe (pas seulement un maximum) : sinon Safari iOS ne fait pas défiler la grille quand toutes
+            les photos sont affichées (recherche vide). */}
+        <DialogContent className="flex h-[85dvh] max-h-[85dvh] flex-col sm:h-[80vh] sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Choisir une photo</DialogTitle>
             <DialogDescription>
@@ -192,7 +194,7 @@ export function PhotoField({
             />
           </InputGroup>
 
-          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+          <div className="-mx-1 min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-1">
             {pending || !actuel ? (
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {Array.from({ length: 8 }, (_, i) => (

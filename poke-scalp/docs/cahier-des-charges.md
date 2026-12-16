@@ -149,6 +149,9 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   associé, valeur totale du stock. Le détail d'un article liste ses achats, chacun avec son bouton « Ouvrir »
   (scellé / booster Collection). Tuile « Ouverts · hors stock » : achats ouverts, « Remettre en stock », lien
   « Ajouter les cartes tirées » vers l'onglet Set de l'extension. « Ouvrir » aussi sur la page d'un achat.
+  **Décision du 2026-12-16 :** bouton « Trier » (plus récent / plus ancien / plus cher / moins cher en haut),
+  défaut plus récent en haut, mémorisé sur l'appareil. Date = date d'achat (une tuile à plusieurs achats se classe
+  par son achat le plus récent, ou le plus ancien) ; prix = valeur affichée sur la tuile.
 - **Historique** : onglets Scalp / Collection / Tout, filtres Tout / Achats / Ventes ; recherche, modification,
   suppression, détail d'une opération.
 - **Ajouter une opération** : flux, type, produit, type d'article, quantité, prix unitaire, date, source,
