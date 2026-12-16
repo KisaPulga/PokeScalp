@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { AdminNav } from "./admin-nav";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
 import { NewOperationButton } from "./new-operation-button";
@@ -11,7 +13,12 @@ export function AppSidebar() {
         <Logo />
       </div>
       <NewOperationButton />
-      <NavLinks />
+      <div className="flex flex-col gap-1">
+        <NavLinks />
+        <Suspense fallback={null}>
+          <AdminNav />
+        </Suspense>
+      </div>
       <div className="mt-auto">
         <SignOutButton />
       </div>

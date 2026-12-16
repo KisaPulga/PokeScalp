@@ -4,6 +4,7 @@ import {
   LayersIcon,
   LayoutDashboardIcon,
   PackageIcon,
+  ShieldCheckIcon,
   UserIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -19,6 +20,9 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
   { href: "/profil", label: "Profil", icon: UserIcon },
 ];
+
+// Onglet affiché seulement aux administrateurs.
+export const ADMIN_NAV_ITEM: NavItem = { href: "/admin", label: "Admin", icon: ShieldCheckIcon };
 
 export const NEW_OPERATION_HREF = "/operations/nouvelle";
 

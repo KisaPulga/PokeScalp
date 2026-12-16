@@ -64,6 +64,11 @@ jamais modifier lui-même son statut administrateur.
   created_by (nullable)
   - Un produit proposé par un utilisateur est `pending` ; seul son créateur peut le voir et l'utiliser.
   - Un admin peut l'approuver ou le fusionner avec un produit existant.
+  - **Décision du 2026-12-16 :** onglet « Admin » (visible seulement des admins, page introuvable pour les
+    autres) pour les articles du type « Autre » : en attente / validés, avec créateur et nombre d'opérations
+    et de joueurs qui les utilisent (fonction `admin_articles_autre`, security definer, vide pour un non-admin).
+    Actions : valider (en renommant au besoin), renommer, fusionner dans un article validé, supprimer (seulement
+    si personne ne l'utilise).
   - Les cartes ne sont pas cataloguées : produit générique « Carte » (type Carte), nom précis dans `operation.nom_libre`.
 - **Gradation** : id_gradation (UUID), libelle — sociétés de gradation (PSA, CCC, PCA, CollectAura), gérées par les admins.
   **Décision du 2026-12-05 :** une opération sur une carte porte `operation.id_gradation` (null = carte loose,

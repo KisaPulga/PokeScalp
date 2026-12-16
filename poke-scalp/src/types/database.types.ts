@@ -323,6 +323,21 @@ export type Database = {
       enregistrer_vente: { Args: VenteArgs; Returns: string };
       modifier_vente: { Args: VenteArgs & { p_id_operation: string }; Returns: undefined };
       fusionner_produit: { Args: { p_id_source: string; p_id_cible: string }; Returns: undefined };
+      admin_articles_autre: {
+        Args: never;
+        Returns: {
+          id_produit: string;
+          nom: string;
+          statut: Database["public"]["Enums"]["statut_produit"];
+          type_libelle: string;
+          id_serie: string | null;
+          serie_nom: string | null;
+          created_at: string;
+          createur: string | null;
+          nb_operations: number;
+          nb_utilisateurs: number;
+        }[];
+      };
       ouvrir_achat: { Args: { p_id_operation: string; p_quantite: number }; Returns: number };
       creer_groupe: { Args: { p_nom: string }; Returns: string };
       rejoindre_groupe: { Args: { p_code: string }; Returns: string };
