@@ -404,6 +404,8 @@ export function OperationForm({
                   !typeItem ? "Choisis d'abord un type" : estAutre ? "Rechercher ou écrire un article" : "Rechercher un produit"
                 }
                 libre={estAutre}
+                effacable={produitChoisi !== null || recherche.trim() !== ""}
+                ajoutLibre={proposerTexteLibre ? { texte: texteLibre, onAjouter: utiliserTexteLibre, pending: creationLibre } : null}
               />
               {proposerTexteLibre && (
                 <Button
@@ -433,6 +435,7 @@ export function OperationForm({
           description="Un achat et une vente sont liés seulement si le nom est identique."
           maxLength={120}
           disabled={verrouille}
+          effacable
         />
       )}
 
