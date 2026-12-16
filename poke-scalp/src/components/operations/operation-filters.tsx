@@ -1,7 +1,7 @@
 import { SearchInput } from "@/components/search-input";
-import { PeriodeFiltre, valeurPeriode } from "@/components/periode-filtre";
+import { PeriodeFiltre, paramsCourants } from "@/components/periode-filtre";
 import { SegmentedLinks } from "@/components/segmented";
-import type { OptionPeriode, PeriodeChoisie } from "@/lib/periode";
+import type { PeriodeChoisie, SelectPeriode } from "@/lib/periode";
 import { FLUX_LABEL } from "@/lib/labels";
 import { hrefAvec } from "@/lib/url";
 import type { ListeFiltres } from "@/schemas/operation.schema";
@@ -31,7 +31,7 @@ export function OperationFilters({
   pathname: string;
   filtres: ListeFiltres;
   avecType?: boolean;
-  periode?: { choisie: PeriodeChoisie; options: OptionPeriode[] };
+  periode?: { choisie: PeriodeChoisie; selects: SelectPeriode[] };
 }) {
   const courant = {
     q: filtres.q,
@@ -39,7 +39,7 @@ export function OperationFilters({
     type: avecType ? filtres.type : undefined,
     ...(periode && {
       periode: filtres.periode,
-      [filtres.periode]: valeurPeriode(filtres.periode, periode.choisie),
+      ...paramsCourants(filtres.periode, periode.choisie),
     }),
   };
   const href = (changes: Record<string, string | null>) => hrefAvec(pathname, courant, { ...changes, page: null }, FILTRES_DEFAUT);
@@ -58,9 +58,7 @@ export function OperationFilters({
         )}
       </div>
       {periode && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <PeriodeFiltre periode={filtres.periode} choisie={periode.choisie} options={periode.options} href={href} />
-        </div>
+        <PeriodeFiltre periode={filtres.periode} selects={periode.selects} href={href} />
       )}
       <SearchInput value={filtres.q} params={courant} />
     </div>

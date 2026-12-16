@@ -4,7 +4,7 @@ import { catalogueService } from "./catalogue.service";
 import { photoPersoService } from "./photo-perso.service";
 import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
 import { type AchatDisponible, arrondi } from "@/lib/fifo";
-import { bornesPeriode, optionsPeriode, periodeChoisie } from "@/lib/periode";
+import { bornesPeriode, periodeChoisie, selectsPeriode } from "@/lib/periode";
 import { aujourdhuiParis } from "@/lib/stats";
 import { type LotStock, peutOuvrir } from "@/lib/stock";
 import type { AchatsDisponiblesInput, ListeFiltres, OperationValues, OuvertureInput } from "@/schemas/operation.schema";
@@ -125,7 +125,7 @@ export const operationService = {
     const choisie = periodeChoisie(filtres, premiereDate, aujourdhui);
     return {
       choisie,
-      options: optionsPeriode(filtres.periode, premiereDate, aujourdhui),
+      selects: selectsPeriode(filtres.periode, choisie, premiereDate, aujourdhui),
       bornes: filtres.periode === "tout" ? null : bornesPeriode(filtres.periode, choisie, aujourdhui, premiereDate),
     };
   },

@@ -9,8 +9,6 @@ export type ChoixPeriode = { semaine?: string; mois?: string; annee?: number };
 // Période précise retenue (toujours valide et dans la liste proposée).
 export type PeriodeChoisie = { semaine: string; mois: string; annee: number };
 
-export type OptionPeriode = { cle: string; label: string };
-
 const JOUR = 86_400_000;
 const MOIS_COURT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const MOIS_LONG = [
@@ -42,12 +40,14 @@ function jourMois(iso: string): string {
 }
 
 // « 14 – 20 déc. 2026 », ou « 29 déc. 2025 – 4 janv. 2026 » à cheval sur deux années.
-export function labelSemaine(lundi: string): string {
+// avecAnnee = false : « 14 – 20 déc. » (liste des semaines d'un mois, l'année est choisie à côté).
+export function labelSemaine(lundi: string, avecAnnee = true): string {
   const dimanche = ajouterJours(lundi, 6);
   const memeMois = lundi.slice(0, 7) === dimanche.slice(0, 7);
   const memeAnnee = lundi.slice(0, 4) === dimanche.slice(0, 4);
-  const debut = memeMois ? String(Number(lundi.slice(8, 10))) : jourMois(lundi) + (memeAnnee ? "" : ` ${lundi.slice(0, 4)}`);
-  return `${debut} – ${jourMois(dimanche)} ${dimanche.slice(0, 4)}`;
+  const debut =
+    memeMois ? String(Number(lundi.slice(8, 10))) : jourMois(lundi) + (memeAnnee || !avecAnnee ? "" : ` ${lundi.slice(0, 4)}`);
+  return `${debut} – ${jourMois(dimanche)}${avecAnnee ? ` ${dimanche.slice(0, 4)}` : ""}`;
 }
 
 // « Décembre 2026 ».
@@ -55,40 +55,132 @@ export function labelMois(mois: string): string {
   return `${MOIS_LONG[Number(mois.slice(5, 7)) - 1]} ${mois.slice(0, 4)}`;
 }
 
-// Choix proposés, du plus récent au plus ancien : de la première opération (ou aujourd'hui) à aujourd'hui.
-export function optionsPeriode(periode: Periode, premiereDate: string | null, aujourdhui: string): OptionPeriode[] {
-  const debut = premiereDate && premiereDate < aujourdhui ? premiereDate : aujourdhui;
-  const options: OptionPeriode[] = [];
-  if (periode === "semaine") {
-    for (let l = lundiDe(aujourdhui); l >= lundiDe(debut); l = ajouterJours(l, -7)) options.push({ cle: l, label: labelSemaine(l) });
-  } else if (periode === "mois") {
-    let a = Number(aujourdhui.slice(0, 4));
-    let m = Number(aujourdhui.slice(5, 7));
-    const premier = debut.slice(0, 7);
-    for (;;) {
-      const cle = `${a}-${String(m).padStart(2, "0")}`;
-      options.push({ cle, label: labelMois(cle) });
-      if (cle <= premier) break;
-      m -= 1;
-      if (m < 1) {
-        m = 12;
-        a -= 1;
-      }
-    }
-  } else if (periode === "annee") {
-    for (let a = Number(aujourdhui.slice(0, 4)); a >= Number(debut.slice(0, 4)); a--) options.push({ cle: String(a), label: String(a) });
-  }
-  return options;
+// Plage proposée : de la première opération (ou d'aujourd'hui) à aujourd'hui.
+function debutPlage(premiereDate: string | null, aujourdhui: string): string {
+  return premiereDate && premiereDate < aujourdhui ? premiereDate : aujourdhui;
 }
 
-// Période précise retenue : le choix s'il est proposé, sinon la semaine / le mois / l'année d'aujourd'hui.
+// Années proposées, de la plus récente à la plus ancienne.
+export function anneesProposees(premiereDate: string | null, aujourdhui: string): number[] {
+  const annees: number[] = [];
+  for (let a = Number(aujourdhui.slice(0, 4)); a >= Number(debutPlage(premiereDate, aujourdhui).slice(0, 4)); a--) annees.push(a);
+  return annees;
+}
+
+// Mois proposés d'une année (« AAAA-MM »), de janvier à décembre, dans la plage.
+export function moisProposes(annee: number, premiereDate: string | null, aujourdhui: string): string[] {
+  const premier = debutPlage(premiereDate, aujourdhui).slice(0, 7);
+  const dernier = aujourdhui.slice(0, 7);
+  return Array.from({ length: 12 }, (_, i) => `${annee}-${String(i + 1).padStart(2, "0")}`).filter(
+    (m) => m >= premier && m <= dernier
+  );
+}
+
+// Semaines proposées d'un mois (leur lundi), dans l'ordre : toutes celles qui touchent le mois (une semaine
+// à cheval sur deux mois apparaît dans les deux), dans la plage.
+export function semainesProposees(mois: string, premiereDate: string | null, aujourdhui: string): string[] {
+  const debut = [`${mois}-01`, debutPlage(premiereDate, aujourdhui)].sort()[1];
+  const fin = [finDuMois(mois), aujourdhui].sort()[0];
+  const semaines: string[] = [];
+  if (debut > fin) return semaines;
+  for (let l = lundiDe(debut); l <= lundiDe(fin); l = ajouterJours(l, 7)) semaines.push(l);
+  return semaines;
+}
+
+// Période précise retenue, toujours cohérente : année, puis un mois de cette année, puis une semaine de ce mois.
+// Un choix absent ou hors liste est remplacé : la période d'aujourd'hui si elle est proposée, sinon le dernier
+// mois de l'année et la première semaine du mois.
 export function periodeChoisie(choix: ChoixPeriode, premiereDate: string | null, aujourdhui: string): PeriodeChoisie {
-  const garde = (periode: Periode, valeur: string | undefined, defaut: string) =>
-    valeur && optionsPeriode(periode, premiereDate, aujourdhui).some((o) => o.cle === valeur) ? valeur : defaut;
+  const annees = anneesProposees(premiereDate, aujourdhui);
+  const anneeVoulue = choix.annee ?? Number((choix.mois ?? choix.semaine ?? "").slice(0, 4));
+  const annee = annees.includes(anneeVoulue) ? anneeVoulue : Number(aujourdhui.slice(0, 4));
+
+  const moisListe = moisProposes(annee, premiereDate, aujourdhui);
+  const moisVoulu = choix.mois ?? choix.semaine?.slice(0, 7);
+  const mois =
+    moisVoulu && moisListe.includes(moisVoulu)
+      ? moisVoulu
+      : moisListe.includes(aujourdhui.slice(0, 7))
+        ? aujourdhui.slice(0, 7)
+        : (moisListe.at(-1) ?? aujourdhui.slice(0, 7));
+
+  const semaines = semainesProposees(mois, premiereDate, aujourdhui);
+  const semaine =
+    choix.semaine && semaines.includes(choix.semaine)
+      ? choix.semaine
+      : semaines.includes(lundiDe(aujourdhui))
+        ? lundiDe(aujourdhui)
+        : (semaines[0] ?? lundiDe(aujourdhui));
+
+  return { semaine, mois, annee };
+}
+
+// Listes affichées sous les onglets : Semaine → semaine + mois + année ; Mois → mois + année ; Année → année.
+// Chaque option donne la période complète à laquelle elle mène (ex. changer d'année garde le même mois si possible).
+export type NiveauPeriode = "semaine" | "mois" | "annee";
+export type SelectPeriode = {
+  niveau: NiveauPeriode;
+  label: string;
+  valeur: string;
+  options: { cle: string; label: string; choisie: PeriodeChoisie }[];
+};
+
+export function niveauxDe(periode: Periode): NiveauPeriode[] {
+  return periode === "semaine" ? ["semaine", "mois", "annee"] : periode === "mois" ? ["mois", "annee"] : periode === "annee" ? ["annee"] : [];
+}
+
+export function selectsPeriode(
+  periode: Periode,
+  choisie: PeriodeChoisie,
+  premiereDate: string | null,
+  aujourdhui: string
+): SelectPeriode[] {
+  const vers = (choix: ChoixPeriode) => periodeChoisie(choix, premiereDate, aujourdhui);
+  return niveauxDe(periode).map((niveau) => {
+    if (niveau === "annee") {
+      return {
+        niveau,
+        label: "Année",
+        valeur: String(choisie.annee),
+        options: anneesProposees(premiereDate, aujourdhui).map((a) => ({
+          cle: String(a),
+          label: String(a),
+          choisie: vers({ annee: a, mois: `${a}-${choisie.mois.slice(5, 7)}` }),
+        })),
+      };
+    }
+    if (niveau === "mois") {
+      return {
+        niveau,
+        label: "Mois",
+        valeur: choisie.mois,
+        options: moisProposes(choisie.annee, premiereDate, aujourdhui).map((m) => ({
+          cle: m,
+          label: MOIS_LONG[Number(m.slice(5, 7)) - 1],
+          choisie: vers({ annee: choisie.annee, mois: m }),
+        })),
+      };
+    }
+    return {
+      niveau,
+      label: "Semaine",
+      valeur: choisie.semaine,
+      options: semainesProposees(choisie.mois, premiereDate, aujourdhui).map((l) => ({
+        cle: l,
+        label: labelSemaine(l, false),
+        choisie: vers({ annee: choisie.annee, mois: choisie.mois, semaine: l }),
+      })),
+    };
+  });
+}
+
+// Paramètres d'URL de la période choisie (seulement ceux de la période affichée).
+export function paramsPeriode(periode: Periode, choisie: PeriodeChoisie): Record<NiveauPeriode, string | null> {
+  const niveaux = niveauxDe(periode);
   return {
-    semaine: garde("semaine", choix.semaine, lundiDe(aujourdhui)),
-    mois: garde("mois", choix.mois, aujourdhui.slice(0, 7)),
-    annee: Number(garde("annee", choix.annee === undefined ? undefined : String(choix.annee), aujourdhui.slice(0, 4))),
+    semaine: niveaux.includes("semaine") ? choisie.semaine : null,
+    mois: niveaux.includes("mois") ? choisie.mois : null,
+    annee: niveaux.includes("annee") ? String(choisie.annee) : null,
   };
 }
 

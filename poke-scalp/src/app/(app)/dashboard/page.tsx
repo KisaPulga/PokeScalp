@@ -7,13 +7,13 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { SegmentedLinks } from "@/components/segmented";
 import { StatCard } from "@/components/stat-card";
-import { PeriodeFiltre, valeurPeriode } from "@/components/periode-filtre";
+import { PeriodeFiltre, paramsCourants } from "@/components/periode-filtre";
 import { EvolutionCharts } from "@/components/dashboard/evolution-charts";
 import { DepensesCard } from "@/components/dashboard/depenses-card";
 import { StockCategories } from "@/components/dashboard/stock-categories";
 import { formatDate, formatEuro, formatEuroSigne, formatPourcent, pluriel } from "@/lib/format";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
-import { type Periode, type PeriodeChoisie, type OptionPeriode, labelPeriode } from "@/lib/periode";
+import { type Periode, type PeriodeChoisie, type SelectPeriode, labelPeriode } from "@/lib/periode";
 import type { Intervalle } from "@/lib/stats";
 import { hrefAvec } from "@/lib/url";
 import { dashboardFiltresSchema, type DashboardFiltres } from "@/schemas/dashboard.schema";
@@ -65,19 +65,19 @@ function DashboardSkeleton() {
 function Filtres({
   filtres,
   choisie,
-  options,
+  selects,
 }: {
   filtres: DashboardFiltres;
   choisie: PeriodeChoisie;
-  options: OptionPeriode[];
+  selects: SelectPeriode[];
 }) {
-  const courant = { flux: filtres.flux, periode: filtres.periode, [filtres.periode]: valeurPeriode(filtres.periode, choisie) };
+  const courant = { flux: filtres.flux, periode: filtres.periode, ...paramsCourants(filtres.periode, choisie) };
   const href = (changes: Record<string, string | number | null>) => hrefAvec("/dashboard", courant, changes, DEFAUTS);
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+    <div className="flex flex-col gap-2">
       <SegmentedLinks label="Flux" options={FLUX_OPTIONS} value={filtres.flux} href={(flux) => href({ flux })} />
-      <PeriodeFiltre periode={filtres.periode} choisie={choisie} options={options} href={href} />
+      <PeriodeFiltre periode={filtres.periode} selects={selects} href={href} />
     </div>
   );
 }
@@ -105,10 +105,10 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
   const t = d.totaux;
   return (
     <div className="flex flex-col gap-4">
-      <Filtres filtres={filtres} choisie={d.choisie} options={d.options} />
+      <Filtres filtres={filtres} choisie={d.choisie} selects={d.selects} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <DepensesCard depenses={t.depenses} nbAchats={t.nbAchats} repartition={t.repartition} recupere={t.ventesSansAchat} />
+        <DepensesCard depenses={t.depenses} nbAchats={t.nbAchats} repartition={t.repartition} benefice={t.benefice} />
         <StatCard
           label="Ventes"
           value={formatEuro(t.ventes)}
@@ -128,11 +128,9 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
         <StatCard
           label="Ouvert"
           value={formatEuro(t.ouvert)}
-          hint={
-            t.ventesSansAchat > 0
-              ? `${pluriel(t.nbOuverts, "article ouvert", "articles ouverts")} · ${formatEuro(t.ventesSansAchat)} récupérés en revente`
-              : `${pluriel(t.nbOuverts, "article ouvert", "articles ouverts")} · hors stock`
-          }
+          hint={`${pluriel(t.nbOuverts, "article ouvert", "articles ouverts")} · hors stock`}
+          // Même chose que « Stock actuel » : le stock, avec la liste des articles ouverts déjà affichée.
+          href={hrefAvec("/stock", {}, { flux: filtres.flux, ouverts: "1" }, { flux: "tout" })}
         />
         <StatCard
           label="ROI ventes"

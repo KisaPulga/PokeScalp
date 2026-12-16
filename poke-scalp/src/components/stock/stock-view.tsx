@@ -52,10 +52,13 @@ export function StockView({
   fluxInitial,
   chemin = "/stock",
   set,
+  ouvertsInitial = false,
 }: {
   lots: LotStock[];
   fluxInitial: OngletStock;
   chemin?: string;
+  // Arrivée depuis la carte « Ouvert » du dashboard : la liste des articles ouverts est déjà affichée.
+  ouvertsInitial?: boolean;
   set?: { idSerie: string; cartes: PhotoCatalogue[] };
 }) {
   const avecSet = set !== undefined && set.cartes.length > 0;
@@ -66,7 +69,7 @@ export function StockView({
   // Clé de la ligne affichée : la fenêtre suit le stock à jour (après une ouverture, une vente...).
   const [detailCle, setDetailCle] = useState<string | null>(null);
   const [cartesOuvertes, setCartesOuvertes] = useState(false);
-  const [voirOuverts, setVoirOuverts] = useState(false);
+  const [voirOuverts, setVoirOuverts] = useState(ouvertsInitial);
   const [tri, setTri] = useTriStock();
 
   const types = useMemo(() => typesPresents(lots), [lots]);
@@ -232,7 +235,11 @@ export function StockView({
       <StockDetailDialog ligne={detail} onClose={() => setDetailCle(null)} retour={retour} />
       <OuvertsDialog
         open={voirOuverts}
-        onClose={() => setVoirOuverts(false)}
+        onClose={() => {
+          setVoirOuverts(false);
+          // Retire ?ouverts=1 de l'adresse : recharger la page ne rouvre pas la liste.
+          if (ouvertsInitial) window.history.replaceState(null, "", hrefAvec(chemin, {}, { flux: onglet }, { flux: "tout" }));
+        }}
         lots={ouverts.lots}
         retour={retour}
         voirSet={
