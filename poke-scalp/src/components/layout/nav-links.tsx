@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS, type NavItem, isActivePath } from "@/lib/navigation";
+import { ADMIN_NAV_ITEM, NAV_ITEMS, type NavItem, isActivePath } from "@/lib/navigation";
 
 type NavLinksProps = { onNavigate?: () => void };
 
@@ -32,11 +32,12 @@ function NavList({ onNavigate, pathname }: NavLinksProps & { pathname: string | 
   );
 }
 
-// Un lien seul (ex. l'onglet Admin, ajouté seulement pour les administrateurs).
-export function NavLink({ item }: { item: NavItem }) {
+// Onglet Admin, ajouté seulement pour les administrateurs. Sans props : un composant serveur ne peut pas
+// passer l'icône (une fonction) à un composant client.
+export function AdminNavLink() {
   return (
-    <Suspense fallback={<NavItemLink item={item} pathname={null} />}>
-      <ActiveNavLink item={item} />
+    <Suspense fallback={<NavItemLink item={ADMIN_NAV_ITEM} pathname={null} />}>
+      <ActiveNavLink item={ADMIN_NAV_ITEM} />
     </Suspense>
   );
 }
