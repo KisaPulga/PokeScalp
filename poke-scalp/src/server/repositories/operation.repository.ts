@@ -10,6 +10,9 @@ export type ListeQuery = {
   idSerie?: string;
   type?: Enums<"type_operation">;
   recherche?: string;
+  // Dates incluses (historique filtré par période).
+  debut?: string;
+  fin?: string;
   offset: number;
   limit: number;
 };
@@ -31,12 +34,14 @@ function filtreRecherche(recherche: string | undefined): string | null {
 // Toutes les lectures passent par la vue operation_detail (security_invoker) :
 // la RLS garantit que l'utilisateur ne voit que ses propres opérations.
 export const operationRepository = {
-  async list({ flux, idSerie, type, recherche, offset, limit }: ListeQuery) {
+  async list({ flux, idSerie, type, recherche, debut, fin, offset, limit }: ListeQuery) {
     const supabase = await createClient();
     let query = supabase.from("operation_detail").select("*", { count: "exact" });
     if (flux) query = query.eq("flux", flux);
     if (idSerie) query = query.eq("id_serie", idSerie);
     if (type) query = query.eq("type_operation", type);
+    if (debut) query = query.gte("date_operation", debut);
+    if (fin) query = query.lte("date_operation", fin);
     const or = filtreRecherche(recherche);
     if (or) query = query.or(or);
     return query

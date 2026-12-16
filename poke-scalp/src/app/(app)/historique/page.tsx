@@ -29,12 +29,13 @@ export default function HistoriquePage({ searchParams }: PageProps<"/historique"
 async function Historique({ searchParams }: Pick<PageProps<"/historique">, "searchParams">) {
   await requireUser();
   const filtres = listeFiltresSchema.parse(await searchParams);
-  const { items, total, pages } = await operationService.liste(filtres);
-  const filtre = filtres.q !== "" || filtres.flux !== "tout" || filtres.type !== "tout";
+  const periode = await operationService.periodeListe(filtres);
+  const { items, total, pages } = await operationService.liste(filtres, undefined, periode.bornes);
+  const filtre = filtres.q !== "" || filtres.flux !== "tout" || filtres.type !== "tout" || filtres.periode !== "tout";
 
   return (
     <>
-      <OperationFilters pathname="/historique" filtres={filtres} avecType />
+      <OperationFilters pathname="/historique" filtres={filtres} avecType periode={periode} />
       {items.length === 0 ? (
         <EmptyState
           icon={HistoryIcon}

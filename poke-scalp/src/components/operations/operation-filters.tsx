@@ -1,5 +1,7 @@
 import { SearchInput } from "@/components/search-input";
+import { PeriodeFiltre, valeurPeriode } from "@/components/periode-filtre";
 import { SegmentedLinks } from "@/components/segmented";
+import type { OptionPeriode, PeriodeChoisie } from "@/lib/periode";
 import { FLUX_LABEL } from "@/lib/labels";
 import { hrefAvec } from "@/lib/url";
 import type { ListeFiltres } from "@/schemas/operation.schema";
@@ -16,19 +18,30 @@ const TYPE_OPTIONS = [
   { value: "vente", label: "Ventes" },
 ] as const satisfies readonly { value: string; label: string }[];
 
-export const FILTRES_DEFAUT = { flux: "tout", type: "tout", page: 1, q: "" } as const;
+export const FILTRES_DEFAUT = { flux: "tout", type: "tout", page: 1, q: "", periode: "tout" } as const;
 
-// Onglets Tout / Scalp / Collection, filtre Achats / Ventes (optionnel) et recherche, tous gardés dans l'URL.
+// Onglets Tout / Scalp / Collection, filtre Achats / Ventes (optionnel), période (optionnelle) et recherche,
+// tous gardés dans l'URL.
 export function OperationFilters({
   pathname,
   filtres,
   avecType = false,
+  periode,
 }: {
   pathname: string;
   filtres: ListeFiltres;
   avecType?: boolean;
+  periode?: { choisie: PeriodeChoisie; options: OptionPeriode[] };
 }) {
-  const courant = { q: filtres.q, flux: filtres.flux, type: avecType ? filtres.type : undefined };
+  const courant = {
+    q: filtres.q,
+    flux: filtres.flux,
+    type: avecType ? filtres.type : undefined,
+    ...(periode && {
+      periode: filtres.periode,
+      [filtres.periode]: valeurPeriode(filtres.periode, periode.choisie),
+    }),
+  };
   const href = (changes: Record<string, string | null>) => hrefAvec(pathname, courant, { ...changes, page: null }, FILTRES_DEFAUT);
 
   return (
@@ -44,6 +57,11 @@ export function OperationFilters({
           />
         )}
       </div>
+      {periode && (
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <PeriodeFiltre periode={filtres.periode} choisie={periode.choisie} options={periode.options} href={href} />
+        </div>
+      )}
       <SearchInput value={filtres.q} params={courant} />
     </div>
   );

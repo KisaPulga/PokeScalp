@@ -4,7 +4,8 @@
 
 /*
  * Charte PokeScalp — thème sombre uniquement.
- * primary (orange #FFAF40) = éléments interactifs, success (vert) = bénéfices, loss (rouge) = pertes.
+ * primary (orange #FFAF40) = éléments interactifs, success (vert) = bénéfices uniquement,
+ * vente (rose) = ventes, loss (rouge) = achats / dépenses et pertes.
  */
 
 @custom-variant dark (&:is(.dark *));
@@ -14,6 +15,8 @@
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-loss: var(--loss);
+  --color-vente: var(--vente);
+  --color-vente-foreground: var(--vente-foreground);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -78,6 +81,9 @@
   --success: oklch(0.74 0.17 155);
   --success-foreground: oklch(0.16 0.03 155);
   --loss: oklch(0.67 0.21 25);
+  /* Rose des ventes (validé à côté du rouge des dépenses et du vert du bénéfice, daltonisme compris). */
+  --vente: #e35fc6;
+  --vente-foreground: oklch(0.18 0.04 340);
   --destructive: oklch(0.64 0.22 25);
 
   --border: oklch(1 0 0 / 8%);

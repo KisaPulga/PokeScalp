@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { PERIODES } from "@/lib/periode";
+import { choixPeriodeSchema } from "./periode.schema";
 import { estNoteValide } from "@/lib/gradation";
 import { PHOTO_PERSO, estPhotoValide } from "@/lib/photo";
 
@@ -128,6 +130,9 @@ export const listeFiltresSchema = z.object({
   flux: z.enum(["tout", ...FLUX]).catch("tout"),
   type: z.enum(["tout", ...TYPES_OPERATION]).catch("tout"),
   page: z.coerce.number().int().min(1).max(10_000).catch(1),
+  // Historique : période (toutes les dates par défaut), et semaine / mois / année précis.
+  periode: z.enum(PERIODES).catch("tout"),
+  ...choixPeriodeSchema.shape,
 });
 
 export type ListeFiltres = z.output<typeof listeFiltresSchema>;
