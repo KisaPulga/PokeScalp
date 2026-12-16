@@ -404,6 +404,8 @@ export function OperationForm({
                   !typeItem ? "Choisis d'abord un type" : estAutre ? "Rechercher ou écrire un article" : "Rechercher un produit"
                 }
                 libre={estAutre}
+                effacable={produitChoisi !== null || recherche.trim() !== ""}
+                ajoutLibre={proposerTexteLibre ? { texte: texteLibre, onAjouter: utiliserTexteLibre, pending: creationLibre } : null}
               />
               {proposerTexteLibre && (
                 <Button

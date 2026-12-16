@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2Icon, PlusIcon } from "lucide-react";
 import {
   Combobox,
   ComboboxContent,
@@ -30,6 +31,8 @@ export function ProduitCombobox({
   invalid,
   placeholder,
   libre = false,
+  effacable = false,
+  ajoutLibre = null,
 }: {
   id: string;
   produits: ProduitOption[];
@@ -41,6 +44,10 @@ export function ProduitCombobox({
   placeholder: string;
   // Articles libres (type « Autre ») : on peut écrire un nom absent de la liste ; pas de mention « en attente ».
   libre?: boolean;
+  // Croix à droite du champ (produit choisi ou texte tapé) pour tout effacer d'un coup.
+  effacable?: boolean;
+  // « Autre » : texte tapé absent de la liste, proposé en haut de la liste déroulante (visible même clavier ouvert).
+  ajoutLibre?: { texte: string; onAjouter: () => void; pending: boolean } | null;
 }) {
   return (
     <Combobox
@@ -59,10 +66,26 @@ export function ProduitCombobox({
         placeholder={placeholder}
         aria-invalid={invalid}
         disabled={disabled}
+        showClear={effacable && !disabled}
         className="h-11 w-full md:h-10"
       />
       <ComboboxContent>
-        <ComboboxEmpty>{libre ? "Nouvel article : utilise le bouton sous le champ" : "Aucun produit trouvé"}</ComboboxEmpty>
+        {ajoutLibre && (
+          <button
+            type="button"
+            // Garde le focus dans le champ : la liste ne se ferme pas avant le clic.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={ajoutLibre.onAjouter}
+            disabled={ajoutLibre.pending}
+            className="m-1 flex min-h-10 items-center gap-2 rounded-md bg-primary px-3 py-2 text-left text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+          >
+            {ajoutLibre.pending ? <Loader2Icon className="size-4 shrink-0 animate-spin" /> : <PlusIcon className="size-4 shrink-0" />}
+            <span className="truncate">Utiliser « {ajoutLibre.texte} »</span>
+          </button>
+        )}
+        <ComboboxEmpty className={ajoutLibre ? "group-data-empty/combobox-content:hidden" : undefined}>
+          Aucun produit trouvé
+        </ComboboxEmpty>
         <ComboboxList>
           {(produit: ProduitOption) => (
             <ComboboxItem key={produit.id_produit} value={produit}>
