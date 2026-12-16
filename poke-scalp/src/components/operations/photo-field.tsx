@@ -105,6 +105,9 @@ export function PhotoField({
   dos?: { chemin: string | null; onChange: (chemin: string | null) => void; urlInitiale: string | null };
 }) {
   const [ouvert, setOuvert] = useState(false);
+  // La grille n'est affichée qu'une fois l'animation d'ouverture finie : sur Safari iOS, une zone qui défile
+  // affichée pendant l'animation reste bloquée (on ne peut pas descendre) jusqu'au prochain rendu.
+  const [pret, setPret] = useState(false);
   const [recherche, setRecherche] = useState("");
   const [chargement, setChargement] = useState<Chargement | null>(null);
   const [pending, startTransition] = useTransition();
@@ -170,10 +173,8 @@ export function PhotoField({
         <FieldDescription>Prends ta propre photo, ou choisis la série pour voir les photos du catalogue.</FieldDescription>
       )}
 
-      <Dialog open={ouvert} onOpenChange={setOuvert}>
-        {/* Hauteur fixe (pas seulement un maximum) : sinon Safari iOS ne fait pas défiler la grille quand toutes
-            les photos sont affichées (recherche vide). */}
-        <DialogContent className="flex h-[85dvh] max-h-[85dvh] flex-col sm:h-[80vh] sm:max-w-2xl">
+      <Dialog open={ouvert} onOpenChange={setOuvert} onOpenChangeComplete={setPret}>
+        <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Choisir une photo</DialogTitle>
             <DialogDescription>
@@ -194,8 +195,8 @@ export function PhotoField({
             />
           </InputGroup>
 
-          <div className="-mx-1 min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-1">
-            {pending || !actuel ? (
+          <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
+            {pending || !actuel || !pret ? (
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {Array.from({ length: 8 }, (_, i) => (
                   <Skeleton key={i} className="aspect-[3/4] rounded-lg" />

@@ -433,6 +433,7 @@ export function OperationForm({
           description="Un achat et une vente sont liés seulement si le nom est identique."
           maxLength={120}
           disabled={verrouille}
+          effacable
         />
       )}
 
