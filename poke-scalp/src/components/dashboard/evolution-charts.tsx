@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatEuro, formatEuroCompact, formatEuroSigne } from "@/lib/format";
@@ -10,12 +10,12 @@ import { cn } from "@/lib/utils";
 
 // Couleurs en dur : les attributs SVG (fill) ne lisent pas toujours les variables CSS.
 // Dépenses en rouge, ventes en rose, bénéfice en vert (palette vérifiée sur le fond sombre, daltonisme compris).
-export const COULEURS = { depenses: "#f0524e", ventes: "#e35fc6", benefice: "#2db673" } as const;
+export const COULEURS = { depenses: "#f0524e", ventes: "#ff3db8", benefice: "#2db673" } as const;
 
 const SERIES = [
-  { key: "depenses", label: "Dépenses", color: COULEURS.depenses, forme: "barre" },
-  { key: "ventes", label: "Ventes", color: COULEURS.ventes, forme: "barre" },
-  { key: "benefice", label: "Bénéfice", color: COULEURS.benefice, forme: "ligne" },
+  { key: "depenses", label: "Dépenses", color: COULEURS.depenses },
+  { key: "ventes", label: "Ventes", color: COULEURS.ventes },
+  { key: "benefice", label: "Bénéfice", color: COULEURS.benefice },
 ] as const;
 
 const AXE = { fill: "var(--muted-foreground)", fontSize: 12 };
@@ -45,7 +45,7 @@ function InfoBulle({ active, label, payload }: TooltipProps) {
         const value = Number(item.value ?? 0);
         return (
           <p key={cle} className="flex items-center gap-2 text-muted-foreground">
-            <span className={cn("rounded-sm", cle === "benefice" ? "h-0.5 w-2.5" : "size-2.5")} style={{ background: item.color }} />
+            <span className="size-2.5 rounded-sm" style={{ background: item.color }} />
             {String(item.name)} :
             <span className={cn("font-medium text-foreground tabular-nums", couleurMontant(cle, value))}>
               {cle === "benefice" ? formatEuroSigne(value) : formatEuro(value)}
@@ -57,8 +57,26 @@ function InfoBulle({ active, label, payload }: TooltipProps) {
   );
 }
 
-// Évolution sur la période, en un seul graphique (un seul axe, en euros) : dépenses et ventes en barres
-// côte à côte, bénéfice réalisé en courbe (sous la ligne du zéro quand il est négatif).
+type FormeProps = { x?: number; y?: number; width?: number; height?: number; value?: number | number[] };
+
+// Barre du bénéfice : vers le haut s'il est positif, sous la ligne du zéro s'il est négatif (coins arrondis
+// côté valeur). Toujours en vert : le rouge est réservé aux dépenses, le signe se lit à la position.
+function BarreBenefice({ x = 0, y = 0, width = 0, height = 0, value }: FormeProps) {
+  const valeur = Array.isArray(value) ? value[1] - value[0] : (value ?? 0);
+  const haut = Math.min(y, y + height);
+  const h = Math.abs(height);
+  if (valeur === 0 || h < 0.5) return <g />;
+  const r = Math.min(4, width / 2, h);
+  const bas = haut + h;
+  const d =
+    valeur > 0
+      ? `M${x},${bas} L${x},${haut + r} Q${x},${haut} ${x + r},${haut} L${x + width - r},${haut} Q${x + width},${haut} ${x + width},${haut + r} L${x + width},${bas} Z`
+      : `M${x},${haut} L${x + width},${haut} L${x + width},${bas - r} Q${x + width},${bas} ${x + width - r},${bas} L${x + r},${bas} Q${x},${bas} ${x},${bas - r} Z`;
+  return <path d={d} fill={COULEURS.benefice} />;
+}
+
+// Évolution sur la période, en un seul graphique (un seul axe, en euros) : dépenses, ventes et bénéfice
+// en colonnes côte à côte (le bénéfice descend sous la ligne du zéro quand il est négatif).
 export function EvolutionCharts({ points, description }: { points: PointStat[]; description: string }) {
   return (
     <div className="flex flex-col gap-4">
@@ -71,7 +89,7 @@ export function EvolutionCharts({ points, description }: { points: PointStat[]; 
           <ul className="flex gap-4 text-xs text-muted-foreground" aria-label="Légende">
             {SERIES.map((s) => (
               <li key={s.key} className="flex items-center gap-1.5">
-                <span className={cn("rounded-sm", s.forme === "ligne" ? "h-0.5 w-3" : "size-2.5")} style={{ background: s.color }} />
+                <span className="size-2.5 rounded-sm" style={{ background: s.color }} />
                 {s.label}
               </li>
             ))}
@@ -79,7 +97,7 @@ export function EvolutionCharts({ points, description }: { points: PointStat[]; 
         </div>
         <div style={{ height: HAUTEUR }} role="img" aria-label="Graphique des dépenses, des ventes et du bénéfice par période">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={points} barGap={2} barCategoryGap="20%" margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
+            <BarChart data={points} barGap={2} barCategoryGap="15%" margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} tick={AXE} interval="preserveStartEnd" minTickGap={16} />
               <YAxis tickFormatter={formatEuroCompact} tickLine={false} axisLine={false} tick={AXE} width={64} />
@@ -87,16 +105,14 @@ export function EvolutionCharts({ points, description }: { points: PointStat[]; 
               <Tooltip cursor={{ fill: "var(--muted)", opacity: 0.5 }} content={(props) => <InfoBulle {...props} />} />
               <Bar dataKey="depenses" name="Dépenses" fill={COULEURS.depenses} radius={[4, 4, 0, 0]} maxBarSize={24} />
               <Bar dataKey="ventes" name="Ventes" fill={COULEURS.ventes} radius={[4, 4, 0, 0]} maxBarSize={24} />
-              <Line
+              <Bar
                 dataKey="benefice"
                 name="Bénéfice"
-                type="linear"
-                stroke={COULEURS.benefice}
-                strokeWidth={2}
-                dot={{ r: 3, fill: COULEURS.benefice, stroke: "var(--card)", strokeWidth: 2 }}
-                activeDot={{ r: 5, fill: COULEURS.benefice, stroke: "var(--card)", strokeWidth: 2 }}
+                fill={COULEURS.benefice}
+                maxBarSize={24}
+                shape={(props: FormeProps) => <BarreBenefice {...props} />}
               />
-            </ComposedChart>
+            </BarChart>
           </ResponsiveContainer>
         </div>
       </Card>

@@ -24,7 +24,7 @@ function FloatingAddButtonInner() {
     <Link
       href={NEW_OPERATION_HREF}
       aria-label="Ajouter une opération"
-      className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform active:scale-95 lg:hidden"
+      className="fixed right-6 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+1rem)] z-30 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform active:scale-95 lg:hidden"
     >
       <PlusIcon className="size-6" />
     </Link>
