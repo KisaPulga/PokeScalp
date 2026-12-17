@@ -22,17 +22,22 @@ export const dashboardService = {
     const selects = selectsPeriode(filtres.periode, choisie, premiereDate, aujourdhui);
 
     const inter = intervalle(filtres.periode, choisie, aujourdhui, premiereDate);
-    const [operations, stock] = await Promise.all([
+    const [operations, stock, toutesOperations] = await Promise.all([
       operationRepository.listPourStats({ flux, debut: inter.debut, fin: inter.fin }),
       operationRepository.listStock({ flux }),
+      // Scalp ou collection : le bénéfice de la jauge « Non vendu » reste celui de tous les flux.
+      flux ? operationRepository.listPourStats({ debut: inter.debut, fin: inter.fin }) : null,
     ]);
     throwIfDbError(operations.error);
     throwIfDbError(stock.error);
+    if (toutesOperations) throwIfDbError(toutesOperations.error);
 
-    const { points, totaux } = calculerStats(
-      (operations.data ?? []).map((o) => ({ ...o, prix_unitaire: Number(o.prix_unitaire), cout_lie: Number(o.cout_lie ?? 0) })),
-      inter
-    );
+    const versStats = (data: NonNullable<typeof operations.data>) =>
+      data.map((o) => ({ ...o, prix_unitaire: Number(o.prix_unitaire), cout_lie: Number(o.cout_lie ?? 0) }));
+    const { points, totaux } = calculerStats(versStats(operations.data ?? []), inter);
+    const beneficeTousFlux = toutesOperations
+      ? calculerStats(versStats(toutesOperations.data ?? []), inter).totaux.benefice
+      : totaux.benefice;
     const categories = stockParCategorie(stock.data ?? []);
 
     return {
@@ -42,6 +47,7 @@ export const dashboardService = {
       selects,
       points,
       totaux,
+      beneficeTousFlux,
       stock: {
         categories,
         quantite: categories.reduce((s, c) => s + c.quantite, 0),

@@ -108,7 +108,7 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
       <Filtres filtres={filtres} choisie={d.choisie} selects={d.selects} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <DepensesCard depenses={t.depenses} nbAchats={t.nbAchats} repartition={t.repartition} benefice={t.benefice} />
+        <DepensesCard depenses={t.depenses} nbAchats={t.nbAchats} repartition={t.repartition} benefice={d.beneficeTousFlux} beneficeTousFlux={filtres.flux !== "tout"} />
         <StatCard
           label="Ventes"
           value={formatEuro(t.ventes)}
