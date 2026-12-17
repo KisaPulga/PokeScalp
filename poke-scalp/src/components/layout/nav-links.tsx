@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { ADMIN_NAV_ITEM, NAV_ITEMS, type NavItem, isActivePath } from "@/lib/navigation";
 
-type NavLinksProps = { onNavigate?: () => void };
+type NavLinksProps = { onNavigate?: () => void; items?: NavItem[] };
 
 // L'adresse courante n'est connue qu'à l'exécution sur les pages dynamiques (ex. /operations/[id]) :
 // le menu s'affiche d'abord sans page active, puis se met à jour.
@@ -22,10 +22,10 @@ function ActiveNavLinks(props: NavLinksProps) {
   return <NavList {...props} pathname={usePathname()} />;
 }
 
-function NavList({ onNavigate, pathname }: NavLinksProps & { pathname: string | null }) {
+function NavList({ onNavigate, items = NAV_ITEMS, pathname }: NavLinksProps & { pathname: string | null }) {
   return (
     <nav className="flex flex-col gap-1">
-      {NAV_ITEMS.map((item) => (
+      {items.map((item) => (
         <NavItemLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />
       ))}
     </nav>

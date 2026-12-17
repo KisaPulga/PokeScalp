@@ -1,13 +1,15 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { MenuIcon } from "lucide-react";
+import { CircleUserRoundIcon } from "lucide-react";
+import { MENU_ITEMS } from "@/lib/navigation";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
 import { SignOutButton } from "./sign-out-button";
 
-// Barre du haut sur mobile, avec le menu burger à droite.
+// Barre du haut sur mobile : logo, et à droite le menu du compte (Blocs, Profil, Admin, déconnexion).
+// Les pages courantes sont dans la barre d'onglets du bas (MobileTabBar).
 // adminLink : onglet Admin (rendu côté serveur, seulement pour les administrateurs).
 export function MobileHeader({ adminLink }: { adminLink?: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -17,16 +19,16 @@ export function MobileHeader({ adminLink }: { adminLink?: ReactNode }) {
       <Logo />
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger
-          aria-label="Ouvrir le menu"
+          aria-label="Ouvrir le menu du compte"
           className="flex size-11 items-center justify-center rounded-lg text-foreground hover:bg-accent"
         >
-          <MenuIcon className="size-5" />
+          <CircleUserRoundIcon className="size-6" />
         </SheetTrigger>
         <SheetContent side="right" className="w-72 gap-6 bg-sidebar p-4">
-          <SheetTitle className="px-2 pt-2">Menu</SheetTitle>
+          <SheetTitle className="px-2 pt-2">Mon compte</SheetTitle>
           {/* le menu se ferme quand on choisit une page */}
           <div className="flex flex-col gap-1">
-            <NavLinks onNavigate={() => setOpen(false)} />
+            <NavLinks items={MENU_ITEMS} onNavigate={() => setOpen(false)} />
             {/* le clic sur l'onglet Admin remonte ici : le menu se ferme aussi */}
             <div onClick={() => setOpen(false)}>{adminLink}</div>
           </div>

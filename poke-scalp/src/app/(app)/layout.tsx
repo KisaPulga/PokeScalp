@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { AdminNav } from "@/components/layout/admin-nav";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MobileHeader } from "@/components/layout/mobile-header";
-import { FloatingAddButton } from "@/components/layout/floating-add-button";
+import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 
 // Coquille de l'application connectée (l'accès est protégé par src/proxy.ts).
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -17,10 +17,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </Suspense>
           }
         />
-        {/* pb-24 : laisse la place au bouton flottant sur mobile */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-24 lg:px-8 lg:pt-8 lg:pb-8">{children}</main>
+        {/* sur mobile, le bas laisse la place à la barre d'onglets (et à la barre d'accueil de l'iPhone) */}
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:px-8 lg:pt-8 lg:pb-8">
+          {children}
+        </main>
       </div>
-      <FloatingAddButton />
+      <MobileTabBar />
     </div>
   );
 }
