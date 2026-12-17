@@ -16,17 +16,21 @@ const GRIS = "#9a9cab";
 const VERT = "#2db673";
 
 // Total dépensé sur la période, et ce qu'est devenu cet argent : vendu, ouvert ou encore là.
-// En dessous : ce qui n'est pas vendu (ouvert + restant), et combien le bénéfice en couvre déjà.
+// En dessous : ce qui n'est pas vendu (ouvert + restant) du flux affiché, et combien le bénéfice en couvre déjà.
+// Ce bénéfice est toujours celui de tous les flux (total, scalp et collection confondus).
 export function DepensesCard({
   depenses,
   nbAchats,
   repartition,
   benefice,
+  beneficeTousFlux = false,
 }: {
   depenses: number;
   nbAchats: number;
   repartition: Repartition;
   benefice: number;
+  // Vrai sur scalp ou collection : le bénéfice affiché vient de tous les flux, on le précise.
+  beneficeTousFlux?: boolean;
 }) {
   const parts = PARTS.map((p) => ({ ...p, valeur: repartition[p.cle] }));
   const part = (valeur: number) => (depenses > 0 ? valeur / depenses : 0);
@@ -87,7 +91,7 @@ export function DepensesCard({
                   <span className="text-xs text-muted-foreground"> · ouvert + restant</span>
                 </span>
                 <span>
-                  Bénéfice{" "}
+                  {beneficeTousFlux ? "Bénéfice total" : "Bénéfice"}{" "}
                   <span
                     className={cn("font-medium tabular-nums", benefice > 0 && "text-success", benefice < 0 && "text-loss")}
                   >
@@ -119,7 +123,7 @@ export function DepensesCard({
               <p className="text-xs text-muted-foreground">
                 {benefice >= nonVendu
                   ? "Le bénéfice couvre déjà tout ce qui n'est pas vendu."
-                  : "En vert : la part du non-vendu déjà couverte par le bénéfice de la période."}
+                  : `En vert : la part du non-vendu déjà couverte par le bénéfice de la période${beneficeTousFlux ? " (tous flux confondus)" : ""}.`}
               </p>
             </div>
           )}

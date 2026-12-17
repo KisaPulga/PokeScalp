@@ -172,7 +172,8 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   largeur) montre une barre de répartition des achats de la période : Vendu (coût d'achat vendu) + Ouvert + Restant
   (stock ou classeur) = dépenses ; carte « Ouvert » (argent des articles ouverts, hors stock), cliquable : elle
   mène au stock avec la liste des articles ouverts affichée. **Décision du 2026-12-17 :** sous la barre, une jauge
-  « Non vendu » (ouvert + restant, en gris) avec en vert la part couverte par le bénéfice de la période ; la part
+  « Non vendu » (ouvert + restant du flux affiché, en gris) avec en vert la part couverte par le bénéfice de la
+  période, toujours tous flux confondus (même en scalp ou collection) ; la part
   « récupérée en revente » de l'ouvert est retirée.
   **Décision du 2026-12-17 :** Semaine et Mois sont une semaine (lundi–dimanche) ou un mois du calendrier, choisis
   dans des listes en cascade sous les onglets (la période courante par défaut) : Semaine → semaine + mois
