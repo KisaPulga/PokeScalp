@@ -21,6 +21,12 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/profil", label: "Profil", icon: UserIcon },
 ];
 
+// Mobile : les pages courantes dans la barre d'onglets du bas (le « + » se place au milieu),
+// les autres dans le menu du compte (bouton en haut à droite).
+const ONGLETS_MOBILE = ["/main", "/stock", "/historique", "/dashboard"];
+export const TAB_ITEMS = NAV_ITEMS.filter((item) => ONGLETS_MOBILE.includes(item.href));
+export const MENU_ITEMS = NAV_ITEMS.filter((item) => !ONGLETS_MOBILE.includes(item.href));
+
 // Onglet affiché seulement aux administrateurs.
 export const ADMIN_NAV_ITEM: NavItem = { href: "/admin", label: "Admin", icon: ShieldCheckIcon };
 

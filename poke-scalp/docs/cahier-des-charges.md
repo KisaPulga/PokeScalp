@@ -34,8 +34,9 @@ Moderne, professionnel, épuré (dashboard financier / SaaS premium). Fond sombr
 bordures discrètes, coins arrondis, typographie moderne. Vert = bénéfices, rouge = pertes, orange `#FFAF40` = éléments
 interactifs (décision du 2026-12-05, remplace bleu/violet). Parfaitement responsive, sans surcharge.
 
-- **Mobile (~390 px)** : menu burger en haut à droite, utilisation au doigt, bouton flottant « + » pour ajouter
-  une opération, tableaux adaptés.
+- **Mobile (~390 px)** : utilisation au doigt, tableaux adaptés. **Décision du 2026-12-17 :** barre d'onglets en
+  bas (Accueil, Stock, « + » d'ajout au milieu, Historique, Dashboard) à la place du menu burger ; Blocs, Profil,
+  Admin et la déconnexion passent dans le menu du compte (icône en haut à droite).
 - **Desktop (~1440 px)** : sidebar fixe à gauche, contenu à droite, dashboard avec plusieurs cartes.
 
 ## 5. Authentification (Supabase Auth)
@@ -140,7 +141,7 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
 ## 8. Pages
 
 - **Home** (publique) : logo, présentation rapide, boutons Se connecter / S'inscrire.
-- **Main** : dernières opérations (achats et ventes), badge Scalp/Collection, recherche, bouton flottant « + ».
+- **Main** : dernières opérations (achats et ventes), badge Scalp/Collection, recherche, « + » d'ajout (barre d'onglets sur mobile).
 - **Extension** : onglets Tout / Scalp / Collection / Set. Dans Tout / Scalp / Collection, les cartes en stock
   tiennent sur une seule tuile « Cartes » (valeur totale, nombre) qu'on déplie pour les voir (une recherche les montre). Set = toutes les cartes (et sous-sets), en gris si
   absentes du stock, en couleur sinon ; barre de progression (cartes en stock / cartes existantes) ; bouton « + » sur
