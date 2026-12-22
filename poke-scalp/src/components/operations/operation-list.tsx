@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ChevronRightIcon } from "lucide-react";
+import { LienPrepare } from "@/components/lien-prepare";
 import { formatDate, formatEuro, formatEuroSigne } from "@/lib/format";
 import { TYPE_AUTRE } from "@/lib/labels";
 import { beneficeOperation, nomOperation, sousTitre } from "@/lib/operation";
@@ -35,7 +35,7 @@ export function OperationList({ operations, retour }: { operations: Detail[]; re
     <ul className="flex flex-col gap-2">
       {operations.map((o) => (
         <li key={o.id_operation}>
-          <Link
+          <LienPrepare
             href={hrefAvec(`/operations/${o.id_operation}`, {}, { retour })}
             className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
@@ -63,7 +63,7 @@ export function OperationList({ operations, retour }: { operations: Detail[]; re
               </p>
             </div>
             <ChevronRightIcon className="hidden size-4 shrink-0 text-muted-foreground sm:block" />
-          </Link>
+          </LienPrepare>
         </li>
       ))}
     </ul>

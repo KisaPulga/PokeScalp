@@ -1,11 +1,10 @@
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LayersIcon, PencilIcon, ShoppingCartIcon } from "lucide-react";
 import { ArticlePhoto } from "@/components/article-photo";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { BackButton } from "@/components/back-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { DeleteOperationButton } from "@/components/operations/delete-operation-button";
@@ -18,16 +17,13 @@ import { peutOuvrir } from "@/lib/stock";
 import { cheminRetour, hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { idSchema } from "@/schemas/serie.schema";
-import { operationService, type OperationAvecLiens } from "@/server/services/operation.service";
+import { lireOperation } from "@/server/lectures";
+import type { OperationAvecLiens } from "@/server/services/operation.service";
 import { requireUser } from "@/server/services/user.service";
 
-export default function OperationPage({ params, searchParams }: PageProps<"/operations/[id]">) {
-  return (
-    <Suspense fallback={<Skeleton className="h-96 w-full max-w-3xl rounded-xl" />}>
-      <Detail params={params} searchParams={searchParams} />
-    </Suspense>
-  );
-}
+// Pas de squelette ici, exprès : React le garde au moins 300 ms à l'écran, plus longtemps que la lecture elle-même.
+// La ligne touchée s'allume (LienPrepare), puis la page s'affiche d'un coup.
+export const instant = false;
 
 function Info({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -38,13 +34,13 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-async function Detail({ params, searchParams }: PageProps<"/operations/[id]">) {
+export default async function OperationPage({ params, searchParams }: PageProps<"/operations/[id]">) {
   await requireUser();
   // Arrivé depuis le stock ou une extension : la modification y ramènera.
   const retour = cheminRetour((await searchParams).retour);
   const id = idSchema.safeParse((await params).id);
   if (!id.success) notFound();
-  const detail = await operationService.detail(id.data);
+  const detail = await lireOperation(id.data);
   if (!detail) notFound();
 
   const { operation: o } = detail;

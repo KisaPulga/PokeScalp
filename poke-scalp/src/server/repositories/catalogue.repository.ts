@@ -13,11 +13,18 @@ const PRODUIT_COLUMNS = "id_produit, nom, statut, id_type_item, id_serie, image_
 // Référentiels utilisés par le formulaire d'opération.
 // La RLS limite les produits visibles : approuvés + ceux "en attente" créés par l'utilisateur.
 export const catalogueRepository = {
-  // Le catalogue dépasse 1000 produits : lu page par page.
-  async getProduits() {
+  // Produits validés, les mêmes pour tout le monde. Le catalogue dépasse 1000 produits : lu page par page.
+  async getProduitsValides() {
     const supabase = await createClient();
     return toutesLesLignes((from, to) =>
-      supabase.from("produit").select(PRODUIT_COLUMNS).order("nom").order("id_produit").range(from, to)
+      supabase.from("produit").select(PRODUIT_COLUMNS).eq("statut", "approved").order("nom").order("id_produit").range(from, to)
+    );
+  },
+  // Produits pas encore validés : ceux de l'utilisateur seulement (tous pour un admin), d'après la RLS.
+  async getProduitsNonValides() {
+    const supabase = await createClient();
+    return toutesLesLignes((from, to) =>
+      supabase.from("produit").select(PRODUIT_COLUMNS).neq("statut", "approved").order("nom").order("id_produit").range(from, to)
     );
   },
   async getProduit(id: string) {
@@ -58,10 +65,6 @@ export const catalogueRepository = {
       .select("*")
       .order("date_sortie", { ascending: false, nullsFirst: false })
       .order("nom");
-  },
-  async getSerie(id: string) {
-    const supabase = await createClient();
-    return supabase.from("serie").select("*, bloc(nom, logo_url)").eq("id_serie", id).maybeSingle();
   },
   async getBlocs() {
     const supabase = await createClient();

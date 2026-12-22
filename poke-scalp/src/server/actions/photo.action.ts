@@ -35,5 +35,5 @@ export async function deposerPhotoAction(formData: FormData): Promise<ActionResu
 export async function supprimerPhotoAction(chemin: unknown): Promise<ActionResult> {
   const user = await requireUser();
   const schema = z.string().regex(PHOTO_PERSO).refine((c) => c.startsWith(`${user.id}/`), "Photo introuvable");
-  return validated(schema, chemin, (c) => photoPersoService.supprimer(c));
+  return validated(schema, chemin, (c) => photoPersoService.supprimer([c]));
 }

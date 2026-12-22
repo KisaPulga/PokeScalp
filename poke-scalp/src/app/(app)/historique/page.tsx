@@ -12,7 +12,7 @@ import { NEW_OPERATION_HREF } from "@/lib/navigation";
 import { pluriel } from "@/lib/format";
 import { hrefAvec } from "@/lib/url";
 import { listeFiltresSchema } from "@/schemas/operation.schema";
-import { operationService } from "@/server/services/operation.service";
+import { lireHistorique } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 export default function HistoriquePage({ searchParams }: PageProps<"/historique">) {
@@ -29,8 +29,7 @@ export default function HistoriquePage({ searchParams }: PageProps<"/historique"
 async function Historique({ searchParams }: Pick<PageProps<"/historique">, "searchParams">) {
   await requireUser();
   const filtres = listeFiltresSchema.parse(await searchParams);
-  const periode = await operationService.periodeListe(filtres);
-  const { items, total, pages } = await operationService.liste(filtres, undefined, periode.bornes);
+  const { periode, items, total, pages } = await lireHistorique(filtres);
   const filtre = filtres.q !== "" || filtres.flux !== "tout" || filtres.type !== "tout" || filtres.periode !== "tout";
 
   return (

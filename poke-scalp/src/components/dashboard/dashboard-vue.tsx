@@ -1,0 +1,121 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { ChartColumnIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty-state";
+import { SegmentedControl } from "@/components/segmented";
+import { StatCard } from "@/components/stat-card";
+import { PeriodeFiltre, paramsCourants } from "@/components/periode-filtre";
+import { EvolutionCharts } from "@/components/dashboard/evolution-charts";
+import { DepensesCard } from "@/components/dashboard/depenses-card";
+import { StockCategories } from "@/components/dashboard/stock-categories";
+import { type LigneStats, calculerDashboard } from "@/lib/dashboard";
+import { formatDate, formatEuro, formatEuroSigne, formatPourcent, pluriel } from "@/lib/format";
+import { FLUX_OPTIONS } from "@/lib/labels";
+import { NEW_OPERATION_HREF } from "@/lib/navigation";
+import { type Periode, type PeriodeChoisie, labelPeriode } from "@/lib/periode";
+import type { Intervalle } from "@/lib/stats";
+import { hrefAvec } from "@/lib/url";
+import { dashboardFiltresSchema, type DashboardFiltres } from "@/schemas/dashboard.schema";
+
+const DEFAUTS = { flux: "tout", periode: "annee" };
+
+function descriptionPeriode(periode: Periode, choisie: PeriodeChoisie, inter: Intervalle): string {
+  if (periode === "tout") return `Depuis le ${formatDate(inter.debut)}, par ${inter.granularite === "annee" ? "année" : "mois"}`;
+  return `${labelPeriode(periode, choisie)}, par ${inter.granularite === "jour" ? "jour" : "mois"}`;
+}
+
+function tone(value: number | null) {
+  return value === null || value === 0 ? "neutral" : value > 0 ? "gain" : "loss";
+}
+
+// Toutes les opérations (réduites aux chiffres) sont chargées une fois : changer de flux ou de période est instantané.
+export function DashboardVue({
+  lignes,
+  aujourdhui,
+  filtresInitiaux,
+}: {
+  lignes: LigneStats[];
+  aujourdhui: string;
+  filtresInitiaux: DashboardFiltres;
+}) {
+  const [filtres, setFiltres] = useState(filtresInitiaux);
+  const d = useMemo(() => calculerDashboard(lignes, filtres, aujourdhui), [lignes, filtres, aujourdhui]);
+
+  if (d.vide && filtres.flux === "tout") {
+    return (
+      <EmptyState
+        icon={ChartColumnIcon}
+        title="Pas encore de statistiques"
+        description="Enregistre tes achats et tes ventes : le dashboard se remplira automatiquement."
+        action={
+          <Link href={NEW_OPERATION_HREF} className={buttonVariants()}>
+            Ajouter une opération
+          </Link>
+        }
+      />
+    );
+  }
+
+  const changer = (changes: Record<string, string | null>) => {
+    const courant = { flux: filtres.flux, periode: filtres.periode, ...paramsCourants(filtres.periode, d.choisie) };
+    const adresse = hrefAvec("/dashboard", courant, changes, DEFAUTS);
+    // Garde les filtres dans l'adresse (retour arrière, rechargement) sans recharger la page.
+    window.history.replaceState(null, "", adresse);
+    setFiltres(dashboardFiltresSchema.parse(Object.fromEntries(new URLSearchParams(adresse.split("?")[1]))));
+  };
+
+  const t = d.totaux;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <SegmentedControl label="Flux" options={FLUX_OPTIONS} value={filtres.flux} onChange={(flux) => changer({ flux })} />
+        <PeriodeFiltre periode={filtres.periode} selects={d.selects} onChange={changer} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <DepensesCard depenses={t.depenses} nbAchats={t.nbAchats} repartition={t.repartition} benefice={d.beneficeTousFlux} beneficeTousFlux={filtres.flux !== "tout"} />
+        <StatCard
+          label="Ventes"
+          value={formatEuro(t.ventes)}
+          hint={
+            t.ventesSansAchat > 0
+              ? `${pluriel(t.nbVentes, "vente")} · dont ${formatEuro(t.ventesSansAchat)} sans achat associé`
+              : pluriel(t.nbVentes, "vente")
+          }
+        />
+        <StatCard label="Bénéfice" value={formatEuroSigne(t.benefice)} tone={tone(t.benefice)} hint={t.ventesSansAchat > 0 ? "Ventes sans achat associé comptées en bénéfice pur" : "Ventes moins coût d'achat lié"} />
+        <StatCard
+          label="Stock actuel"
+          value={formatEuro(d.stock.valeur)}
+          hint={`${pluriel(d.stock.quantite, "article")}, au prix d'achat`}
+          href={hrefAvec("/stock", {}, { flux: filtres.flux }, { flux: "tout" })}
+        />
+        <StatCard
+          label="Ouvert"
+          value={formatEuro(t.ouvert)}
+          hint={`${pluriel(t.nbOuverts, "article ouvert", "articles ouverts")} · hors stock`}
+          // Même chose que « Stock actuel » : le stock, avec la liste des articles ouverts déjà affichée.
+          href={hrefAvec("/stock", {}, { flux: filtres.flux, ouverts: "1" }, { flux: "tout" })}
+        />
+        <StatCard
+          label="ROI ventes"
+          value={t.roiVentes === null ? "—" : formatPourcent(t.roiVentes)}
+          tone={tone(t.roiVentes)}
+          hint={`Sur ${formatEuro(t.coutLie)} de coût d'achat vendu`}
+        />
+        <StatCard
+          label="ROI global"
+          value={t.roiAchats === null ? "—" : formatPourcent(t.roiAchats)}
+          tone={tone(t.roiAchats)}
+          hint="Sur toutes les dépenses de la période"
+        />
+      </div>
+
+      <EvolutionCharts points={d.points} description={descriptionPeriode(filtres.periode, d.choisie, d.intervalle)} />
+      <StockCategories categories={d.stock.categories} />
+    </div>
+  );
+}

@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { ChevronDownIcon } from "lucide-react";
 import { grouperSeries, periodeBloc } from "@/lib/blocs";
+import { LienPrepare } from "@/components/lien-prepare";
 import { formatMois, pluriel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Tables } from "@/types/database.types";
@@ -61,7 +61,7 @@ export function BlocsView({ blocs, series, stock }: { blocs: Bloc[]; series: Ser
               <ul id={panneau} className="grid grid-cols-2 gap-2 border-t border-border p-2 sm:grid-cols-3 sm:gap-3 sm:p-3">
                 {series.map((serie) => (
                   <li key={serie.id_serie}>
-                    <Link
+                    <LienPrepare
                       href={`/blocs/${serie.id_serie}`}
                       className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-background/40 transition-colors outline-none hover:border-primary/50 focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
@@ -86,7 +86,7 @@ export function BlocsView({ blocs, series, stock }: { blocs: Bloc[]; series: Ser
                           <span className="text-xs font-medium text-primary">{stock[serie.id_serie]} en stock</span>
                         )}
                       </span>
-                    </Link>
+                    </LienPrepare>
                   </li>
                 ))}
               </ul>

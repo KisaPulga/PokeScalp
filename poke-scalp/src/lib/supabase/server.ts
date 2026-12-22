@@ -1,11 +1,13 @@
 import "server-only";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import type { Database } from "@/types/database.types";
 
 // Client Supabase côté serveur (Server Components, Server Actions, Route Handlers).
 // Il lit et écrit la session dans les cookies Next.js.
-export async function createClient() {
+// cache() : un seul client par requête, partagé par toutes les lectures d'une même page.
+export const createClient = cache(async () => {
   const cookieStore = await cookies();
   const { url, key } = getSupabaseEnv();
 
@@ -22,7 +24,7 @@ export async function createClient() {
       },
     },
   });
-}
+});
 
 export function getSupabaseEnv() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

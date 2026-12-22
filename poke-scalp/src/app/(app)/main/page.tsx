@@ -7,8 +7,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { dashboardService } from "@/server/services/dashboard.service";
-import { requireUser, userService } from "@/server/services/user.service";
+import { lireBilan, lireProfil } from "@/server/lectures";
+import { requireUser } from "@/server/services/user.service";
 
 // Page d'accueil : la carte de bienvenue et ses raccourcis, le niveau, puis le bilan (dashboard simplifié). Les explications sont dans le guide (/guide).
 export default function MainPage() {
@@ -29,7 +29,7 @@ export default function MainPage() {
             <PlusIcon />
             Ajouter une opération
           </Link>
-          <Link href="/dashboard" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11")}>
+          <Link href="/dashboard" prefetch className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11")}>
             <LayoutDashboardIcon className="text-primary" />
             Mes stats
           </Link>
@@ -51,12 +51,12 @@ export default function MainPage() {
 
 async function Salutation() {
   const user = await requireUser();
-  const { pseudo } = await userService.getProfil(user.id);
+  const { pseudo } = await lireProfil(user.id);
   return <p className="text-sm font-medium text-primary">Salut {pseudo} 👋</p>;
 }
 
 async function Bilan() {
   await requireUser();
-  const { benefice, nonVendu } = await dashboardService.depuisLeDebut();
+  const { benefice, nonVendu } = await lireBilan();
   return <BilanCarte benefice={benefice} nonVendu={nonVendu} />;
 }

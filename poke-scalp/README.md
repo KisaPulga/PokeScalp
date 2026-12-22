@@ -71,4 +71,21 @@ src/
 supabase/schema.sql        schéma complet de la base (seule référence SQL)
 ```
 
+### Rapidité
+
+- **Région** : `vercel.json` fait tourner le serveur à Paris (`cdg1`). Il doit être près de la base Supabase : si elle
+  change de région, changer aussi cette ligne.
+- **Lectures des pages** : `src/server/lectures.ts`. Le résultat reste dans la mémoire du navigateur (5 minutes au plus),
+  jamais sur le serveur : les pages du menu sont prêtes avant le clic. Les actions, elles, lisent toujours la base.
+- **Après une écriture**, une action appelle toujours `rafraichir()` (`src/server/rafraichir.ts`), sinon l'utilisateur
+  verrait d'anciennes données.
+- **Mémoire du serveur** (`src/server/memoire.ts`) : seulement les références communes à tous (types, séries, produits
+  validés), jamais une donnée personnelle ni un produit en attente.
+- Le dashboard calcule tout dans le navigateur (`src/lib/dashboard.ts`).
+
+### Sécurité
+
+Les en-têtes de sécurité (dont la Content-Security-Policy) sont dans `next.config.ts`. Pour afficher des images d'un
+nouveau site, l'ajouter à `img-src` **et** à `images.remotePatterns`.
+
 Ajouter un composant shadcn : `pnpm dlx shadcn@latest add <composant>`.

@@ -17,6 +17,10 @@ export type ListeQuery = {
   limit: number;
 };
 
+// Seulement ce que le stock affiche.
+const COLONNES_STOCK =
+  "id_operation, type_operation, flux, id_produit, produit_nom, nom_libre, type_libelle, sous_type_libelle, nom_libre_requis, id_gradation, gradation_libelle, note_gradation, label_gradation, id_serie, serie_libelle, image_url, image_affichee, photo_perso, photo_perso_dos, source_libelle, date_operation, quantite, quantite_restante, quantite_vendue, quantite_ouverte, afficher_collection, prix_unitaire";
+
 // Nettoie la recherche : les caractères spéciaux de PostgREST / LIKE sont retirés.
 function motifRecherche(recherche: string): string | null {
   const propre = recherche.replace(/[%_\,()"'*:.]/g, " ").replace(/\s+/g, " ").trim();
@@ -53,37 +57,49 @@ export const operationRepository = {
       .range(offset, offset + limit - 1);
   },
 
-  // Achats dont il reste des articles en stock.
-  async listStock({ flux, recherche }: Pick<ListeQuery, "flux" | "recherche">) {
+  // Achats dont il reste des articles en stock, et lots ouverts (récapitulatif « Ouverts · hors stock »).
+  // idSerie : seulement ceux d'une extension.
+  async listStock(idSerie?: string) {
     const supabase = await createClient();
-    const or = filtreRecherche(recherche);
     return toutesLesLignes((from, to) => {
-      // Lots encore en stock, et lots ouverts (récapitulatif « Ouverts · hors stock »).
       let query = supabase
         .from("operation_detail")
-        .select("*")
+        .select(COLONNES_STOCK)
         .eq("type_operation", "achat")
         .or("quantite_restante.gt.0,quantite_ouverte.gt.0");
-      if (flux) query = query.eq("flux", flux);
-      if (or) query = query.or(or);
+      if (idSerie) query = query.eq("id_serie", idSerie);
       return query.order("produit_nom").order("date_operation").order("created_at").order("id_operation").range(from, to);
     });
   },
 
-  // Colonnes utiles aux statistiques, pour les opérations datées entre debut et fin (inclus).
-  async listPourStats({ flux, debut, fin }: { flux?: Enums<"flux_operation">; debut: string; fin: string }) {
+  // Quantités en stock rattachées à une extension (page Blocs) : rien d'autre à lire.
+  async listQuantitesParSerie() {
     const supabase = await createClient();
-    return toutesLesLignes((from, to) => {
-      let query = supabase
+    return toutesLesLignes((from, to) =>
+      supabase
+        .from("operation_detail")
+        .select("id_serie, quantite_restante, afficher_collection")
+        .eq("type_operation", "achat")
+        .gt("quantite_restante", 0)
+        .not("id_serie", "is", null)
+        .order("id_operation")
+        .range(from, to)
+    );
+  },
+
+  // Colonnes utiles aux statistiques, pour toutes les opérations (la plus ancienne en premier).
+  async listPourStats() {
+    const supabase = await createClient();
+    return toutesLesLignes((from, to) =>
+      supabase
         .from("operation_detail")
         .select(
-          "type_operation, flux, date_operation, quantite, prix_unitaire, quantite_liee, cout_lie, quantite_vendue, quantite_ouverte, quantite_restante"
+          "type_operation, flux, date_operation, quantite, prix_unitaire, quantite_liee, cout_lie, quantite_vendue, quantite_ouverte, quantite_restante, type_libelle, afficher_collection"
         )
-        .gte("date_operation", debut)
-        .lte("date_operation", fin);
-      if (flux) query = query.eq("flux", flux);
-      return query.order("date_operation").order("id_operation").range(from, to);
-    });
+        .order("date_operation")
+        .order("id_operation")
+        .range(from, to)
+    );
   },
 
   // Date de la toute première opération (pour "Tout" et la liste des années).
@@ -97,6 +113,16 @@ export const operationRepository = {
   async getById(id: string) {
     const supabase = await createClient();
     return supabase.from("operation_detail").select("*").eq("id_operation", id).maybeSingle();
+  },
+
+  // Type et photos enregistrés avant une modification.
+  async getAvantModification(id: string) {
+    const supabase = await createClient();
+    return supabase
+      .from("operation")
+      .select("type_operation, photo_perso, photo_perso_dos")
+      .eq("id_operation", id)
+      .maybeSingle();
   },
 
   async getByIds(ids: string[]) {
@@ -164,8 +190,9 @@ export const operationRepository = {
     return supabase.rpc("modifier_vente", { ...args, p_id_operation: id });
   },
 
+  // Renvoie les photos de l'opération supprimée (null : elle n'existe pas, ou n'est pas à l'utilisateur).
   async delete(id: string) {
     const supabase = await createClient();
-    return supabase.from("operation").delete().eq("id_operation", id).select("id_operation").single();
+    return supabase.from("operation").delete().eq("id_operation", id).select("photo_perso, photo_perso_dos").maybeSingle();
   },
 };

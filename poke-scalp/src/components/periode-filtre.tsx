@@ -1,4 +1,4 @@
-import { SegmentedLinks } from "@/components/segmented";
+import { SegmentedControl, SegmentedLinks } from "@/components/segmented";
 import { PeriodeSelect } from "@/components/periode-select";
 import type { NiveauPeriode, Periode, PeriodeChoisie, SelectPeriode } from "@/lib/periode";
 import { paramsPeriode } from "@/lib/periode";
@@ -16,24 +16,37 @@ const SANS_CHOIX: Record<NiveauPeriode, null> = { semaine: null, mois: null, ann
 
 // Onglets Semaine / Mois / Année / Tout, puis en dessous les listes en cascade :
 // Semaine → semaine (du mois choisi) + mois + année ; Mois → mois + année ; Année → année.
-// href(changes) : lien vers la page avec ces paramètres changés (les autres filtres gardés).
+// href(changes) : lien vers la page avec ces paramètres changés (les autres filtres gardés) ;
+// onChange(changes) : à la place, quand la page se met à jour sans le serveur (dashboard).
 export function PeriodeFiltre({
   periode,
   selects,
   href,
+  onChange,
 }: {
   periode: Periode;
   selects: SelectPeriode[];
-  href: (changes: Record<string, string | null>) => string;
-}) {
+} & (
+  | { href: (changes: Record<string, string | null>) => string; onChange?: undefined }
+  | { href?: undefined; onChange: (changes: Record<string, string | null>) => void }
+)) {
   return (
     <div className="flex flex-col gap-2">
-      <SegmentedLinks
-        label="Période"
-        options={OPTIONS}
-        value={periode}
-        href={(p) => href({ ...SANS_CHOIX, periode: p })}
-      />
+      {onChange ? (
+        <SegmentedControl
+          label="Période"
+          options={OPTIONS}
+          value={periode}
+          onChange={(p) => onChange({ ...SANS_CHOIX, periode: p })}
+        />
+      ) : (
+        <SegmentedLinks
+          label="Période"
+          options={OPTIONS}
+          value={periode}
+          href={(p) => href({ ...SANS_CHOIX, periode: p })}
+        />
+      )}
       {selects.length > 0 && (
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {selects.map((s) => (
@@ -42,7 +55,15 @@ export function PeriodeFiltre({
               label={`Choisir : ${s.label.toLowerCase()}`}
               valeur={s.valeur}
               className={cn(s.niveau === "semaine" && "col-span-2", s.niveau === "annee" && selects.length === 1 && "col-span-2")}
-              liens={s.options.map((o) => ({ cle: o.cle, label: o.label, href: href(paramsPeriode(periode, o.choisie)) }))}
+              {...(onChange
+                ? {
+                    options: s.options,
+                    onChoisir: (cle: string) => {
+                      const option = s.options.find((o) => o.cle === cle);
+                      if (option) onChange(paramsPeriode(periode, option.choisie));
+                    },
+                  }
+                : { options: s.options.map((o) => ({ cle: o.cle, label: o.label, href: href(paramsPeriode(periode, o.choisie)) })) })}
             />
           ))}
         </div>

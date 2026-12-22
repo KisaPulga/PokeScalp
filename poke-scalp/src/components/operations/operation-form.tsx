@@ -21,6 +21,7 @@ import { aujourdhui, formatEuro } from "@/lib/format";
 import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation } from "@/lib/gradation";
 import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_AUTRE, TYPE_LABEL } from "@/lib/labels";
 import { type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
+import { avecRedirection } from "@/lib/redirection";
 import { produitParDefaut, produitsPourSerie } from "@/lib/produit";
 import { decomposerType, precisionsDe, produitCorrespond, typesPrincipaux } from "@/lib/type-item";
 import { createOperationAction, createProduitAction, updateOperationAction } from "@/server/actions/operation.action";
@@ -85,15 +86,20 @@ export function OperationForm({
   const form = useForm<OperationValues>({ resolver: zodResolver(operationSchema), defaultValues });
   const { control, setValue } = form;
 
+  const confirmer = () => toast.success(mode.kind === "creation" ? "Opération enregistrée" : "Opération modifiée");
   const { onSubmit, pending, formError } = useActionForm(
     form,
-    (values) => (mode.kind === "creation" ? createOperationAction(values) : updateOperationAction(mode.id, values)),
+    // L'action ouvre elle-même la page suivante, en remplaçant celle-ci : le bouton retour ne ramène jamais au
+    // formulaire déjà enregistré, mais à la page d'où on l'a ouvert (bouton « + », stock, extension...).
+    (values) =>
+      avecRedirection(
+        mode.kind === "creation" ? createOperationAction(values, retour) : updateOperationAction(mode.id, values, retour),
+        confirmer
+      ),
+    // Modification sans page de retour : on revient simplement en arrière.
     (id) => {
-      toast.success(mode.kind === "creation" ? "Opération enregistrée" : "Opération modifiée");
-      // replace : le bouton retour ne ramène jamais au formulaire déjà enregistré, mais à la page
-      // d'où on l'a ouvert (bouton « + », stock, extension...).
-      if (retour) router.replace(retour);
-      else if (mode.kind === "modification" && window.history.length > 1) revenirEnArriere(router);
+      confirmer();
+      if (window.history.length > 1) revenirEnArriere(router);
       else router.replace(`/operations/${id}`);
     }
   );

@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LienEnCours } from "@/components/lien-en-cours";
 import { cn } from "@/lib/utils";
 import { ADMIN_NAV_ITEM, NAV_ITEMS, type NavItem, isActivePath } from "@/lib/navigation";
 
@@ -59,10 +60,11 @@ function NavItemLink({
   return (
     <Link
       href={href}
+      prefetch
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
+        "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors has-data-en-cours:bg-sidebar-accent has-data-en-cours:text-sidebar-accent-foreground",
         active
           ? "bg-sidebar-accent text-sidebar-accent-foreground"
           : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
@@ -70,6 +72,7 @@ function NavItemLink({
     >
       <Icon className={cn("size-4", active && "text-primary")} />
       {label}
+      <LienEnCours />
     </Link>
   );
 }

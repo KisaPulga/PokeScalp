@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2Icon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -15,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { avecRedirection } from "@/lib/redirection";
 import { deleteOperationAction } from "@/server/actions/operation.action";
 
 // retour : page où aller après la suppression (celle d'où l'on vient : stock, extension...), sinon l'historique.
@@ -30,22 +30,22 @@ export function DeleteOperationButton({
   retour?: string | null;
   onDeleted?: () => void;
 }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const supprimer = () =>
     startTransition(async () => {
-      const result = await deleteOperationAction(id);
+      const confirmer = () => toast.success("Opération supprimée");
+      // Sans onDeleted, l'action ouvre elle-même la page suivante.
+      const result = await avecRedirection(deleteOperationAction(id, onDeleted ? null : (retour ?? "/historique")), confirmer);
       if (!result.ok) {
         toast.error(result.error);
         setOpen(false);
         return;
       }
-      toast.success("Opération supprimée");
+      confirmer();
       setOpen(false);
-      if (onDeleted) onDeleted();
-      else router.replace(retour ?? "/historique");
+      onDeleted?.();
     });
 
   return (

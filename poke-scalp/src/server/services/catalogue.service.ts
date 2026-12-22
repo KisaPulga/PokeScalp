@@ -1,4 +1,6 @@
 import "server-only";
+import type { PostgrestError } from "@supabase/supabase-js";
+import { enMemoire } from "../memoire";
 import { catalogueRepository } from "../repositories/catalogue.repository";
 import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
 import type { Enums, Tables } from "@/types/database.types";
@@ -15,12 +17,16 @@ export type ProduitOption = {
   image_url: string | null;
 };
 
+// Ce que les listes du formulaire utilisent.
+export type SerieOption = Pick<Tables<"serie">, "id_serie" | "nom" | "code" | "id_bloc" | "date_sortie">;
+export type BlocOption = Pick<Tables<"bloc">, "id_bloc" | "nom" | "ordre" | "en_cours">;
+
 export type Catalogue = {
   produits: ProduitOption[];
   types: Tables<"type_item">[];
   sources: Tables<"source">[];
-  series: Tables<"serie">[];
-  blocs: Tables<"bloc">[];
+  series: SerieOption[];
+  blocs: BlocOption[];
   gradations: Tables<"gradation">[];
 };
 
@@ -30,52 +36,79 @@ function toOption({ serie, ...produit }: ProduitRow): ProduitOption {
   return { ...produit, serie_libelle: serie?.nom ?? null };
 }
 
+function lignes<T>({ data, error }: { data: T[] | null; error: PostgrestError | null }): T[] {
+  throwIfDbError(error);
+  return data ?? [];
+}
+
+// Références lisibles par tous les utilisateurs connectés : relues au plus toutes les 5 minutes, et dès qu'un admin
+// les modifie. Les produits en attente (privés) n'y sont jamais.
+const references = enMemoire(async () => {
+  const [produits, types, sources, series, blocs, gradations] = await Promise.all([
+    catalogueRepository.getProduitsValides(),
+    catalogueRepository.getTypes(),
+    catalogueRepository.getSources(),
+    catalogueRepository.getSeries(),
+    catalogueRepository.getBlocs(),
+    catalogueRepository.getGradations(),
+  ]);
+  return {
+    produits: lignes(produits).map(toOption),
+    types: lignes(types),
+    sources: lignes(sources),
+    series: lignes(series),
+    blocs: lignes(blocs),
+    gradations: lignes(gradations),
+  };
+}, 5);
+
+// Appeler requireUser() avant ces lectures : une donnée en mémoire ne repasse pas par la RLS.
 export const catalogueService = {
   async getCatalogue(): Promise<Catalogue> {
-    const [produits, types, sources, series, blocs, gradations] = await Promise.all([
-      catalogueRepository.getProduits(),
-      catalogueRepository.getTypes(),
-      catalogueRepository.getSources(),
-      catalogueRepository.getSeries(),
-      catalogueRepository.getBlocs(),
-      catalogueRepository.getGradations(),
+    const [{ produits, types, sources, series, blocs, gradations }, nonValides] = await Promise.all([
+      references.get(),
+      catalogueRepository.getProduitsNonValides(),
     ]);
-    throwIfDbError(produits.error);
-    throwIfDbError(types.error);
-    throwIfDbError(sources.error);
-    throwIfDbError(series.error);
-    throwIfDbError(blocs.error);
-    throwIfDbError(gradations.error);
+    const enAttente = lignes(nonValides).map(toOption);
     return {
-      produits: (produits.data ?? []).map(toOption),
-      types: types.data ?? [],
-      sources: sources.data ?? [],
-      series: series.data ?? [],
-      blocs: blocs.data ?? [],
-      gradations: gradations.data ?? [],
+      produits: enAttente.length > 0 ? [...produits, ...enAttente].sort((a, b) => a.nom.localeCompare(b.nom, "fr")) : produits,
+      types,
+      sources,
+      series: series.map(({ id_serie, nom, code, id_bloc, date_sortie }) => ({ id_serie, nom, code, id_bloc, date_sortie })),
+      blocs: blocs.map(({ id_bloc, nom, ordre, en_cours }) => ({ id_bloc, nom, ordre, en_cours })),
+      gradations,
     };
   },
 
   // Blocs et extensions (page Blocs).
   async getBlocsEtSeries() {
-    const [blocs, series] = await Promise.all([catalogueRepository.getBlocs(), catalogueRepository.getSeries()]);
-    throwIfDbError(blocs.error);
-    throwIfDbError(series.error);
-    return { blocs: blocs.data ?? [], series: series.data ?? [] };
+    const { blocs, series } = await references.get();
+    return { blocs, series };
   },
 
   async getSerie(id: string) {
-    const { data, error } = await catalogueRepository.getSerie(id);
-    throwIfDbError(error);
-    return data;
+    const { blocs, series } = await references.get();
+    const serie = series.find((s) => s.id_serie === id);
+    return serie ? { ...serie, bloc: blocs.find((b) => b.id_bloc === serie.id_bloc) ?? null } : null;
+  },
+
+  // À appeler après toute modification du catalogue par un admin.
+  oublierReferences() {
+    references.vider();
   },
 
   // Produit visible par l'utilisateur, avec l'indication "nom de carte obligatoire".
-  async getProduitPourOperation(id: string) {
+  async getProduitPourOperation(id: string): Promise<{ id_serie: string | null; nom_libre_requis: boolean }> {
+    // Produit validé déjà en mémoire : un aller-retour de moins à l'enregistrement (la base revérifie tout).
+    const memoire = references.dejaLue();
+    const connu = memoire?.produits.find((p) => p.id_produit === id);
+    const type = connu && memoire?.types.find((t) => t.id_type_item === connu.id_type_item);
+    if (connu && type) return { id_serie: connu.id_serie, nom_libre_requis: type.nom_libre_requis };
+
     const { data, error } = await catalogueRepository.getProduit(id);
     throwIfDbError(error);
     if (!data) throw new BusinessError("Produit introuvable", "id_produit");
-    return { ...data, nom_libre_requis: data.type_item?.nom_libre_requis ?? false };
+    return { id_serie: data.id_serie, nom_libre_requis: data.type_item?.nom_libre_requis ?? false };
   },
 
   // Un utilisateur propose un produit : il est créé "en attente" (visible par lui seul et les admins).

@@ -9,7 +9,7 @@ import { SOURCE_BOOSTER } from "@/lib/labels";
 import { estPhotoValide } from "@/lib/photo";
 import { cheminRetour } from "@/lib/url";
 import { FLUX, TYPES_OPERATION, type OperationValues } from "@/schemas/operation.schema";
-import { catalogueService } from "@/server/services/catalogue.service";
+import { lireCatalogue } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 // Pré-remplissage facultatif depuis l'URL (ex. bouton "Vendre" du stock).
@@ -46,7 +46,7 @@ export default function NouvelleOperationPage({ searchParams }: PageProps<"/oper
 async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle">, "searchParams">) {
   await requireUser();
   const [catalogue, prefill] = await Promise.all([
-    catalogueService.getCatalogue(),
+    lireCatalogue(),
     searchParams.then((p) => prefillSchema.parse(p)),
   ]);
   const typesCarte = new Set(catalogue.types.filter((t) => t.nom_libre_requis).map((t) => t.id_type_item));

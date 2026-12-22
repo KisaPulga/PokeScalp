@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRightIcon } from "lucide-react";
 import { formatEuro } from "@/lib/format";
 import { RANKS, rankDe } from "@/lib/ranks";
-import { dashboardService } from "@/server/services/dashboard.service";
+import { lireBilan } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 import { RankBarre, RankLogo } from "./rank-visuel";
 
@@ -12,13 +12,14 @@ export const NIVEAUX_HREF = "/profil/niveaux";
 // Encadré du profil et de l'accueil : niveau actuel, dans sa couleur, et bénéfice par rapport au niveau suivant.
 export async function RankCard() {
   await requireUser();
-  const { benefice } = await dashboardService.depuisLeDebut();
+  const { benefice } = await lireBilan();
   const { numero, actuel, suivant } = rankDe(benefice);
   const couleur = actuel?.couleur ?? "var(--primary)";
 
   return (
     <Link
       href={NIVEAUX_HREF}
+      prefetch
       style={{ "--rank": couleur } as CSSProperties}
       className="group flex items-center gap-4 rounded-2xl border border-(--rank)/50 bg-card bg-linear-to-br from-(--rank)/25 via-(--rank)/5 to-transparent p-4 shadow-[0_0_28px_-10px_var(--rank)] transition-colors outline-none hover:border-(--rank) focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-5"
     >

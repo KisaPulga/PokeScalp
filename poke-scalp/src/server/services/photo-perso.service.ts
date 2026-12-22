@@ -47,9 +47,9 @@ export const photoPersoService = {
     return new Map(data.flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl] as const] : [])));
   },
 
-  // Supprime une photo devenue inutile (une erreur est seulement journalisée).
-  async supprimer(chemin: string): Promise<void> {
-    const { error } = await photoRepository.supprimer([chemin]);
+  // Supprime des photos devenues inutiles (une erreur est seulement journalisée).
+  async supprimer(chemins: string[]): Promise<void> {
+    const { error } = await photoRepository.supprimer(chemins);
     if (error) console.error("Suppression de photo impossible", error);
   },
 };

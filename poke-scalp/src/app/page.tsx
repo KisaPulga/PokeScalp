@@ -14,7 +14,7 @@ export default function Home() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col items-center justify-center gap-10 px-6 py-12 text-center">
       <div className="flex flex-col items-center gap-5">
-        <Image src="/logo.svg" alt="Logo PokeScalp" width={160} height={160} priority className="size-28 sm:size-36" />
+        <Image src="/logo-grand.webp" alt="Logo PokeScalp" width={160} height={160} unoptimized priority className="size-28 sm:size-36" />
         <div>
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">PokeScalp</h1>
           <p className="mt-3 text-muted-foreground sm:text-lg">
