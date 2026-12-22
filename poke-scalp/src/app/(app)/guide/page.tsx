@@ -12,6 +12,7 @@ import { Etape, Etapes, GuidePartie, Nom, Ouvrir, Question, Questions } from "@/
 import { PageHeader } from "@/components/layout/page-header";
 import { WidgetContenu } from "@/components/widgets/widget-contenu";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
+import { RANKS } from "@/lib/ranks";
 
 // Une partie par onglet : une démo à toucher, les étapes, puis les questions repliées.
 // Le numéro vient de la place dans la liste.
@@ -206,7 +207,7 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
           <Question titre="Que faire dans Profil ?">Changer ton pseudo ou ton mot de passe, installer le widget iPhone, et te déconnecter.</Question>
           <Question titre="Comment monter de niveau ?">
             Avec ton bénéfice total, scalp et collection ensemble : 10 € pour Magicarpe, jusqu&apos;à 5 000 € pour Arceus.
-            Touche l&apos;encadré de ton niveau pour voir les 12.
+            Touche l&apos;encadré de ton niveau pour voir les {RANKS.length}.
           </Question>
           <Question titre="Les autres voient mes opérations ?">Non, elles sont privées.</Question>
         </Questions>
