@@ -22,7 +22,7 @@ export function WidgetApercus() {
 function Apercu({ vue, benefice, nonVendu }: (typeof EXEMPLES)[number]) {
   const part = benefice / nonVendu;
   return (
-    <li className="flex aspect-square w-full max-w-28 flex-col rounded-2xl border border-border bg-background p-2.5 leading-tight">
+    <li className="flex aspect-square w-full max-w-28 flex-col rounded-2xl border border-border bg-background p-2.5 leading-tight text-foreground">
       <span className="text-[10px] font-semibold">PokeScalp</span>
       <span className="text-[9px] text-muted-foreground">{vue}</span>
       <span className="my-auto text-2xl leading-none font-bold tabular-nums">{formatPart(part)}</span>
