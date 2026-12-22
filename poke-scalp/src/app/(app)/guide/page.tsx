@@ -10,7 +10,7 @@ import {
 } from "@/components/guide/demos";
 import { Etape, Etapes, GuidePartie, Nom, Ouvrir, Question, Questions } from "@/components/guide/guide-partie";
 import { PageHeader } from "@/components/layout/page-header";
-import { WidgetGuide } from "@/components/widgets/widget-guide";
+import { WidgetContenu } from "@/components/widgets/widget-contenu";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
 
 // Une partie par onglet : une démo à toucher, les étapes, puis les questions repliées.
@@ -199,18 +199,18 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
   },
   {
     titre: "Profil",
-    resume: "Ton pseudo et ton mot de passe",
+    resume: "Ton compte et ton widget",
     contenu: (
       <>
         <Questions>
-          <Question titre="Que faire dans Profil ?">Changer ton pseudo ou ton mot de passe, et te déconnecter.</Question>
+          <Question titre="Que faire dans Profil ?">Changer ton pseudo ou ton mot de passe, installer le widget iPhone, et te déconnecter.</Question>
           <Question titre="Les autres voient mes opérations ?">Non, elles sont privées.</Question>
         </Questions>
         <Ouvrir href="/profil">Mon profil</Ouvrir>
       </>
     ),
   },
-  { titre: "Widget iPhone", resume: "Tes chiffres sur l'écran d'accueil", contenu: <WidgetGuide /> },
+  { titre: "Widget iPhone", resume: "Tes chiffres sur l'écran d'accueil", contenu: <WidgetContenu /> },
 ];
 
 export default function GuidePage() {

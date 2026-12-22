@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { PasswordForm } from "@/components/profil/password-form";
 import { PseudoForm } from "@/components/profil/pseudo-form";
+import { WidgetContenu } from "@/components/widgets/widget-contenu";
 import { requireUser, userService } from "@/server/services/user.service";
 
 export default function ProfilPage() {
@@ -46,6 +47,11 @@ async function ProfilContent() {
       <Card className="gap-4 p-5">
         <h2 className="font-medium">Changer le mot de passe</h2>
         <PasswordForm />
+      </Card>
+
+      <Card className="gap-4 p-5">
+        <h2 className="font-medium">Widget iPhone</h2>
+        <WidgetContenu />
       </Card>
     </div>
   );

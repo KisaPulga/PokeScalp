@@ -6,11 +6,11 @@ import { widgetService } from "@/server/services/widget.service";
 import { WidgetApercus } from "./widget-apercu";
 import { WidgetInstallation } from "./widget-installation";
 
-// Partie « Widget iPhone » du guide : ce qu'il montre, et comment l'installer.
-export function WidgetGuide() {
+// Widget iPhone, affiché en bas du profil et dans le guide : ce qu'il montre, et comment l'installer.
+export function WidgetContenu() {
   return (
     <>
-      <p>Le bénéfice de l&apos;année face au non vendu, sur l&apos;écran d&apos;accueil : total, scalp ou collection.</p>
+      <p className="text-muted-foreground">Le bénéfice de l&apos;année face au non vendu, sur l&apos;écran d&apos;accueil : total, scalp ou collection.</p>
       <WidgetApercus />
       <Suspense fallback={<Skeleton className="h-56 w-full rounded-xl" />}>
         <Installation />
