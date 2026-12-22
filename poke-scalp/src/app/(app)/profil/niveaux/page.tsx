@@ -9,7 +9,8 @@ import { cn } from "@/lib/utils";
 import { lireBilan } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
-const GRILLE = "grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-4";
+// Le dernier niveau prend toute la largeur : 13 cartes laisseraient sinon une ligne avec une seule carte.
+const GRILLE = "grid grid-cols-3 gap-2 *:last:col-span-full sm:gap-3 xl:grid-cols-4";
 
 // Euros entiers, sans arrondir au-dessus : les cartes sont étroites sur téléphone (9,99 € -> « 9 »).
 const entier = (montant: number) => (Math.trunc(montant) || 0).toLocaleString("fr-FR");
@@ -75,7 +76,7 @@ function Niveau({
         {numero}. {rank.nom}
       </p>
       <p className="text-xs text-muted-foreground tabular-nums sm:text-sm">{entier(rank.seuil)} €</p>
-      <div className="mt-2 flex h-8 w-full flex-col items-center justify-center gap-1.5">
+      <div className="mt-2 flex h-8 w-full max-w-60 flex-col items-center justify-center gap-1.5">
         {acquis ? (
           <p className="flex items-center gap-1 text-xs font-semibold text-(--rank) sm:text-sm">
             <CheckIcon aria-hidden className="size-4" />

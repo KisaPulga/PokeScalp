@@ -10,10 +10,11 @@ export const RANKS: readonly Rank[] = [
   { cle: "lucario", nom: "Lucario", seuil: 200, couleur: "#3a94f8" },
   { cle: "dracaufeu", nom: "Dracaufeu", seuil: 400, couleur: "#fa8a22" },
   { cle: "mewtwo", nom: "Mewtwo", seuil: 700, couleur: "#f08fd2" },
-  { cle: "lugia", nom: "Lugia", seuil: 1100, couleur: "#c5daf5" },
-  { cle: "rayquaza", nom: "Rayquaza", seuil: 1600, couleur: "#27c07a" },
-  { cle: "dialga", nom: "Dialga", seuil: 2300, couleur: "#5cbcf5" },
-  { cle: "giratina", nom: "Giratina", seuil: 3300, couleur: "#e8385f" },
+  { cle: "lugia", nom: "Lugia", seuil: 1000, couleur: "#c5daf5" },
+  { cle: "rayquaza", nom: "Rayquaza", seuil: 1500, couleur: "#27c07a" },
+  { cle: "dialga", nom: "Dialga", seuil: 2000, couleur: "#5cbcf5" },
+  { cle: "giratina", nom: "Giratina", seuil: 3000, couleur: "#e8385f" },
+  { cle: "palkia", nom: "Palkia", seuil: 4000, couleur: "#d95cf5" },
   { cle: "arceus", nom: "Arceus", seuil: 5000, couleur: "#ecbd45" },
 ];
 
