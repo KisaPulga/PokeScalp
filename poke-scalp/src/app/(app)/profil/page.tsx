@@ -6,7 +6,9 @@ import { PageHeader } from "@/components/layout/page-header";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { PasswordForm } from "@/components/profil/password-form";
 import { PseudoForm } from "@/components/profil/pseudo-form";
+import { WidgetCard } from "@/components/profil/widget-card";
 import { requireUser, userService } from "@/server/services/user.service";
+import { widgetService } from "@/server/services/widget.service";
 
 export default function ProfilPage() {
   return (
@@ -22,7 +24,7 @@ export default function ProfilPage() {
 async function ProfilContent() {
   await connection();
   const user = await requireUser();
-  const profil = await userService.getProfil(user.id);
+  const [profil, widgetActif] = await Promise.all([userService.getProfil(user.id), widgetService.estActif()]);
 
   return (
     <div className="flex max-w-2xl flex-col gap-4">
@@ -46,6 +48,11 @@ async function ProfilContent() {
       <Card className="gap-4 p-5">
         <h2 className="font-medium">Changer le mot de passe</h2>
         <PasswordForm />
+      </Card>
+
+      <Card className="gap-4 p-5">
+        <h2 className="font-medium">Widget iPhone</h2>
+        <WidgetCard actif={widgetActif} />
       </Card>
     </div>
   );

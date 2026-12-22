@@ -33,6 +33,7 @@ function redirectKeepingCookies(request: NextRequest, response: NextResponse, pa
 }
 
 export const config = {
-  // Toutes les routes sauf les fichiers statiques, les images et le manifest de l'app (lu sans session).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|.*\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // Toutes les routes sauf les fichiers statiques, les images, le manifest de l'app (lu sans session)
+  // et l'API du widget iPhone (identifiée par son jeton, pas par une session).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|api/widget$|.*\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

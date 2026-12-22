@@ -37,6 +37,13 @@ pnpm exec supabase login   # une seule fois
 pnpm update-types
 ```
 
+## Widget iPhone
+
+`public/widget-iphone.js` est un script pour l'app Scriptable ; l'installation est expliquée dans Profil > Widget iPhone.
+Il lit `GET /api/widget` avec un jeton personnel en lecture seule (section 13 de `supabase/schema.sql`), qui ne donne
+accès qu'aux totaux de l'année : bénéfice, et non vendu par flux. Ses règles de calcul (fonction SQL `widget_stats`)
+doivent rester les mêmes que celles du dashboard (`src/lib/stats.ts`).
+
 ## Architecture
 
 Le cahier des charges complet est dans [docs/cahier-des-charges.md](docs/cahier-des-charges.md).

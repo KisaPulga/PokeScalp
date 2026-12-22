@@ -223,6 +223,12 @@ export type Database = {
           FK<"lier_id_operation_achat_fkey", "id_operation_achat", "operation", "id_operation">,
         ];
       };
+      jeton_widget: {
+        Row: { id_user: string; empreinte: string; created_at: string };
+        Insert: { id_user: string; empreinte: string; created_at?: string };
+        Update: { empreinte?: string; created_at?: string };
+        Relationships: [FK<"jeton_widget_id_user_fkey", "id_user", "profil", "id_user">];
+      };
       groupe: {
         Row: { id_groupe: string; nom: string; date_creation: string; code_invitation: string };
         Insert: { id_groupe?: string; nom: string; date_creation?: string; code_invitation?: string };
@@ -342,6 +348,9 @@ export type Database = {
       creer_groupe: { Args: { p_nom: string }; Returns: string };
       rejoindre_groupe: { Args: { p_code: string }; Returns: string };
       quitter_groupe: { Args: { p_id_groupe: string }; Returns: undefined };
+      creer_jeton_widget: { Args: never; Returns: string };
+      supprimer_jeton_widget: { Args: never; Returns: undefined };
+      widget_stats: { Args: { p_jeton: string }; Returns: Json };
     };
     Enums: {
       type_operation: "achat" | "vente";
