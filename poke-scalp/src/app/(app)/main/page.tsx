@@ -15,6 +15,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { WidgetSection } from "@/components/widgets/widget-section";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { requireUser, userService } from "@/server/services/user.service";
@@ -158,6 +159,8 @@ export default function MainPage() {
           ))}
         </div>
       </section>
+
+      <WidgetSection />
     </div>
   );
 }

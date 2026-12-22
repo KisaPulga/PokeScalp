@@ -26,7 +26,7 @@ async function copier(contenu: string | Promise<Blob>, message: string) {
 }
 
 // Installation du widget iPhone : script à coller dans l'app Scriptable, et jeton de lecture seule.
-export function WidgetCard({ actif }: { actif: boolean }) {
+export function WidgetInstallation({ actif }: { actif: boolean }) {
   // Le jeton n'est affiché qu'à sa création : la base n'en garde que l'empreinte.
   const [jeton, setJeton] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -50,17 +50,14 @@ export function WidgetCard({ actif }: { actif: boolean }) {
     });
 
   return (
-    <div className="flex flex-col gap-4 text-sm">
-      <p className="text-muted-foreground">
-        Le bénéfice de l&apos;année face au non vendu, sur l&apos;écran d&apos;accueil : total, scalp ou collection.
-      </p>
-      <ol className="flex list-decimal flex-col gap-2 pl-5">
+    <div className="flex flex-col gap-4">
+      <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-muted-foreground">
         <li>Installe l&apos;app gratuite Scriptable depuis l&apos;App Store.</li>
         <li>Copie le script, puis colle-le dans un nouveau script Scriptable.</li>
         <li>Crée ton jeton, copie-le, puis lance le script : il te le demande une seule fois.</li>
         <li>
-          Ajoute un widget Scriptable, choisis ce script, et écris <strong>total</strong>, <strong>scalp</strong> ou{" "}
-          <strong>collection</strong> dans « Parameter ».
+          Ajoute un widget Scriptable, choisis ce script, et écris <strong className="font-medium text-foreground">total</strong>, <strong className="font-medium text-foreground">scalp</strong> ou{" "}
+          <strong className="font-medium text-foreground">collection</strong> dans «&nbsp;Parameter&nbsp;».
         </li>
         <li>Pour passer d&apos;une vue à l&apos;autre en glissant, pose trois petits widgets l&apos;un sur l&apos;autre (pile).</li>
       </ol>
@@ -76,7 +73,7 @@ export function WidgetCard({ actif }: { actif: boolean }) {
         </div>
       )}
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="grid grid-cols-2 gap-2 sm:flex">
         <Button variant="outline" className="h-11 md:h-9" onClick={() => copier(lireScript(), "Script copié")}>
           <CopyIcon />
           Copier le script
@@ -86,7 +83,7 @@ export function WidgetCard({ actif }: { actif: boolean }) {
           {actif ? "Remplacer le jeton" : "Créer le jeton"}
         </Button>
         {actif && (
-          <Button variant="destructive" className="h-11 md:h-9" onClick={desactiver} disabled={pending}>
+          <Button variant="destructive" className="col-span-2 h-11 md:h-9" onClick={desactiver} disabled={pending}>
             Désactiver
           </Button>
         )}
