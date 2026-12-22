@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { ADMIN_NAV_ITEM, NAV_ITEMS, type NavItem, isActivePath } from "@/lib/navigation";
+import { ADMIN_NAV_ITEM, NAV_ITEMS, WIDGETS_NAV_ITEM, type NavItem, isActivePath } from "@/lib/navigation";
 
 type NavLinksProps = { onNavigate?: () => void; items?: NavItem[] };
 
@@ -42,8 +42,17 @@ export function AdminNavLink() {
   );
 }
 
-function ActiveNavLink({ item }: { item: NavItem }) {
-  return <NavItemLink item={item} pathname={usePathname()} />;
+// Onglet Widgets, tout en bas du menu (même remarque que pour l'onglet Admin).
+export function WidgetsNavLink({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <Suspense fallback={<NavItemLink item={WIDGETS_NAV_ITEM} pathname={null} onNavigate={onNavigate} />}>
+      <ActiveNavLink item={WIDGETS_NAV_ITEM} onNavigate={onNavigate} />
+    </Suspense>
+  );
+}
+
+function ActiveNavLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
+  return <NavItemLink item={item} pathname={usePathname()} onNavigate={onNavigate} />;
 }
 
 function NavItemLink({

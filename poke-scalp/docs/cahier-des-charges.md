@@ -35,7 +35,7 @@ bordures discrètes, coins arrondis, typographie moderne. Vert = bénéfices, ro
 interactifs (décision du 2026-12-05, remplace bleu/violet). Parfaitement responsive, sans surcharge.
 
 - **Mobile (~390 px)** : utilisation au doigt, tableaux adaptés. **Décision du 2026-12-17 :** barre d'onglets en
-  bas (Accueil, Stock, « + » d'ajout au milieu, Historique, Dashboard) à la place du menu burger ; Blocs, Profil,
+  bas (Accueil, Stock, « + » d'ajout au milieu, Historique, Dashboard) à la place du menu burger ; Blocs, Profil, Widgets,
   Admin et la déconnexion passent dans le menu du compte (icône en haut à droite).
 - **Desktop (~1440 px)** : sidebar fixe à gauche, contenu à droite, dashboard avec plusieurs cartes.
 

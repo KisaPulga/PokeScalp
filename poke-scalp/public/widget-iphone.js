@@ -1,7 +1,7 @@
 // PokeScalp — widget iPhone pour l'app Scriptable.
 // Bénéfice de l'année (tous flux) face à ce qui n'est pas vendu (ouvert + restant).
 //
-// 1. Lance ce script une fois dans Scriptable et colle le jeton créé dans PokeScalp > Profil.
+// 1. Lance ce script une fois dans Scriptable et colle le jeton créé dans PokeScalp > Widgets.
 // 2. Ajoute un widget Scriptable, choisis ce script, et mets dans « Parameter » : total, scalp ou collection.
 //    Le grand widget affiche les trois. Pour passer de l'une à l'autre en glissant, empile trois petits widgets.
 
@@ -146,9 +146,9 @@ function dateCourte(ms, courte = false) {
   return format.string(new Date(ms));
 }
 
-function entete(widget, titre, donnees) {
+function entete(widget, donnees) {
   const pile = ligne(widget);
-  texte(pile, titre, Font.semiboldSystemFont(13), BLANC);
+  texte(pile, "PokeScalp", Font.semiboldSystemFont(13), BLANC);
   pile.addSpacer();
   if (donnees.ancien) {
     texte(pile, dateCourte(donnees.date), Font.systemFont(10), GRIS_TEXTE);
@@ -245,14 +245,21 @@ function euroRondSigne(n) {
   return (n > 0 ? "+" : n < 0 ? "−" : "") + euroRond.format(Math.abs(n));
 }
 
+// En haut à gauche : le nom de l'app, et la vue juste en dessous.
+function nomEtVue(parent, vue) {
+  texte(parent, "PokeScalp", Font.semiboldSystemFont(13), BLANC);
+  texte(parent, vue, Font.mediumSystemFont(12), GRIS_TEXTE);
+}
+
 // Petit widget : la part en très grand, une jauge épaisse, les montants arrondis aux deux bouts.
 function afficherPetit(widget, titre, donnees, { nonVendu, couvert, part }) {
   const { benefice } = donnees.stats;
-  texte(widget, titre, Font.semiboldSystemFont(13), GRIS_TEXTE);
+  const largeur = largeurUtile("small");
+  nomEtVue(widget, titre);
   widget.addSpacer();
-  texte(widget, part, Font.boldRoundedSystemFont(44), BLANC);
+  texte(widget, part, Font.boldRoundedSystemFont(largeur >= 126 ? 40 : largeur >= 120 ? 36 : 30), BLANC);
   widget.addSpacer();
-  jauge(widget, couvert, largeurUtile("small"), 12);
+  jauge(widget, couvert, largeur, 12);
   widget.addSpacer(7);
   const bas = ligne(widget);
   texte(bas, euroRondSigne(benefice), Font.boldRoundedSystemFont(14), couleurBenefice(benefice));
@@ -263,19 +270,21 @@ function afficherPetit(widget, titre, donnees, { nonVendu, couvert, part }) {
 // Moyen widget : la part dans un anneau, les deux montants exacts à côté.
 function afficherMoyen(widget, titre, donnees, calculs) {
   const { benefice } = donnees.stats;
+  const hauteur = largeurUtile("small"); // un widget moyen est aussi haut qu'un petit, qui est carré
+  const serre = hauteur < 126;
   widget.addSpacer();
   const rangee = ligne(widget);
-  anneau(rangee, calculs.couvert, calculs.part, 116, 13, 28);
+  anneau(rangee, calculs.couvert, calculs.part, Math.min(116, hauteur), 13, 28);
   rangee.addSpacer(20);
   const droite = rangee.addStack();
   droite.layoutVertically();
-  texte(droite, titre, Font.semiboldSystemFont(13), GRIS_TEXTE);
-  droite.addSpacer(8);
-  texte(droite, euroSigne(benefice), Font.boldRoundedSystemFont(26), couleurBenefice(benefice));
-  texte(droite, "bénéfice total", Font.systemFont(12), GRIS_TEXTE);
-  droite.addSpacer(8);
-  texte(droite, euro.format(calculs.nonVendu), Font.semiboldRoundedSystemFont(18), BLANC);
-  texte(droite, "non vendu", Font.systemFont(12), GRIS_TEXTE);
+  nomEtVue(droite, titre);
+  droite.addSpacer(5);
+  texte(droite, euroSigne(benefice), Font.boldRoundedSystemFont(serre ? 22 : 25), couleurBenefice(benefice));
+  texte(droite, "bénéfice total", Font.systemFont(11), GRIS_TEXTE);
+  droite.addSpacer(4);
+  texte(droite, euro.format(calculs.nonVendu), Font.semiboldRoundedSystemFont(serre ? 15 : 17), BLANC);
+  texte(droite, "non vendu", Font.systemFont(11), GRIS_TEXTE);
   rangee.addSpacer();
   widget.addSpacer();
 }
@@ -293,8 +302,9 @@ function afficherTout(widget, donnees) {
   const { benefice } = donnees.stats;
   const largeur = largeurUtile("large");
   widget.url = FLUX.tout.url;
-  entete(widget, "Bénéfice total", donnees);
-  widget.addSpacer(4);
+  entete(widget, donnees);
+  texte(widget, "Bénéfice total", Font.systemFont(12), GRIS_TEXTE);
+  widget.addSpacer(2);
   texte(widget, euroSigne(benefice), Font.boldSystemFont(32), couleurBenefice(benefice));
   for (const flux of Object.keys(FLUX)) {
     const { nonVendu, couvert, part } = calculer(donnees.stats, flux);
@@ -340,7 +350,7 @@ let jeton = lire(CLE_JETON);
 let donnees = null;
 let message = "Ouvre ce script dans Scriptable pour coller ton jeton.";
 
-if (!jeton && config.runsInApp) jeton = await demanderJeton("Colle le jeton créé dans PokeScalp > Profil.");
+if (!jeton && config.runsInApp) jeton = await demanderJeton("Colle le jeton créé dans PokeScalp > Widgets.");
 if (jeton) {
   try {
     donnees = await charger(jeton);
