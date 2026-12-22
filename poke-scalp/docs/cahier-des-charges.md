@@ -186,6 +186,9 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   Mois → mois + année ; Année → année. Un seul graphique : dépenses, ventes et bénéfice en colonnes
   côte à côte (bénéfice sous zéro quand il est négatif). Couleurs : achats / dépenses en rouge, ventes en rose, vert réservé au bénéfice ; dans le tableau,
   0 € reste blanc. Barre des dépenses : Vendu rose (#ff3db8, comme les ventes), Ouvert jaune, Restant dans l'orange de l'app (#ffaf40).
+- **Niveaux** (**décision du 2026-12-22**) : 12 niveaux selon le bénéfice total depuis le début, tous flux confondus
+  (`src/lib/ranks.ts` : 10 € Magicarpe … 5 000 € Arceus). Encadré dans le profil (logo, barre de la couleur du niveau
+  actuel, bénéfice / seuil suivant) ; il ouvre /profil/niveaux : planche des 12, « Acquis » ou barre, retour au profil.
 - **Profil** : pseudo, infos du compte, export Excel (uniquement les opérations dont la source a
   `est_plateforme = true`), déconnexion.
 

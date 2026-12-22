@@ -199,11 +199,15 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
   },
   {
     titre: "Profil",
-    resume: "Ton compte et ton widget",
+    resume: "Ton niveau, ton compte et ton widget",
     contenu: (
       <>
         <Questions>
           <Question titre="Que faire dans Profil ?">Changer ton pseudo ou ton mot de passe, installer le widget iPhone, et te déconnecter.</Question>
+          <Question titre="Comment monter de niveau ?">
+            Avec ton bénéfice total, scalp et collection ensemble : 10 € pour Magicarpe, jusqu&apos;à 5 000 € pour Arceus.
+            Touche l&apos;encadré de ton niveau pour voir les 12.
+          </Question>
           <Question titre="Les autres voient mes opérations ?">Non, elles sont privées.</Question>
         </Questions>
         <Ouvrir href="/profil">Mon profil</Ouvrir>
