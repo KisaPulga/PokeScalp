@@ -2,11 +2,12 @@
 
 import { useFormStatus } from "react-dom";
 import { Loader2Icon, LogOutIcon } from "lucide-react";
+import { oublierParcours } from "@/lib/parcours";
 import { signOutAction } from "@/server/actions/auth.action";
 
 export function SignOutButton() {
   return (
-    <form action={signOutAction}>
+    <form action={signOutAction} onSubmit={oublierParcours}>
       <Bouton />
     </form>
   );
