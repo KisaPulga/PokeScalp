@@ -1,270 +1,198 @@
 import type { ReactNode } from "react";
-import { Astuce, Etapes, GuidePartie, Nom, Ouvrir, Points, Sujet } from "@/components/guide/guide-partie";
+import {
+  DemoDashboard,
+  DemoHistorique,
+  DemoOuverture,
+  DemoPrincipe,
+  DemoSet,
+  DemoTypes,
+  DemoVente,
+} from "@/components/guide/demos";
+import { Etape, Etapes, GuidePartie, Nom, Ouvrir, Question, Questions } from "@/components/guide/guide-partie";
 import { PageHeader } from "@/components/layout/page-header";
 import { WidgetGuide } from "@/components/widgets/widget-guide";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
 
-// Une partie par onglet, dans l'ordre où on découvre l'app. Le numéro vient de la place dans la liste.
+// Une partie par onglet : une démo à toucher, les étapes, puis les questions repliées.
+// Le numéro vient de la place dans la liste.
 const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
   {
     titre: "Comprendre PokeScalp",
-    resume: "Le principe, scalp et collection",
+    resume: "Le principe en 2 clics",
     contenu: (
       <>
-        <p>
-          PokeScalp garde la trace de chaque article : ce que tu as payé, ce qu&apos;il te reste et ce que tu as vraiment
-          gagné en revendant.
-        </p>
-        <Etapes>
-          <li>Tu enregistres tes achats : ils rejoignent ton stock.</li>
-          <li>Tu enregistres tes ventes, reliées aux achats correspondants.</li>
-          <li>L&apos;app calcule ton bénéfice avec le vrai prix d&apos;achat, jamais un prix moyen.</li>
-        </Etapes>
-        <Sujet titre="Scalp ou Collection ?">
-          <Points>
-            <li>
-              <Nom>Scalp</Nom> : ce que tu achètes pour le revendre.
-            </li>
-            <li>
-              <Nom>Collection</Nom> : ce que tu gardes pour toi.
-            </li>
-          </Points>
-          <p>Les deux sont toujours séparés : une vente Scalp ne peut pas utiliser un achat Collection.</p>
-        </Sujet>
-        <Sujet titre="Où sont les onglets sur téléphone ?">
-          <p>
-            Accueil, Stock, Historique et Dashboard sont en bas de l&apos;écran, avec le bouton <Nom>+</Nom> au milieu.
-            Blocs, Profil et ce guide sont dans le menu en haut à droite.
-          </p>
-        </Sujet>
+        <DemoPrincipe />
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-lg border border-primary/40 p-3">
+            <p className="font-medium text-primary">Scalp</p>
+            <p>Tu achètes pour revendre.</p>
+          </div>
+          <div className="rounded-lg border border-sky-400/40 p-3">
+            <p className="font-medium text-sky-300">Collection</p>
+            <p>Tu gardes pour toi.</p>
+          </div>
+        </div>
+        <Questions>
+          <Question titre="Je peux mélanger scalp et collection ?">
+            Non, les deux restent séparés : une vente Scalp ne peut pas utiliser un achat Collection.
+          </Question>
+          <Question titre="Où sont les onglets sur téléphone ?">
+            En bas de l&apos;écran, avec le <Nom>+</Nom> au milieu. Blocs, Profil et ce guide sont dans le menu en haut à
+            droite.
+          </Question>
+        </Questions>
       </>
     ),
   },
   {
     titre: "Ajouter un achat",
-    resume: "Le bouton +, pour remplir ton stock",
+    resume: "Remplis ton stock avec le bouton +",
     contenu: (
       <>
+        <DemoTypes />
         <Etapes>
-          <li>
-            Appuie sur <Nom>+</Nom> (ou <Nom>Nouvelle opération</Nom> sur ordinateur) et choisis <Nom>Achat</Nom>.
-          </li>
-          <li>
-            Choisis le flux : <Nom>Scalp</Nom> ou <Nom>Collection</Nom>.
-          </li>
-          <li>Choisis le type d&apos;article (scellé, booster, carte ou autre), puis la série et le produit.</li>
-          <li>Indique la quantité, le prix pour un seul article, la date et la source.</li>
-          <li>
-            Appuie sur <Nom>Enregistrer</Nom>.
-          </li>
+          <Etape titre="Appuie sur +">
+            Ou <Nom>Nouvelle opération</Nom> sur ordinateur, puis choisis <Nom>Achat</Nom>.
+          </Etape>
+          <Etape titre="Scalp ou Collection ?" />
+          <Etape titre="Choisis ton article">Son type, sa série, son produit.</Etape>
+          <Etape titre="Quantité, prix, date, source">Le prix est celui d&apos;un seul article.</Etape>
         </Etapes>
-        <Sujet titre="Le produit n'existe pas">
-          <p>
-            Appuie sur <Nom>Nouveau produit</Nom> au-dessus du champ. Avec le type <Nom>Autre</Nom>, écris directement le
-            nom de ton article.
-          </p>
-        </Sujet>
-        <Sujet titre="Ajouter une carte">
-          <Points>
-            <li>Écris son nom, ou choisis sa photo dans le catalogue : le nom se remplit tout seul.</li>
-            <li>
-              Carte gradée : indique la société, la note et le prix de la gradation, qui s&apos;ajoute au prix de la carte.
-            </li>
-            <li>
-              Carte tirée d&apos;un booster : choisis <Nom>Ouverte d&apos;un booster</Nom>. Elle compte à 0 €, car tu as déjà
-              payé le booster.
-            </li>
-          </Points>
-        </Sujet>
-        <Sujet titre="Ajouter une photo">
-          <p>
-            <Nom>Ma photo</Nom> ouvre ton appareil photo ou ta galerie. <Nom>Catalogue</Nom> propose les images de la série
-            choisie.
-          </p>
-        </Sujet>
-        <Ouvrir href={NEW_OPERATION_HREF}>Ajouter une opération</Ouvrir>
+        <Questions>
+          <Question titre="Mon produit n'existe pas">
+            Appuie sur <Nom>Nouveau produit</Nom>, au-dessus du champ.
+          </Question>
+          <Question titre="J'ai tiré la carte d'un booster">
+            Choisis <Nom>Ouverte d&apos;un booster</Nom> : elle compte à 0 €, car tu as déjà payé le booster.
+          </Question>
+          <Question titre="Ma carte est gradée">
+            Choisis <Nom>Gradée</Nom>, puis la société et la note. Le prix de la gradation s&apos;ajoute au prix de la carte.
+          </Question>
+          <Question titre="Je veux mettre ma propre photo">
+            <Nom>Ma photo</Nom> ouvre ton appareil photo ou ta galerie. <Nom>Catalogue</Nom> propose les images de la série.
+          </Question>
+        </Questions>
+        <Ouvrir href={NEW_OPERATION_HREF}>Ajouter un achat</Ouvrir>
       </>
     ),
   },
   {
     titre: "Enregistrer une vente",
-    resume: "Vendre un article et voir ton bénéfice",
+    resume: "Et voir ce que tu as gagné",
     contenu: (
       <>
+        <DemoVente />
         <Etapes>
-          <li>
-            Dans <Nom>Stock</Nom>, ouvre l&apos;article et appuie sur <Nom>Vendre</Nom> : la vente est déjà pré-remplie.
-          </li>
-          <li>Indique la quantité, le prix de vente pour un seul article, la date et la source.</li>
-          <li>
-            Vérifie les <Nom>Achats liés</Nom> et le bénéfice affiché, puis enregistre.
-          </li>
+          <Etape titre="Ouvre l'article dans Stock" />
+          <Etape titre="Appuie sur Vendre">La vente est déjà pré-remplie.</Etape>
+          <Etape titre="Indique le prix et la quantité" />
+          <Etape titre="Vérifie le bénéfice, puis enregistre" />
         </Etapes>
-        <p>
-          Tu peux aussi passer par <Nom>+</Nom>, puis <Nom>Vente</Nom>.
-        </p>
-        <Sujet titre="C'est quoi, les achats liés ?">
-          <p>
-            Ce sont les achats d&apos;où viennent les articles vendus. L&apos;app propose les plus anciens d&apos;abord ; tu
-            peux changer les quantités à la main.
-          </p>
-          <p>
-            Exemple : tu achètes 5 boosters à 10 € et tu en vends 2 à 15 €. Ton bénéfice est de 10 €, et il t&apos;en reste
-            3 en stock.
-          </p>
-        </Sujet>
-        <Sujet titre="Aucun achat n'est proposé">
-          <p>
-            Vérifie que le flux, le produit et la série sont les mêmes qu&apos;à l&apos;achat, et que la vente n&apos;est pas
-            datée avant lui. Pour une carte, le nom et la gradation doivent aussi être identiques.
-          </p>
-        </Sujet>
-        <Astuce>
-          Tu peux vendre sans achat lié (cadeau, carte tirée d&apos;un booster). Tout le prix de vente compte alors en
-          bénéfice.
-        </Astuce>
+        <Questions>
+          <Question titre="C'est quoi, les « Achats liés » ?">
+            Les achats d&apos;où viennent les articles vendus. L&apos;app prend les plus anciens d&apos;abord ; tu peux changer
+            à la main.
+          </Question>
+          <Question titre="Aucun achat n'est proposé">
+            Le flux, le produit et la série doivent être les mêmes qu&apos;à l&apos;achat, et la vente ne peut pas être datée
+            avant. Pour une carte, vérifie aussi le nom et la gradation.
+          </Question>
+          <Question titre="Je n'ai jamais noté l'achat">
+            Tu peux vendre quand même : tout le prix de vente compte alors en bénéfice.
+          </Question>
+        </Questions>
+        <Ouvrir href="/stock">Choisir un article à vendre</Ouvrir>
       </>
     ),
   },
   {
     titre: "Stock",
-    resume: "Ce que tu possèdes encore",
+    resume: "Tout ce que tu possèdes encore",
     contenu: (
       <>
-        <p>Tous tes articles non vendus, avec leur valeur au prix où tu les as achetés.</p>
-        <Sujet titre="Retrouver un article">
-          <Points>
-            <li>
-              Choisis <Nom>Tout</Nom>, <Nom>Scalp</Nom> ou <Nom>Collection</Nom>.
-            </li>
-            <li>Touche un type d&apos;article pour le masquer ou l&apos;afficher.</li>
-            <li>Cherche un nom ou une série, ou trie par date ou par prix.</li>
-          </Points>
-        </Sujet>
-        <Sujet titre="Voir le détail d'un article">
-          <p>
-            Touche-le : tu vois chacun de ses achats. De là, tu peux le vendre. S&apos;il vient d&apos;un seul achat, tu peux
-            aussi le modifier.
-          </p>
-        </Sujet>
-        <Sujet titre="Ouvrir un scellé ou un booster">
-          <Etapes>
-            <li>
-              Touche l&apos;article, puis <Nom>Ouvrir</Nom> à côté de l&apos;achat concerné. C&apos;est possible seulement en
-              Collection.
-            </li>
-            <li>Il sort du stock, mais son prix reste compté dans tes dépenses.</li>
-            <li>
-              Retrouve-le dans <Nom>Ouverts · hors stock</Nom>. Tu peux y ajouter les cartes tirées, ou le remettre en
-              stock.
-            </li>
-          </Etapes>
-        </Sujet>
-        <Ouvrir href="/stock">Voir le stock</Ouvrir>
+        <DemoOuverture />
+        <Questions>
+          <Question titre="Retrouver un article">
+            Filtre par flux ou par type, cherche un nom, ou trie par date ou par prix.
+          </Question>
+          <Question titre="Voir combien je l'ai payé">
+            Touche l&apos;article : tu vois chacun de ses achats, avec la date et le prix.
+          </Question>
+          <Question titre="Je ne vois pas le bouton Ouvrir">
+            Il existe seulement pour les scellés et les boosters achetés en Collection.
+          </Question>
+          <Question titre="Ajouter les cartes que j'ai tirées">
+            Touche <Nom>Ouverts · hors stock</Nom>, puis <Nom>Ajouter les cartes tirées</Nom>.
+          </Question>
+        </Questions>
+        <Ouvrir href="/stock">Voir mon stock</Ouvrir>
       </>
     ),
   },
   {
     titre: "Blocs",
-    resume: "Les extensions et tes sets de cartes",
+    resume: "Complète tes sets de cartes",
     contenu: (
       <>
-        <p>
-          Toutes les extensions Pokémon, rangées par bloc, de la plus récente à la plus ancienne. Touche un bloc, puis une
-          extension, pour voir ton stock et ton historique de cette extension.
-        </p>
-        <Sujet titre="Compléter un set">
-          <Etapes>
-            <li>
-              Dans une extension, choisis l&apos;onglet <Nom>Set</Nom> : tes cartes sont en couleur, les manquantes en gris.
-            </li>
-            <li>
-              Appuie sur le <Nom>+</Nom> d&apos;une carte pour l&apos;ajouter.
-            </li>
-            <li>
-              Elle est notée comme tirée d&apos;un booster, à 0 €. Si tu l&apos;as achetée, choisis <Nom>Achetée</Nom> et
-              indique son prix.
-            </li>
-          </Etapes>
-        </Sujet>
-        <Sujet titre="« Afficher dans la collection ? »">
-          <p>
-            Décochée, la carte compte dans le set mais n&apos;apparaît pas dans ton stock Collection. Pratique pour les cartes
-            communes de ton classeur.
-          </p>
-        </Sujet>
+        <DemoSet />
+        <Etapes>
+          <Etape titre="Choisis un bloc, puis une extension" />
+          <Etape titre="Va dans l'onglet Set">Tes cartes sont en couleur, les manquantes en gris.</Etape>
+          <Etape titre="Appuie sur le + d'une carte">Puis enregistre : elle rejoint ton set.</Etape>
+        </Etapes>
+        <Questions>
+          <Question titre="Pourquoi ma carte est à 0 € ?">
+            Le <Nom>+</Nom> la note comme tirée d&apos;un booster. Si tu l&apos;as achetée, choisis <Nom>Achetée</Nom> et mets
+            son prix.
+          </Question>
+          <Question titre="« Afficher dans la collection ? »">
+            Décochée, la carte compte dans le set mais pas dans ton stock. Pratique pour les communes.
+          </Question>
+        </Questions>
         <Ouvrir href="/blocs">Voir les blocs</Ouvrir>
       </>
     ),
   },
   {
     titre: "Historique",
-    resume: "Retrouver, modifier ou supprimer",
+    resume: "Retrouve et corrige tes opérations",
     contenu: (
       <>
-        <p>
-          Tous tes achats et ventes, du plus récent au plus ancien. Filtre par flux, par type ou par période, ou cherche un
-          article.
-        </p>
-        <Sujet titre="Corriger une erreur">
-          <Etapes>
-            <li>Touche l&apos;opération pour ouvrir sa page.</li>
-            <li>
-              Appuie sur <Nom>Modifier</Nom>, corrige, puis enregistre. Le stock et le bénéfice se recalculent.
-            </li>
-          </Etapes>
-        </Sujet>
-        <Sujet titre="Supprimer une opération">
-          <Points>
-            <li>
-              <Nom>Une vente</Nom> : ses articles liés retournent dans ton stock.
-            </li>
-            <li>
-              <Nom>Un achat</Nom> : s&apos;il est lié à des ventes, supprime d&apos;abord ces ventes.
-            </li>
-          </Points>
-        </Sujet>
-        <Ouvrir href="/historique">Voir l&apos;historique</Ouvrir>
+        <DemoHistorique />
+        <Questions>
+          <Question titre="J'ai fait une erreur">
+            Touche l&apos;opération, puis <Nom>Modifier</Nom>. Le stock et le bénéfice se recalculent.
+          </Question>
+          <Question titre="Supprimer une vente">Ses articles liés retournent dans ton stock.</Question>
+          <Question titre="Je ne peux pas supprimer un achat">
+            Il est lié à des ventes : supprime d&apos;abord ces ventes.
+          </Question>
+        </Questions>
+        <Ouvrir href="/historique">Voir mon historique</Ouvrir>
       </>
     ),
   },
   {
     titre: "Dashboard",
-    resume: "Tes dépenses, ventes et bénéfices",
+    resume: "Comprends tes chiffres d'un coup d'œil",
     contenu: (
       <>
-        <p>
-          Choisis d&apos;abord ce que tu veux voir (<Nom>Total</Nom>, <Nom>Scalp</Nom> ou <Nom>Collection</Nom>), puis la
-          période : semaine, mois, année ou tout.
-        </p>
-        <Sujet titre="Lire les chiffres">
-          <Points>
-            <li>
-              <Nom>Dépenses</Nom> : tes achats, répartis entre ce qui est vendu, ouvert ou encore là.
-            </li>
-            <li>
-              <Nom>Non vendu</Nom> : l&apos;argent encore dans tes articles ouverts ou restants. La partie verte est déjà
-              couverte par ton bénéfice.
-            </li>
-            <li>
-              <Nom>Bénéfice</Nom> : tes ventes moins le coût d&apos;achat des articles vendus.
-            </li>
-            <li>
-              <Nom>Stock actuel</Nom> et <Nom>Ouvert</Nom> : touche-les pour voir les articles concernés.
-            </li>
-          </Points>
-        </Sujet>
-        <Sujet titre="Les deux ROI">
-          <Points>
-            <li>
-              <Nom>ROI ventes</Nom> : ton bénéfice par rapport au coût des articles vendus.
-            </li>
-            <li>
-              <Nom>ROI global</Nom> : ton bénéfice par rapport à toutes tes dépenses de la période.
-            </li>
-          </Points>
-          <p>Exemple : +20 % veut dire 20 € gagnés pour 100 € dépensés.</p>
-        </Sujet>
+        <DemoDashboard />
+        <Questions>
+          <Question titre="Comment est calculé le bénéfice ?">
+            Tes ventes, moins ce que t&apos;avaient coûté les articles vendus.
+          </Question>
+          <Question titre="C'est quoi, le « Non vendu » ?">
+            L&apos;argent encore dans tes articles ouverts ou restants. En vert : la part déjà couverte par ton bénéfice.
+          </Question>
+          <Question titre="ROI ventes ou ROI global ?">
+            <Nom>ROI ventes</Nom> compare ton bénéfice au coût des articles vendus. <Nom>ROI global</Nom> le compare à toutes
+            tes dépenses. +20 % = 20 € gagnés pour 100 € dépensés.
+          </Question>
+          <Question titre="Changer de période">
+            Choisis semaine, mois, année ou tout, sous les onglets Total, Scalp et Collection.
+          </Question>
+        </Questions>
         <Ouvrir href="/dashboard">Voir mes stats</Ouvrir>
       </>
     ),
@@ -274,10 +202,10 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
     resume: "Ton pseudo et ton mot de passe",
     contenu: (
       <>
-        <p>
-          Tu peux y changer ton pseudo ou ton mot de passe, et te déconnecter. Tes opérations sont privées : les autres
-          joueurs ne les voient pas.
-        </p>
+        <Questions>
+          <Question titre="Que faire dans Profil ?">Changer ton pseudo ou ton mot de passe, et te déconnecter.</Question>
+          <Question titre="Les autres voient mes opérations ?">Non, elles sont privées.</Question>
+        </Questions>
         <Ouvrir href="/profil">Mon profil</Ouvrir>
       </>
     ),
@@ -288,7 +216,7 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
 export default function GuidePage() {
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Guide débutant" description="Touche une partie pour l'ouvrir." />
+      <PageHeader title="Guide débutant" description="Touche une partie, puis essaie : les exemples ne changent rien à tes données." />
       <div className="flex flex-col gap-3">
         {PARTIES.map(({ titre, resume, contenu }, i) => (
           <GuidePartie key={titre} numero={i + 1} titre={titre} resume={resume}>
