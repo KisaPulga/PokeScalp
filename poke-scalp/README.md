@@ -39,6 +39,9 @@ pnpm update-types
 
 ## Widget iPhone
 
+Chaque niveau a trois logos dans `public/ranks` : `<clé>.svg` (app), `<clé>.png` (petit widget) et `<clé>-blanc.png` (écran
+verrouillé, où iOS efface les couleurs). Un nouveau niveau a besoin des trois.
+
 `public/widget-iphone.js` est un script pour l'app Scriptable ; l'installation est expliquée en bas du profil (`/profil`) et dans le guide (`/guide`), partie « Widget iPhone ».
 Il lit `GET /api/widget` avec un jeton personnel en lecture seule (section 13 de `supabase/schema.sql`), qui ne donne
 accès qu'aux totaux de l'année : bénéfice, et non vendu par flux. Ses règles de calcul (fonction SQL `widget_stats`)

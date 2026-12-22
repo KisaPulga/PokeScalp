@@ -9,7 +9,7 @@ import { WidgetInstallation } from "./widget-installation";
 export function WidgetContenu() {
   return (
     <>
-      <p className="text-muted-foreground">Le bénéfice de l&apos;année face au non vendu, sur l&apos;écran d&apos;accueil : total, scalp ou collection. Le petit widget montre aussi le logo de ton niveau.</p>
+      <p className="text-muted-foreground">Le bénéfice de l&apos;année face au non vendu, sur l&apos;écran d&apos;accueil : total, scalp ou collection. Le petit widget montre aussi le logo de ton niveau, comme celui de l&apos;écran verrouillé.</p>
       <WidgetApercus />
       <Suspense fallback={<Skeleton className="h-56 w-full rounded-xl" />}>
         <Installation />
