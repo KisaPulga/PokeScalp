@@ -991,7 +991,103 @@ create policy photos_perso_delete on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 -- =====================================================================
--- 13. Données de référence
+-- 13. Widget iPhone
+--     Un jeton par utilisateur, en lecture seule : il ne donne accès qu'aux totaux de
+--     widget_stats (jamais aux opérations). Seule son empreinte est enregistrée : le jeton
+--     n'est visible qu'à sa création. En créer un nouveau remplace (et révoque) l'ancien.
+-- =====================================================================
+create table public.jeton_widget (
+  id_user    uuid primary key references public.profil (id_user) on delete cascade,
+  empreinte  text not null unique,
+  created_at timestamptz not null default now()
+);
+
+alter table public.jeton_widget enable row level security;
+-- L'utilisateur voit seulement si et quand son jeton a été créé ; écriture uniquement par les fonctions.
+revoke all on public.jeton_widget from public, anon, authenticated;
+grant select (id_user, created_at) on public.jeton_widget to authenticated;
+create policy jeton_widget_select on public.jeton_widget for select to authenticated
+  using (id_user = (select auth.uid()));
+
+create function public.creer_jeton_widget()
+returns text language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_jeton text := 'psw_' || replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+begin
+  if auth.uid() is null then
+    raise exception 'Connexion requise';
+  end if;
+  insert into public.jeton_widget (id_user, empreinte)
+  values (auth.uid(), encode(sha256(convert_to(v_jeton, 'UTF8')), 'hex'))
+  on conflict (id_user) do update set empreinte = excluded.empreinte, created_at = now();
+  return v_jeton;
+end;
+$$;
+
+create function public.supprimer_jeton_widget()
+returns void language sql security definer set search_path = ''
+as $$
+  delete from public.jeton_widget where id_user = (select auth.uid());
+$$;
+
+-- Totaux de l'année en cours (heure de Paris) du propriétaire du jeton ; null si le jeton est inconnu.
+-- Mêmes règles que le dashboard (src/lib/stats.ts) : bénéfice de tous les flux, et pour chaque flux
+-- ce qui n'est pas vendu au prix d'achat (ouvert + restant).
+create function public.widget_stats(p_jeton text)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  v_user  uuid;
+  v_annee integer := extract(year from now() at time zone 'Europe/Paris');
+  v_stats jsonb;
+begin
+  select id_user into v_user
+  from public.jeton_widget
+  where empreinte = encode(sha256(convert_to(p_jeton, 'UTF8')), 'hex');
+  if v_user is null then
+    return null;
+  end if;
+
+  select jsonb_build_object(
+    'annee', v_annee,
+    'benefice', coalesce(sum(o.quantite * o.prix_unitaire - coalesce(cout.total, 0)) filter (where o.type_operation = 'vente'), 0),
+    'non_vendu', jsonb_build_object(
+      'tout', coalesce(sum(nv.total), 0),
+      'scalp', coalesce(sum(nv.total) filter (where o.flux = 'scalp'), 0),
+      'collection', coalesce(sum(nv.total) filter (where o.flux = 'collection'), 0)
+    )
+  ) into v_stats
+  from public.operation o
+  -- Vente : coût d'achat réel des articles liés.
+  left join lateral (
+    select sum(l.quantite * a.prix_unitaire) as total
+    from public.lier l
+    join public.operation a on a.id_operation = l.id_operation_achat
+    where l.id_operation_vente = o.id_operation
+  ) cout on o.type_operation = 'vente'
+  -- Achat : tout ce qui n'est pas vendu (ouvert + restant).
+  left join lateral (
+    select (o.quantite - coalesce(sum(l.quantite), 0)) * o.prix_unitaire as total
+    from public.lier l
+    where l.id_operation_achat = o.id_operation
+  ) nv on o.type_operation = 'achat'
+  where o.id_user = v_user
+    and o.date_operation between make_date(v_annee, 1, 1) and make_date(v_annee, 12, 31);
+
+  return v_stats;
+end;
+$$;
+
+revoke execute on function
+  public.creer_jeton_widget(), public.supprimer_jeton_widget(), public.widget_stats(text)
+from public, anon, authenticated;
+grant execute on function public.creer_jeton_widget(), public.supprimer_jeton_widget() to authenticated;
+-- Appelée par /api/widget sans session : c'est le jeton qui identifie l'utilisateur.
+grant execute on function public.widget_stats(text) to anon;
+
+-- =====================================================================
+-- 14. Données de référence
 -- =====================================================================
 -- Types principaux.
 insert into public.type_item (libelle, nom_libre_requis) values
