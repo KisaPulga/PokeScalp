@@ -42,7 +42,7 @@ export default function MainPage() {
       <Suspense fallback={<Skeleton className="h-32 w-full rounded-2xl" />}>
         <RankCard />
       </Suspense>
-      <Suspense fallback={<Skeleton className="h-40 w-full rounded-xl" />}>
+      <Suspense fallback={<Skeleton className="h-40 w-full rounded-2xl" />}>
         <Bilan />
       </Suspense>
     </div>

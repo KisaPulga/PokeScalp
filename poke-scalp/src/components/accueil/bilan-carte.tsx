@@ -5,12 +5,20 @@ import { JaugeNonVendu } from "@/components/dashboard/jauge-non-vendu";
 import { SegmentedControl } from "@/components/segmented";
 import { Card } from "@/components/ui/card";
 import { FLUX_OPTIONS, type FluxAffiche } from "@/lib/labels";
+import { cn } from "@/lib/utils";
 
 // Dashboard simplifié de l'accueil : le bénéfice total face au non-vendu du flux choisi, depuis le début.
 export function BilanCarte({ benefice, nonVendu }: { benefice: number; nonVendu: Record<FluxAffiche, number> }) {
   const [flux, setFlux] = useState<FluxAffiche>("tout");
   return (
-    <Card className="gap-4 p-4 sm:p-5">
+    <Card
+      className={cn(
+        "gap-4 rounded-2xl border p-4 ring-0 sm:p-5",
+        // Même halo que la carte du niveau, en vert ; le vert est réservé aux gains, donc carte neutre sinon.
+        benefice > 0 &&
+          "border-success/50 bg-linear-to-br from-success/25 via-success/5 to-transparent shadow-[0_0_28px_-10px_var(--success)]"
+      )}
+    >
       <SegmentedControl options={FLUX_OPTIONS} value={flux} onChange={setFlux} label="Flux affiché" />
       <JaugeNonVendu
         nonVendu={nonVendu[flux]}
