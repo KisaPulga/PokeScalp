@@ -9,10 +9,10 @@ import { RankBarre, RankLogo } from "./rank-visuel";
 
 export const NIVEAUX_HREF = "/profil/niveaux";
 
-// Encadré du profil : niveau actuel, dans sa couleur, et bénéfice par rapport au niveau suivant.
+// Encadré du profil et de l'accueil : niveau actuel, dans sa couleur, et bénéfice par rapport au niveau suivant.
 export async function RankCard() {
   await requireUser();
-  const benefice = await dashboardService.beneficeTotal();
+  const { benefice } = await dashboardService.depuisLeDebut();
   const { numero, actuel, suivant } = rankDe(benefice);
   const couleur = actuel?.couleur ?? "var(--primary)";
 

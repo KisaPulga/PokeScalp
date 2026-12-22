@@ -141,7 +141,8 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
 ## 8. Pages
 
 - **Home** (publique) : logo, présentation rapide, boutons Se connecter / S'inscrire.
-- **Accueil** (/main) : carte de bienvenue avec trois raccourcis (ajouter une opération, stats, guide).
+- **Accueil** (/main) : carte de bienvenue avec trois raccourcis (ajouter une opération, stats, guide), puis l'encadré du
+  niveau, puis le bilan : bénéfice total face au non-vendu depuis le début, au choix total, scalp ou collection.
 - **Guide débutant** (**décision du 2026-12-22**) : une partie dépliable et numérotée par onglet, plus le widget iPhone.
   Chaque partie : une démo à toucher (fausses données), des étapes courtes, puis les questions repliées.
   À mettre à jour quand un onglet change.

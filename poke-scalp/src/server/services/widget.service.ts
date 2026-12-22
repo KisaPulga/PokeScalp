@@ -1,4 +1,5 @@
 import "server-only";
+import { rankDe } from "@/lib/ranks";
 import { widgetStatsSchema, type WidgetStats } from "@/schemas/widget.schema";
 import { throwIfDbError } from "../error";
 import { widgetRepository } from "../repositories/widget.repository";
@@ -27,6 +28,8 @@ export const widgetService = {
   async getStats(jeton: string): Promise<WidgetStats | null> {
     const { data, error } = await widgetRepository.getStats(jeton);
     throwIfDbError(error);
-    return data === null ? null : widgetStatsSchema.parse(data);
+    if (data === null) return null;
+    const stats = widgetStatsSchema.parse(data);
+    return { ...stats, rank: rankDe(stats.benefice_total ?? 0).actuel?.cle ?? null };
   },
 };

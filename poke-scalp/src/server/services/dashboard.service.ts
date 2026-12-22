@@ -1,9 +1,10 @@
 import "server-only";
+import { cache } from "react";
 import { operationRepository } from "../repositories/operation.repository";
 import { throwIfDbError } from "../error";
 import { arrondi } from "@/lib/fifo";
 import { periodeChoisie, selectsPeriode } from "@/lib/periode";
-import { aujourdhuiParis, calculerStats, intervalle, stockParCategorie } from "@/lib/stats";
+import { type Repartition, aujourdhuiParis, calculerStats, intervalle, stockParCategorie } from "@/lib/stats";
 import type { DashboardFiltres } from "@/schemas/dashboard.schema";
 
 export type Dashboard = Awaited<ReturnType<typeof dashboardService.get>>;
@@ -59,16 +60,25 @@ export const dashboardService = {
     };
   },
 
-  // Bénéfice de tous les flux depuis le début (même chiffre que le dashboard sur « Total » et « Tout ») : niveaux.
-  async beneficeTotal(): Promise<number> {
+  // Depuis le début : bénéfice de tous les flux (même chiffre que le dashboard sur « Total » et « Tout »), qui donne
+  // le niveau, et non-vendu de chaque flux. En cache le temps d'une requête : l'accueil s'en sert deux fois.
+  depuisLeDebut: cache(async () => {
     const premiere = await operationRepository.premiereDate();
     throwIfDbError(premiere.error);
-    if (!premiere.data) return 0;
+    if (!premiere.data) return { benefice: 0, nonVendu: { tout: 0, scalp: 0, collection: 0 } };
     const aujourdhui = aujourdhuiParis();
     const choisie = periodeChoisie({}, premiere.data.date_operation, aujourdhui);
     const inter = intervalle("tout", choisie, aujourdhui, premiere.data.date_operation);
-    const operations = await operationRepository.listPourStats({ debut: inter.debut, fin: inter.fin });
-    throwIfDbError(operations.error);
-    return calculerStats(versStats(operations.data ?? []), inter).totaux.benefice;
-  },
+    const { data, error } = await operationRepository.listPourStats({ debut: inter.debut, fin: inter.fin });
+    throwIfDbError(error);
+    const lignes = data ?? [];
+    const { benefice, repartition } = calculerStats(versStats(lignes), inter).totaux;
+    const nonVendu = (r: Repartition) => arrondi(r.ouvert + r.restant);
+    const nonVenduDe = (flux: "scalp" | "collection") =>
+      nonVendu(calculerStats(versStats(lignes.filter((o) => o.flux === flux)), inter).totaux.repartition);
+    return {
+      benefice,
+      nonVendu: { tout: nonVendu(repartition), scalp: nonVenduDe("scalp"), collection: nonVenduDe("collection") },
+    };
+  }),
 };

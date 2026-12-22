@@ -43,7 +43,7 @@ export default function NiveauxPage() {
 async function Niveaux() {
   await connection();
   await requireUser();
-  const benefice = await dashboardService.beneficeTotal();
+  const { benefice } = await dashboardService.depuisLeDebut();
   const { numero } = rankDe(benefice);
   return (
     <ol className={GRILLE}>

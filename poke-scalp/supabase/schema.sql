@@ -1075,7 +1075,20 @@ begin
   where o.id_user = v_user
     and o.date_operation between make_date(v_annee, 1, 1) and make_date(v_annee, 12, 31);
 
-  return v_stats;
+  -- Bénéfice depuis le début, tous flux : il donne le niveau affiché sur le widget.
+  return v_stats || jsonb_build_object('benefice_total', (
+    select coalesce(sum(o.quantite * o.prix_unitaire - coalesce(cout.total, 0)), 0)
+    from public.operation o
+    left join lateral (
+      select sum(l.quantite * a.prix_unitaire) as total
+      from public.lier l
+      join public.operation a on a.id_operation = l.id_operation_achat
+      where l.id_operation_vente = o.id_operation
+    ) cout on true
+    where o.id_user = v_user
+      and o.type_operation = 'vente'
+      and o.date_operation <= (now() at time zone 'Europe/Paris')::date
+  ));
 end;
 $$;
 
