@@ -8,7 +8,7 @@ import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
 import { SignOutButton } from "./sign-out-button";
 
-// Barre du haut sur mobile : logo, et à droite le menu du compte (Blocs, Profil, Admin, déconnexion).
+// Barre du haut sur mobile : logo, et à droite le menu du compte (Blocs, Profil, Guide débutant, Admin, déconnexion).
 // Les pages courantes sont dans la barre d'onglets du bas (MobileTabBar).
 // adminLink : onglet Admin (rendu côté serveur, seulement pour les administrateurs).
 export function MobileHeader({ adminLink }: { adminLink?: ReactNode }) {

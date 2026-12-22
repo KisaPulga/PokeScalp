@@ -1,4 +1,5 @@
 import {
+  BookOpenIcon,
   HistoryIcon,
   HouseIcon,
   LayersIcon,
@@ -19,6 +20,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/historique", label: "Historique", icon: HistoryIcon },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
   { href: "/profil", label: "Profil", icon: UserIcon },
+  { href: "/guide", label: "Guide débutant", icon: BookOpenIcon },
 ];
 
 // Mobile : les pages courantes dans la barre d'onglets du bas (le « + » se place au milieu),
