@@ -206,6 +206,8 @@ RLS sur toutes les tables : opérations privées à leur propriétaire ; profil 
 propriétaire ; impossible de se donner les droits admin ; groupes visibles par leurs membres ; produits pending
 visibles par leur créateur et les admins ; leaderboard via fonctions SQL sécurisées. Clé publishable côté
 client, `service_role` uniquement côté serveur et seulement si nécessaire. Ne jamais désactiver la RLS.
+En-têtes de sécurité sur toutes les pages (Content-Security-Policy, pas d'affichage dans un autre site). Une donnée
+personnelle n'est jamais gardée en cache sur le serveur, seulement dans le navigateur de son propriétaire.
 
 ## 11. Architecture
 

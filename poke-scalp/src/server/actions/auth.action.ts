@@ -1,7 +1,6 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
 import {
   forgotPasswordSchema,
@@ -16,6 +15,7 @@ import {
 } from "@/schemas/auth.schema";
 import { authService } from "../services/auth.service";
 import { requireUser } from "../services/user.service";
+import { rafraichir } from "../rafraichir";
 import { getOrigin } from "../request";
 import { validated } from "./validated";
 
@@ -28,7 +28,7 @@ export async function signInAction(input: SignInInput): Promise<ActionResult> {
   const result = await validated(signInSchema, input, ({ email, password }) => authService.signIn(email, password));
   if (!result.ok) return result;
 
-  revalidatePath("/", "layout");
+  rafraichir();
   redirect("/main");
 }
 
@@ -59,6 +59,6 @@ export async function resetPasswordAction(input: ResetPasswordInput): Promise<Ac
 
 export async function signOutAction() {
   await authService.signOut();
-  revalidatePath("/", "layout");
+  rafraichir();
   redirect("/signin");
 }

@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
@@ -8,7 +7,8 @@ import { PasswordForm } from "@/components/profil/password-form";
 import { PseudoForm } from "@/components/profil/pseudo-form";
 import { RankCard } from "@/components/ranks/rank-card";
 import { WidgetContenu } from "@/components/widgets/widget-contenu";
-import { requireUser, userService } from "@/server/services/user.service";
+import { lireProfil } from "@/server/lectures";
+import { requireUser } from "@/server/services/user.service";
 
 export default function ProfilPage() {
   return (
@@ -22,9 +22,8 @@ export default function ProfilPage() {
 }
 
 async function ProfilContent() {
-  await connection();
   const user = await requireUser();
-  const profil = await userService.getProfil(user.id);
+  const profil = await lireProfil(user.id);
 
   return (
     <div className="flex max-w-2xl flex-col gap-4">

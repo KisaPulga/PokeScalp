@@ -13,9 +13,7 @@ import {
   ComboboxList,
 } from "@/components/ui/combobox";
 import { grouperSeries } from "@/lib/blocs";
-import type { Tables } from "@/types/database.types";
-
-type Serie = Tables<"serie">;
+import type { BlocOption, SerieOption as Serie } from "@/server/services/catalogue.service";
 
 function serieLabel(serie: Serie): string {
   return serie.code ? `${serie.nom} (${serie.code})` : serie.nom;
@@ -34,7 +32,7 @@ export function SerieCombobox({
 }: {
   id: string;
   series: Serie[];
-  blocs: Tables<"bloc">[];
+  blocs: BlocOption[];
   value: string;
   onChange: (idSerie: string) => void;
   disabled?: boolean;

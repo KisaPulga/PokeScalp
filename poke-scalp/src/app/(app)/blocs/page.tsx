@@ -2,9 +2,7 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BlocsView } from "@/components/blocs/blocs-view";
 import { PageHeader } from "@/components/layout/page-header";
-import { stockParSerie } from "@/lib/blocs";
-import { catalogueService } from "@/server/services/catalogue.service";
-import { operationService } from "@/server/services/operation.service";
+import { lireBlocs } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 export default function BlocsPage() {
@@ -28,7 +26,6 @@ export default function BlocsPage() {
 
 async function Blocs() {
   await requireUser();
-  const [{ blocs, series }, lots] = await Promise.all([catalogueService.getBlocsEtSeries(), operationService.stock()]);
-  const stock = Object.fromEntries(stockParSerie(lots));
+  const { blocs, series, stock } = await lireBlocs();
   return <BlocsView blocs={blocs} series={series} stock={stock} />;
 }

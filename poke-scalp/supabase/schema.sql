@@ -193,6 +193,8 @@ create table public.appartenir (
 
 -- Index sur les clés étrangères et les filtres fréquents.
 create index operation_user_flux_idx  on public.operation (id_user, flux, type_operation, date_operation);
+-- Historique et première opération, tous flux confondus.
+create index operation_user_date_idx  on public.operation (id_user, date_operation, id_operation);
 create index operation_produit_idx    on public.operation (id_produit);
 create index operation_source_idx     on public.operation (id_source);
 create index operation_gradation_idx  on public.operation (id_gradation);

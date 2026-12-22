@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { operationRepository } from "../repositories/operation.repository";
 import { catalogueService } from "./catalogue.service";
 import { photoPersoService } from "./photo-perso.service";
@@ -6,6 +7,7 @@ import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
 import { type AchatDisponible, arrondi } from "@/lib/fifo";
 import { bornesPeriode, periodeChoisie, selectsPeriode } from "@/lib/periode";
 import { aujourdhuiParis } from "@/lib/stats";
+import { stockParSerie } from "@/lib/blocs";
 import { type LotStock, peutOuvrir } from "@/lib/stock";
 import type { AchatsDisponiblesInput, ListeFiltres, OperationValues, OuvertureInput } from "@/schemas/operation.schema";
 import type { Views } from "@/types/database.types";
@@ -96,12 +98,11 @@ function achatData(v: Awaited<ReturnType<typeof normaliser>>) {
   };
 }
 
-// Photos de l'utilisateur envoyées mais pas gardées (remplacées, retirées ou plus utilisées) : supprimées.
-async function supprimerPhotosInutiles(avant: (string | null)[], apres: (string | null)[]) {
-  const gardees = new Set(apres.filter(Boolean));
-  for (const chemin of avant) {
-    if (chemin && !gardees.has(chemin)) await photoPersoService.supprimer(chemin);
-  }
+// Photos de l'utilisateur envoyées mais pas gardées (remplacées, retirées ou plus utilisées) : supprimées
+// une fois la réponse envoyée, pour ne pas faire attendre l'utilisateur.
+function supprimerPhotosInutiles(avant: (string | null)[], apres: (string | null)[]) {
+  const inutiles = [...new Set(avant)].filter((c): c is string => !!c && !apres.includes(c));
+  if (inutiles.length > 0) after(() => photoPersoService.supprimer(inutiles));
 }
 
 export type OperationAvecLiens = {
@@ -114,7 +115,6 @@ export type OperationAvecLiens = {
 };
 
 export const operationService = {
-  // idSerie : limite aux opérations d'une extension (page d'une série).
   // Période de l'historique : semaine / mois / année proposés (de la première opération du flux à aujourd'hui),
   // celle retenue et ses bornes (null pour « tout »).
   async periodeListe(filtres: ListeFiltres) {
@@ -130,7 +130,20 @@ export const operationService = {
     };
   },
 
-  async liste(filtres: ListeFiltres, idSerie?: string, bornes?: { debut: string; fin: string } | null) {
+  // Page de l'historique. « Tout » n'a pas de bornes : la période et la liste sont lues en même temps.
+  async historique(filtres: ListeFiltres) {
+    if (filtres.periode === "tout") {
+      const [periode, liste] = await Promise.all([this.periodeListe(filtres), this.liste(filtres)]);
+      return { periode, ...liste };
+    }
+    const periode = await this.periodeListe(filtres);
+    return { periode, ...(await this.liste(filtres, { bornes: periode.bornes })) };
+  },
+
+  async liste(
+    filtres: Pick<ListeFiltres, "flux" | "type" | "q" | "page">,
+    { idSerie, bornes }: { idSerie?: string; bornes?: { debut: string; fin: string } | null } = {}
+  ) {
     const { data, error, count } = await operationRepository.list({
       flux: filtres.flux === "tout" ? undefined : filtres.flux,
       idSerie,
@@ -147,8 +160,9 @@ export const operationService = {
   },
 
   // Tout le stock de l'utilisateur (les filtres s'appliquent ensuite dans le navigateur).
-  async stock(): Promise<LotStock[]> {
-    const { data, error } = await operationRepository.listStock({});
+  // idSerie : seulement celui d'une extension.
+  async stock(idSerie?: string): Promise<LotStock[]> {
+    const { data, error } = await operationRepository.listStock(idSerie);
     throwIfDbError(error);
     const photos = await photoPersoService.liens((data ?? []).flatMap((o) => [o.photo_perso, o.photo_perso_dos]));
     return (data ?? []).map((o) => ({
@@ -180,6 +194,17 @@ export const operationService = {
     }));
   },
 
+  // Nombre d'articles en stock par extension (id_serie -> quantité).
+  async stockParSerie(): Promise<Record<string, number>> {
+    const { data, error } = await operationRepository.listQuantitesParSerie();
+    throwIfDbError(error);
+    return Object.fromEntries(
+      stockParSerie(
+        (data ?? []).map((l) => ({ id_serie: l.id_serie, quantite_restante: l.quantite_restante ?? 0, afficher: l.afficher_collection }))
+      )
+    );
+  },
+
   // Ouvre des articles d'un achat (quantite < 0 : les remet en stock). La base vérifie le stock restant
   // et que l'achat est bien un scellé / booster de la Collection.
   async ouvrir({ id_operation, quantite }: OuvertureInput): Promise<number> {
@@ -189,26 +214,29 @@ export const operationService = {
   },
 
   async detail(id: string): Promise<OperationAvecLiens | null> {
-    const { data: operation, error } = await operationRepository.getById(id);
+    // Achat ou vente, on ne le sait pas encore : on lit les deux sens des liens en même temps que l'opération
+    // (l'un des deux est toujours vide).
+    const [{ data: operation, error }, deVente, dAchat] = await Promise.all([
+      operationRepository.getById(id),
+      operationRepository.getLiensDeVente(id),
+      operationRepository.getLiensDAchat(id),
+    ]);
     throwIfDbError(error);
+    throwIfDbError(deVente.error);
+    throwIfDbError(dAchat.error);
     if (!operation) return null;
-    const photos = await photoPersoService.liens([operation.photo_perso, operation.photo_perso_dos]);
+    const liens = [
+      ...(deVente.data ?? []).map((l) => ({ id: l.id_operation_achat, quantite: l.quantite })),
+      ...(dAchat.data ?? []).map((l) => ({ id: l.id_operation_vente, quantite: l.quantite })),
+    ];
+
+    const [photos, { data: autres, error: autresError }] = await Promise.all([
+      photoPersoService.liens([operation.photo_perso, operation.photo_perso_dos]),
+      liens.length > 0 ? operationRepository.getByIds(liens.map((l) => l.id)) : { data: [], error: null },
+    ]);
+    throwIfDbError(autresError);
     const photoPerso = (operation.photo_perso && photos.get(operation.photo_perso)) || null;
     const photoPersoDos = (operation.photo_perso_dos && photos.get(operation.photo_perso_dos)) || null;
-
-    const liensRes =
-      operation.type_operation === "vente"
-        ? await operationRepository.getLiensDeVente(id)
-        : await operationRepository.getLiensDAchat(id);
-    throwIfDbError(liensRes.error);
-    const liens = (liensRes.data ?? []).map((l) => ({
-      id: "id_operation_achat" in l ? l.id_operation_achat : l.id_operation_vente,
-      quantite: l.quantite,
-    }));
-    if (liens.length === 0) return { operation, liens: [], photoPerso, photoPersoDos };
-
-    const { data: autres, error: autresError } = await operationRepository.getByIds(liens.map((l) => l.id));
-    throwIfDbError(autresError);
     const parId = new Map((autres ?? []).map((o) => [o.id_operation, o]));
     return {
       operation,
@@ -231,7 +259,10 @@ export const operationService = {
   },
 
   async achatsDisponibles(input: AchatsDisponiblesInput): Promise<AchatDisponible[]> {
-    const produit = await catalogueService.getProduitPourOperation(input.id_produit);
+    const [produit, dejaLies] = await Promise.all([
+      catalogueService.getProduitPourOperation(input.id_produit),
+      input.id_vente ? this.liensDeVente(input.id_vente) : [],
+    ]);
     const nomLibre = input.nom_libre.trim().toLowerCase();
     if (produit.nom_libre_requis && !nomLibre) return [];
     // Une carte gradée ne se vend qu'à partir d'achats de la même gradation (loose avec loose).
@@ -241,7 +272,6 @@ export const operationService = {
     // Même série obligatoire (sans choix : celle du produit).
     const serie = input.id_serie || produit.id_serie || "";
 
-    const dejaLies = input.id_vente ? await this.liensDeVente(input.id_vente) : [];
     const lieParAchat = new Map(dejaLies.map((l) => [l.id_operation_achat, l.quantite]));
 
     const { data, error } = await operationRepository.getAchatsCompatibles({
@@ -276,27 +306,36 @@ export const operationService = {
 
   async creer(values: OperationValues): Promise<string> {
     const v = await normaliser(values);
-    // Photo du dos envoyée mais plus utile (ex. l'article n'est plus une carte).
-    await supprimerPhotosInutiles([values.photo_perso_dos], [v.photo_perso_dos]);
     if (v.type_operation === "achat") {
       const { data, error } = await operationRepository.insertAchat({ type_operation: "achat", ...achatData(v) });
       throwIfDbError(error);
+      // Photo du dos envoyée mais plus utile (ex. l'article n'est plus une carte).
+      supprimerPhotosInutiles([values.photo_perso_dos], [v.photo_perso_dos]);
       return data!.id_operation;
     }
     const { data, error } = await operationRepository.enregistrerVente(venteArgs(v));
     throwIfDbError(error);
+    supprimerPhotosInutiles([values.photo_perso_dos], []);
     return data!;
   },
 
   async modifier(id: string, values: OperationValues): Promise<string> {
-    const { data: actuelle, error } = await operationRepository.getById(id);
+    const [{ data: actuelle, error }, normalisees] = await Promise.all([
+      operationRepository.getAvantModification(id),
+      // L'opération est vérifiée d'abord : une erreur sur les valeurs n'est signalée qu'ensuite.
+      normaliser(values).then(
+        (v) => ({ v }),
+        (erreur: unknown) => ({ erreur })
+      ),
+    ]);
     throwIfDbError(error);
     if (!actuelle) throw new BusinessError("Opération introuvable");
     if (actuelle.type_operation !== values.type_operation) {
       throw new BusinessError("Le type d'une opération (achat / vente) ne peut pas être modifié");
     }
 
-    const v = await normaliser(values);
+    if ("erreur" in normalisees) throw normalisees.erreur;
+    const { v } = normalisees;
     if (v.type_operation === "achat") {
       const res = await operationRepository.updateAchat(id, achatData(v));
       throwIfDbError(res.error);
@@ -305,7 +344,7 @@ export const operationService = {
       throwIfDbError(res.error);
     }
     // Photos remplacées ou retirées : les anciennes ne sont plus utilisées.
-    await supprimerPhotosInutiles(
+    supprimerPhotosInutiles(
       [actuelle.photo_perso, actuelle.photo_perso_dos, values.photo_perso_dos],
       [v.photo_perso, v.photo_perso_dos]
     );
@@ -313,14 +352,10 @@ export const operationService = {
   },
 
   async supprimer(id: string): Promise<void> {
-    const { data: operation, error } = await operationRepository.getById(id);
-    throwIfDbError(error);
-    if (!operation) throw new BusinessError("Opération introuvable");
-    if (operation.type_operation === "achat" && (operation.quantite_vendue ?? 0) > 0) {
-      throw new BusinessError(messages[DB_ERROR.FOREIGN_KEY_VIOLATION]);
-    }
-    const res = await operationRepository.delete(id);
-    throwIfDbError(res.error, messages);
-    await supprimerPhotosInutiles([operation.photo_perso, operation.photo_perso_dos], []);
+    // Un achat lié à des ventes est refusé par la base (clé étrangère) : pas besoin de le relire avant.
+    const { data, error } = await operationRepository.delete(id);
+    throwIfDbError(error, messages);
+    if (!data) throw new BusinessError("Opération introuvable");
+    supprimerPhotosInutiles([data.photo_perso, data.photo_perso_dos], []);
   },
 };

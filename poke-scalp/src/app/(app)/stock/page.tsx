@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { ListeSkeleton } from "@/components/operations/liste-skeleton";
 import { StockView } from "@/components/stock/stock-view";
 import { listeFiltresSchema } from "@/schemas/operation.schema";
-import { operationService } from "@/server/services/operation.service";
+import { lireStock } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 export default function StockPage({ searchParams }: PageProps<"/stock">) {
@@ -19,7 +19,7 @@ export default function StockPage({ searchParams }: PageProps<"/stock">) {
 
 async function Stock({ searchParams }: Pick<PageProps<"/stock">, "searchParams">) {
   await requireUser();
-  const [params, lots] = await Promise.all([searchParams, operationService.stock()]);
+  const [params, lots] = await Promise.all([searchParams, lireStock()]);
   const { flux } = listeFiltresSchema.parse(params);
   // ?ouverts=1 (carte « Ouvert » du dashboard) : la liste des articles ouverts s'affiche directement.
   const ouverts = params.ouverts === "1";

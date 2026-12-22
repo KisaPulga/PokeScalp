@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LienEnCours } from "@/components/lien-en-cours";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -7,8 +8,14 @@ export function Pagination({ page, pages, href }: { page: number; pages: number;
   if (pages <= 1) return null;
   const lien = (cible: number, actif: boolean, children: React.ReactNode, label: string) =>
     actif ? (
-      <Link href={href(cible)} aria-label={label} className={buttonVariants({ variant: "outline", size: "icon-lg" })}>
+      <Link
+        href={href(cible)}
+        prefetch
+        aria-label={label}
+        className={cn(buttonVariants({ variant: "outline", size: "icon-lg" }), "has-data-en-cours:opacity-50")}
+      >
         {children}
+        <LienEnCours />
       </Link>
     ) : (
       <span aria-hidden className={cn(buttonVariants({ variant: "outline", size: "icon-lg" }), "pointer-events-none opacity-40")}>

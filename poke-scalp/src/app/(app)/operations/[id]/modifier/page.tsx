@@ -7,8 +7,7 @@ import { OperationForm } from "@/components/operations/operation-form";
 import { valeursDepuisOperation } from "@/lib/operation";
 import { cheminRetour } from "@/lib/url";
 import { idSchema } from "@/schemas/serie.schema";
-import { catalogueService } from "@/server/services/catalogue.service";
-import { operationService } from "@/server/services/operation.service";
+import { lireCatalogue, lireOperation } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 type Props = PageProps<"/operations/[id]/modifier">;
@@ -30,7 +29,7 @@ async function Formulaire({ params, searchParams }: Props) {
   if (!id.success) notFound();
   const retour = cheminRetour((await searchParams).retour);
 
-  const [detail, catalogue] = await Promise.all([operationService.detail(id.data), catalogueService.getCatalogue()]);
+  const [detail, catalogue] = await Promise.all([lireOperation(id.data), lireCatalogue()]);
   if (!detail) notFound();
   const { operation, liens, photoPerso, photoPersoDos } = detail;
 

@@ -13,9 +13,7 @@ import { formatMois, pluriel } from "@/lib/format";
 import { hrefAvec } from "@/lib/url";
 import { listeFiltresSchema } from "@/schemas/operation.schema";
 import { idSchema } from "@/schemas/serie.schema";
-import { catalogueService } from "@/server/services/catalogue.service";
-import { operationService } from "@/server/services/operation.service";
-import { photoService } from "@/server/services/photo.service";
+import { lireCartesDeSerie, lireOperationsDeSerie, lireSerie, lireStock } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 type Props = PageProps<"/blocs/[id]">;
@@ -55,7 +53,7 @@ async function idSerie(params: Props["params"]): Promise<string> {
 
 async function EnTete({ params }: Pick<Props, "params">) {
   await requireUser();
-  const serie = await catalogueService.getSerie(await idSerie(params));
+  const serie = await lireSerie(await idSerie(params));
   if (!serie) notFound();
   const infos = [
     serie.bloc?.nom,
@@ -88,16 +86,16 @@ async function Stock({ params, searchParams }: Props) {
   const id = await idSerie(params);
   const [p, lots, cartes] = await Promise.all([
     searchParams,
-    operationService.stock(),
+    lireStock(id),
     // Catalogue indisponible : la page reste utilisable, sans onglet « Set ».
-    photoService.catalogue(id, "carte").catch(() => []),
+    lireCartesDeSerie(id).catch(() => []),
   ]);
   // ?flux=set : onglet « Set » (toutes les cartes de l'extension).
   const onglet = p.flux === "set" ? "set" : listeFiltresSchema.parse(p).flux;
   return (
     <StockView
       key={onglet}
-      lots={lots.filter((l) => l.id_serie === id)}
+      lots={lots}
       fluxInitial={onglet}
       chemin={`/blocs/${id}`}
       set={{ idSerie: id, cartes }}
@@ -108,7 +106,7 @@ async function Stock({ params, searchParams }: Props) {
 async function Historique({ params, searchParams }: Props) {
   await requireUser();
   const [id, filtres] = await Promise.all([idSerie(params), searchParams.then((p) => listeFiltresSchema.parse(p))]);
-  const { items, total, pages } = await operationService.liste({ ...filtres, flux: "tout", type: "tout", q: "" }, id);
+  const { items, total, pages } = await lireOperationsDeSerie(id, filtres.page);
 
   if (items.length === 0) {
     return (

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { SearchIcon, XIcon } from "lucide-react";
+import { Loader2Icon, SearchIcon, XIcon } from "lucide-react";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { hrefAvec } from "@/lib/url";
 
@@ -20,13 +20,14 @@ export function SearchInput({
   const router = useRouter();
   const pathname = usePathname();
   const [text, setText] = useState(value);
+  const [pending, startTransition] = useTransition();
 
   useEffect(() => {
     // Déjà à jour dans l'URL : rien à faire (premier affichage, retour arrière...).
     if (text.trim() === value) return;
     const timer = setTimeout(() => {
-      router.replace(hrefAvec(pathname, params, { q: text.trim(), page: null }), { scroll: false });
-    }, 350);
+      startTransition(() => router.replace(hrefAvec(pathname, params, { q: text.trim(), page: null }), { scroll: false }));
+    }, 200);
     return () => clearTimeout(timer);
     // On ne relance la recherche que lorsque le texte change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -35,7 +36,7 @@ export function SearchInput({
   return (
     <InputGroup className="h-11 md:h-10">
       <InputGroupAddon>
-        <SearchIcon />
+        {pending ? <Loader2Icon className="animate-spin" /> : <SearchIcon />}
       </InputGroupAddon>
       <InputGroupInput
         type="search"

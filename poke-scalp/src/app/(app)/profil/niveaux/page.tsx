@@ -1,6 +1,5 @@
 import { Suspense, type CSSProperties } from "react";
 import Link from "next/link";
-import { connection } from "next/server";
 import { ArrowLeftIcon, CheckIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,7 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { RankBarre, RankLogo } from "@/components/ranks/rank-visuel";
 import { RANKS, type Rank, rankDe } from "@/lib/ranks";
 import { cn } from "@/lib/utils";
-import { dashboardService } from "@/server/services/dashboard.service";
+import { lireBilan } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 const GRILLE = "grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-4";
@@ -41,9 +40,8 @@ export default function NiveauxPage() {
 }
 
 async function Niveaux() {
-  await connection();
   await requireUser();
-  const { benefice } = await dashboardService.depuisLeDebut();
+  const { benefice } = await lireBilan();
   const { numero } = rankDe(benefice);
   return (
     <ol className={GRILLE}>

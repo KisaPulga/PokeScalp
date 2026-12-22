@@ -1,17 +1,17 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
 import { changePasswordSchema, updatePseudoSchema } from "@/schemas/auth.schema";
 import { BusinessError } from "../error";
 import { authService } from "../services/auth.service";
 import { requireUser, userService } from "../services/user.service";
+import { rafraichir } from "../rafraichir";
 import { validated } from "./validated";
 
 export async function updatePseudoAction(input: unknown): Promise<ActionResult<string>> {
   const user = await requireUser();
   const result = await validated(updatePseudoSchema, input, ({ pseudo }) => userService.updatePseudo(user.id, pseudo));
-  if (result.ok) revalidatePath("/", "layout");
+  if (result.ok) rafraichir();
   return result;
 }
 

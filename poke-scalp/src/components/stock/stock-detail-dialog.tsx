@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { ChevronRightIcon, PencilIcon, ShoppingCartIcon } from "lucide-react";
+import { LienPrepare } from "@/components/lien-prepare";
 import { ArticlePhoto } from "@/components/article-photo";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -58,7 +58,7 @@ export function StockDetailDialog({
             <ul className="divide-y divide-border rounded-lg border border-border">
               {ligne.lots.map((lot) => (
                 <li key={lot.id_operation} className="flex items-center">
-                  <Link
+                  <LienPrepare
                     href={hrefAvec(`/operations/${lot.id_operation}`, {}, { retour })}
                     className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-muted/40"
                   >
@@ -69,7 +69,7 @@ export function StockDetailDialog({
                       {lot.quantite_restante} × {formatEuro(lot.prix_unitaire)}
                     </span>
                     <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
-                  </Link>
+                  </LienPrepare>
                   {lot.ouvrable && (
                     <OuvertureButton
                       idOperation={lot.id_operation}
@@ -92,15 +92,15 @@ export function StockDetailDialog({
                 />
               )}
               {ligne.lots.length === 1 && (
-                <Link
+                <LienPrepare
                   href={hrefAvec(`/operations/${ligne.lots[0].id_operation}/modifier`, {}, { retour })}
                   className={buttonVariants({ size: "lg" })}
                 >
                   <PencilIcon />
                   Modifier
-                </Link>
+                </LienPrepare>
               )}
-              <Link
+              <LienPrepare
                 href={hrefAvec("/operations/nouvelle", {}, {
                   type: "vente",
                   flux: ligne.flux,
@@ -116,7 +116,7 @@ export function StockDetailDialog({
               >
                 <ShoppingCartIcon />
                 Vendre
-              </Link>
+              </LienPrepare>
             </DialogFooter>
           </>
         )}

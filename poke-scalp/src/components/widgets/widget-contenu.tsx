@@ -1,8 +1,7 @@
 import { Suspense } from "react";
-import { connection } from "next/server";
 import { Skeleton } from "@/components/ui/skeleton";
+import { lireWidgetActif } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
-import { widgetService } from "@/server/services/widget.service";
 import { WidgetApercus } from "./widget-apercu";
 import { WidgetInstallation } from "./widget-installation";
 
@@ -20,7 +19,6 @@ export function WidgetContenu() {
 }
 
 async function Installation() {
-  await connection();
   await requireUser();
-  return <WidgetInstallation actif={await widgetService.estActif()} />;
+  return <WidgetInstallation actif={await lireWidgetActif()} />;
 }

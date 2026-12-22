@@ -1,16 +1,24 @@
 import "server-only";
 import { cache } from "react";
+import { cacheLife } from "next/cache";
 import { redirect } from "next/navigation";
 import { userRepository } from "../repositories/user.repository";
 import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
 import { authService } from "./auth.service";
+
+// "use cache: private" : jamais gardé sur le serveur ; permet de préparer les pages avant le clic (voir ../lectures.ts).
+async function utilisateurConnecte() {
+  "use cache: private";
+  cacheLife("session");
+  return userRepository.getCurrentUser();
+}
 
 // Utilisateur connecté, ou redirection vers la connexion.
 // À appeler dans chaque page / action qui lit ou écrit des données : le proxy
 // protège déjà les pages, mais on ne s'appuie jamais uniquement sur lui.
 // cache() : un seul appel par requête, même si plusieurs composants l'utilisent.
 export const requireUser = cache(async () => {
-  const user = await userRepository.getCurrentUser();
+  const user = await utilisateurConnecte();
   if (!user) redirect("/signin");
   return user;
 });

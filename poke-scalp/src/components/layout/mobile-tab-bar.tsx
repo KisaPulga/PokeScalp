@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PlusIcon } from "lucide-react";
+import { LienEnCours } from "@/components/lien-en-cours";
 import { cn } from "@/lib/utils";
 import { NEW_OPERATION_HREF, TAB_ITEMS, type NavItem, isActivePath } from "@/lib/navigation";
 
@@ -35,6 +36,7 @@ function Barre({ pathname }: { pathname: string | null }) {
         <div className="flex justify-center">
           <Link
             href={NEW_OPERATION_HREF}
+            prefetch
             aria-label="Ajouter une opération"
             aria-current={ajoutActif ? "page" : undefined}
             className="-mt-7 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 shadow-primary/30 ring-background transition-transform active:scale-95"
@@ -55,14 +57,16 @@ function Onglet({ item: { href, label, icon: Icon }, pathname }: { item: NavItem
   return (
     <Link
       href={href}
+      prefetch
       aria-current={actif ? "page" : undefined}
       className={cn(
-        "flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+        "flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors has-data-en-cours:text-primary",
         actif ? "text-primary" : "text-muted-foreground active:text-foreground"
       )}
     >
       <Icon className="size-5" />
       {label}
+      <LienEnCours />
     </Link>
   );
 }

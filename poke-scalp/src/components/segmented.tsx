@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LienEnCours } from "@/components/lien-en-cours";
 import { cn } from "@/lib/utils";
 
 export type SegmentOption<V extends string> = { value: V; label: string };
@@ -46,7 +47,8 @@ export function SegmentedControl<V extends string>({
   );
 }
 
-// Même apparence, mais chaque option est un lien (filtres gardés dans l'URL).
+// Même apparence, mais chaque option est un lien (filtres gardés dans l'URL). prefetch : les autres choix sont
+// préparés d'avance ; l'option touchée s'allume dès le clic, et l'ancienne s'éteint.
 export function SegmentedLinks<V extends string>({
   options,
   value,
@@ -61,7 +63,7 @@ export function SegmentedLinks<V extends string>({
   className?: string;
 }) {
   return (
-    <nav aria-label={label} className={cn(listClass, className)}>
+    <nav aria-label={label} className={cn(listClass, "group/segments", className)}>
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -69,10 +71,18 @@ export function SegmentedLinks<V extends string>({
             key={option.value}
             href={href(option.value)}
             scroll={false}
+            prefetch={active ? "auto" : true}
             aria-current={active ? "page" : undefined}
-            className={cn(itemClass, active && activeClass)}
+            className={cn(
+              itemClass,
+              "has-data-en-cours:border-input has-data-en-cours:bg-input/30 has-data-en-cours:text-foreground",
+              active && activeClass,
+              active &&
+                "group-has-data-en-cours/segments:border-transparent group-has-data-en-cours/segments:bg-transparent group-has-data-en-cours/segments:text-muted-foreground group-has-data-en-cours/segments:shadow-none"
+            )}
           >
             {option.label}
+            <LienEnCours />
           </Link>
         );
       })}
