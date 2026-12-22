@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { PasswordForm } from "@/components/profil/password-form";
 import { PseudoForm } from "@/components/profil/pseudo-form";
+import { RankCard } from "@/components/ranks/rank-card";
 import { WidgetContenu } from "@/components/widgets/widget-contenu";
 import { requireUser, userService } from "@/server/services/user.service";
 
@@ -37,6 +38,10 @@ async function ProfilContent() {
           <SignOutButton />
         </div>
       </Card>
+
+      <Suspense fallback={<Skeleton className="h-32 w-full rounded-2xl" />}>
+        <RankCard />
+      </Suspense>
 
       <Card className="gap-4 p-5">
         <h2 className="font-medium">Modifier le pseudo</h2>
