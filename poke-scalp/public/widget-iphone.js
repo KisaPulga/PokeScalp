@@ -131,6 +131,24 @@ function jauge(parent, couvert, largeur, hauteur) {
   image.imageSize = new Size(largeur, hauteur);
 }
 
+// Logo du niveau (rang calculé par l'app), gardé sur l'iPhone pour le mode hors ligne. null : pas de logo.
+async function chargerLogo(rank) {
+  if (!rank || !/^[a-z]+$/.test(rank)) return null;
+  const fichiers = FileManager.local();
+  const chemin = fichiers.joinPath(fichiers.cacheDirectory(), `pokescalp-rank-${rank}.png`);
+  try {
+    if (fichiers.fileExists(chemin)) return fichiers.readImage(chemin);
+    const requete = new Request(`${APP}/ranks/${rank}.png`);
+    requete.timeoutInterval = 10;
+    const image = await requete.loadImage();
+    if (requete.response.statusCode !== 200) return null;
+    fichiers.writeImage(chemin, image);
+    return image;
+  } catch (e) {
+    return null;
+  }
+}
+
 function ligne(parent) {
   const pile = parent.addStack();
   pile.layoutHorizontally();
@@ -251,14 +269,58 @@ function nomEtVue(parent, vue) {
   texte(parent, vue, Font.mediumSystemFont(12), GRIS_TEXTE);
 }
 
-// Petit widget : la part en très grand, une jauge épaisse, les montants arrondis aux deux bouts.
-function afficherPetit(widget, titre, donnees, { nonVendu, couvert, part }) {
+// Largeur approximative de la part écrite en gras arrondi : le logo prend la place qui reste à sa droite.
+function largeurPart(part, police) {
+  const relative = { "%": 0.8, "<": 0.6 };
+  return [...part].reduce((total, c) => total + (/\d/.test(c) ? 0.61 : relative[c] ?? 0.22), 0) * police;
+}
+
+// Petit widget : la part en très grand, une jauge épaisse, les montants arrondis aux deux bouts,
+// et le logo du niveau à droite de la part.
+function afficherPetit(widget, titre, donnees, { nonVendu, couvert, part }, logo) {
   const { benefice } = donnees.stats;
   const largeur = largeurUtile("small");
-  nomEtVue(widget, titre);
-  widget.addSpacer();
-  texte(widget, part, Font.boldRoundedSystemFont(largeur >= 126 ? 40 : largeur >= 120 ? 36 : 30), BLANC);
-  widget.addSpacer();
+  const police = largeur >= 126 ? 40 : largeur >= 120 ? 36 : 30;
+  const place = Math.floor(largeur - largeurPart(part, police) - 5);
+  const colonne = (parent) => {
+    nomEtVue(parent, titre);
+    parent.addSpacer();
+    texte(parent, part, Font.boldRoundedSystemFont(police), BLANC);
+    parent.addSpacer();
+  };
+  if (!logo) colonne(widget);
+  else {
+    // Hauteur au-dessus de la jauge (widget carré) : les textes restent où ils sont sans logo.
+    const hauteur = largeur - 37;
+    const haut = widget.addStack();
+    haut.layoutHorizontally();
+    haut.size = new Size(largeur, hauteur);
+    const gauche = haut.addStack();
+    gauche.layoutVertically();
+    // Part trop longue (« 100 % ») : le logo passe en haut à droite, à côté du nom.
+    if (place < 32) {
+      gauche.size = new Size(largeur, hauteur);
+      const titres = ligne(gauche);
+      const noms = titres.addStack();
+      noms.layoutVertically();
+      nomEtVue(noms, titre);
+      titres.addSpacer();
+      titres.addImage(logo).imageSize = new Size(36, 36);
+      gauche.addSpacer();
+      texte(gauche, part, Font.boldRoundedSystemFont(police), BLANC);
+      gauche.addSpacer();
+    } else {
+      colonne(gauche);
+      haut.addSpacer();
+      const taille = Math.min(66, place);
+      const droite = haut.addStack();
+      droite.layoutVertically();
+      // Grand logo : centré. Petit : en haut, dans le coin.
+      if (taille >= 50) droite.addSpacer();
+      droite.addImage(logo).imageSize = new Size(taille, taille);
+      droite.addSpacer();
+    }
+  }
   jauge(widget, couvert, largeur, 12);
   widget.addSpacer(7);
   const bas = ligne(widget);
@@ -289,13 +351,13 @@ function afficherMoyen(widget, titre, donnees, calculs) {
   widget.addSpacer();
 }
 
-function afficherFlux(widget, donnees, flux, famille) {
+function afficherFlux(widget, donnees, flux, famille, logo) {
   const calculs = calculer(donnees.stats, flux);
   // Chiffres anciens (hors ligne) : leur heure (ou leur jour) suit le titre.
   const titre = donnees.ancien ? `${FLUX[flux].titre} · ${dateCourte(donnees.date, true)}` : FLUX[flux].titre;
   widget.url = FLUX[flux].url;
   if (famille === "medium") afficherMoyen(widget, titre, donnees, calculs);
-  else afficherPetit(widget, titre, donnees, calculs);
+  else afficherPetit(widget, titre, donnees, calculs, logo);
 }
 
 function afficherTout(widget, donnees) {
@@ -333,14 +395,14 @@ function fluxDemande(parametre) {
   return p.startsWith("scalp") ? "scalp" : p.startsWith("collection") ? "collection" : "tout";
 }
 
-function creerWidget(donnees, message, famille, flux) {
+function creerWidget(donnees, message, famille, flux, logo) {
   const widget = new ListWidget();
   widget.backgroundColor = FOND;
   widget.setPadding(16, 16, 16, 16);
   widget.refreshAfterDate = new Date(Date.now() + MINUTES * 60 * 1000);
   if (!donnees) afficherMessage(widget, message);
   else if (famille === "large" || famille === "extraLarge") afficherTout(widget, donnees);
-  else afficherFlux(widget, donnees, flux, famille);
+  else afficherFlux(widget, donnees, flux, famille, logo);
   return widget;
 }
 
@@ -371,7 +433,8 @@ if (jeton) {
 }
 
 const famille = config.runsInWidget ? config.widgetFamily : "large";
-const widget = creerWidget(donnees, message, famille, fluxDemande(args.widgetParameter));
+const logo = donnees && famille === "small" ? await chargerLogo(donnees.stats.rank) : null;
+const widget = creerWidget(donnees, message, famille, fluxDemande(args.widgetParameter), logo);
 if (config.runsInWidget) Script.setWidget(widget);
 else await widget.presentLarge();
 Script.complete();

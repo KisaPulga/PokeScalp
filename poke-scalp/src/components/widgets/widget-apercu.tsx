@@ -1,4 +1,6 @@
+import { RankLogo } from "@/components/ranks/rank-visuel";
 import { formatPart } from "@/lib/format";
+import { rankDe } from "@/lib/ranks";
 
 // Aperçu du petit widget (même dessin que public/widget-iphone.js), avec des chiffres d'exemple.
 const EXEMPLES = [
@@ -21,11 +23,13 @@ export function WidgetApercus() {
 
 function Apercu({ vue, benefice, nonVendu }: (typeof EXEMPLES)[number]) {
   const part = benefice / nonVendu;
+  const { actuel } = rankDe(benefice);
   return (
-    <li className="flex aspect-square w-full max-w-28 flex-col rounded-2xl border border-border bg-background p-2.5 leading-tight text-foreground">
+    <li className="relative flex aspect-square w-full max-w-28 flex-col rounded-2xl border border-border bg-background p-2.5 leading-tight text-foreground">
       <span className="text-[10px] font-semibold">PokeScalp</span>
       <span className="text-[9px] text-muted-foreground">{vue}</span>
       <span className="my-auto text-2xl leading-none font-bold tabular-nums">{formatPart(part)}</span>
+      {actuel && <RankLogo rank={actuel} className="absolute top-2 right-1.5 size-8 max-[380px]:hidden" />}
       <span aria-hidden className="flex h-1.5 gap-px">
         <span className="rounded-full bg-success" style={{ width: `${part * 100}%` }} />
         <span className="flex-1 rounded-full bg-foreground/20" />

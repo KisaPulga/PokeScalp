@@ -12,6 +12,7 @@ import { EvolutionCharts } from "@/components/dashboard/evolution-charts";
 import { DepensesCard } from "@/components/dashboard/depenses-card";
 import { StockCategories } from "@/components/dashboard/stock-categories";
 import { formatDate, formatEuro, formatEuroSigne, formatPourcent, pluriel } from "@/lib/format";
+import { FLUX_OPTIONS } from "@/lib/labels";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
 import { type Periode, type PeriodeChoisie, type SelectPeriode, labelPeriode } from "@/lib/periode";
 import type { Intervalle } from "@/lib/stats";
@@ -19,12 +20,6 @@ import { hrefAvec } from "@/lib/url";
 import { dashboardFiltresSchema, type DashboardFiltres } from "@/schemas/dashboard.schema";
 import { dashboardService } from "@/server/services/dashboard.service";
 import { requireUser } from "@/server/services/user.service";
-
-const FLUX_OPTIONS = [
-  { value: "tout", label: "Total" },
-  { value: "scalp", label: "Scalp" },
-  { value: "collection", label: "Collection" },
-] as const;
 
 const DEFAUTS = { flux: "tout", periode: "annee" };
 

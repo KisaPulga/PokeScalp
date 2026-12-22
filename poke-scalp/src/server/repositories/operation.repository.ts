@@ -77,7 +77,7 @@ export const operationRepository = {
       let query = supabase
         .from("operation_detail")
         .select(
-          "type_operation, date_operation, quantite, prix_unitaire, quantite_liee, cout_lie, quantite_vendue, quantite_ouverte, quantite_restante"
+          "type_operation, flux, date_operation, quantite, prix_unitaire, quantite_liee, cout_lie, quantite_vendue, quantite_ouverte, quantite_restante"
         )
         .gte("date_operation", debut)
         .lte("date_operation", fin);
