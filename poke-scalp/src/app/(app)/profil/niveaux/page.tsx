@@ -6,13 +6,15 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { RankBarre, RankLogo } from "@/components/ranks/rank-visuel";
-import { formatEuro } from "@/lib/format";
 import { RANKS, type Rank, rankDe } from "@/lib/ranks";
 import { cn } from "@/lib/utils";
 import { dashboardService } from "@/server/services/dashboard.service";
 import { requireUser } from "@/server/services/user.service";
 
-const GRILLE = "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4";
+const GRILLE = "grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-4";
+
+// Euros entiers, sans arrondir au-dessus : les cartes sont étroites sur téléphone (9,99 € -> « 9 »).
+const entier = (montant: number) => (Math.trunc(montant) || 0).toLocaleString("fr-FR");
 
 // Planche des niveaux, ouverte depuis l'encadré du profil.
 export default function NiveauxPage() {
@@ -23,7 +25,7 @@ export default function NiveauxPage() {
         fallback={
           <div className={GRILLE} aria-busy="true" aria-label="Chargement">
             {RANKS.map((r) => (
-              <Skeleton key={r.cle} className="h-56 rounded-2xl" />
+              <Skeleton key={r.cle} className="h-44 rounded-2xl sm:h-56" />
             ))}
           </div>
         }
@@ -70,26 +72,26 @@ function Niveau({
       aria-current={actuel ? "step" : undefined}
       style={{ "--rank": rank.couleur } as CSSProperties}
       className={cn(
-        "flex flex-col items-center rounded-2xl border border-border bg-card p-4 text-center",
+        "flex flex-col items-center rounded-2xl border border-border bg-card px-2 py-3 text-center sm:p-4",
         actuel && "border-(--rank)/70 bg-linear-to-b from-(--rank)/20 to-transparent shadow-[0_0_28px_-10px_var(--rank)]"
       )}
     >
-      <RankLogo rank={rank} className="size-28 sm:size-32" />
-      <p className="mt-3 font-semibold">
+      <RankLogo rank={rank} className="size-20 sm:size-32" />
+      <p className="mt-2 text-[13px] leading-tight font-semibold sm:mt-3 sm:text-base">
         {numero}. {rank.nom}
       </p>
-      <p className="text-sm text-muted-foreground tabular-nums">{rank.seuil.toLocaleString("fr-FR")} €</p>
-      <div className="mt-3 flex h-8 w-full flex-col items-center justify-center gap-1.5">
+      <p className="text-xs text-muted-foreground tabular-nums sm:text-sm">{entier(rank.seuil)} €</p>
+      <div className="mt-2 flex h-8 w-full flex-col items-center justify-center gap-1.5">
         {acquis ? (
-          <p className="flex items-center gap-1 text-sm font-semibold text-(--rank)">
+          <p className="flex items-center gap-1 text-xs font-semibold text-(--rank) sm:text-sm">
             <CheckIcon aria-hidden className="size-4" />
             Acquis
           </p>
         ) : (
           <>
             <RankBarre benefice={benefice} seuil={rank.seuil} couleur="var(--rank)" label={`Progression vers ${rank.nom}`} className="h-1.5 w-full" />
-            <p className="text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">
-              {formatEuro(benefice)} / {formatEuro(rank.seuil)}
+            <p className="text-[10px] whitespace-nowrap sm:text-[11px] text-muted-foreground tabular-nums">
+              {entier(benefice)} / {entier(rank.seuil)} €
             </p>
           </>
         )}
