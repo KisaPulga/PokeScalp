@@ -3,7 +3,8 @@
 //
 // 1. Lance ce script une fois dans Scriptable et colle le jeton créé dans PokeScalp > Guide débutant > Widget iPhone.
 // 2. Ajoute un widget Scriptable, choisis ce script, et mets dans « Parameter » : total, scalp ou collection.
-//    Le grand widget affiche les trois. Pour passer de l'une à l'autre en glissant, empile trois petits widgets.
+//    Le grand widget affiche les trois. L'écran verrouillé a ses propres formats (rectangle, rond, ligne du haut).
+//    Pour passer de l'une à l'autre en glissant, empile trois petits widgets.
 
 const APP = "https://poke-scalp.vercel.app";
 const CLE_JETON = "pokescalp.widget.jeton";
@@ -132,13 +133,15 @@ function jauge(parent, couvert, largeur, hauteur) {
 }
 
 // Logo du niveau (rang calculé par l'app), gardé sur l'iPhone pour le mode hors ligne. null : pas de logo.
-async function chargerLogo(rank) {
+// blanc : version pour l'écran verrouillé, où iOS efface les couleurs et assombrit les teintes foncées.
+async function chargerLogo(rank, blanc) {
   if (!rank || !/^[a-z]+$/.test(rank)) return null;
+  const nom = blanc ? `${rank}-blanc` : rank;
   const fichiers = FileManager.local();
-  const chemin = fichiers.joinPath(fichiers.cacheDirectory(), `pokescalp-rank-${rank}.png`);
+  const chemin = fichiers.joinPath(fichiers.cacheDirectory(), `pokescalp-rank-${nom}.png`);
   try {
     if (fichiers.fileExists(chemin)) return fichiers.readImage(chemin);
-    const requete = new Request(`${APP}/ranks/${rank}.png`);
+    const requete = new Request(`${APP}/ranks/${nom}.png`);
     requete.timeoutInterval = 10;
     const image = await requete.loadImage();
     if (requete.response.statusCode !== 200) return null;
@@ -243,6 +246,12 @@ function ecrireAuCentre(dessin, contenu, y, largeur, taille, couleur) {
 
 // Anneau du non vendu, avec la part couverte par le bénéfice au centre.
 function anneau(parent, couvert, part, taille, epaisseur, police) {
+  const dessin = dessinAnneau(couvert, taille, epaisseur);
+  ecrireAuCentre(dessin, part, taille / 2, taille, part.length > 4 ? police * 0.82 : police, BLANC);
+  poser(parent, dessin, taille, taille);
+}
+
+function dessinAnneau(couvert, taille, epaisseur) {
   const dessin = toile(taille, taille);
   const c = taille / 2;
   const rayon = c - epaisseur / 2;
@@ -253,8 +262,7 @@ function anneau(parent, couvert, part, taille, epaisseur, police) {
     dessin.setStrokeColor(VERT);
     dessin.strokeEllipse(new Rect(epaisseur / 2, epaisseur / 2, rayon * 2, rayon * 2));
   } else if (couvert > 0) arc(dessin, c, c, rayon, epaisseur, 0, Math.max(0.01, couvert), VERT);
-  ecrireAuCentre(dessin, part, c, taille, part.length > 4 ? police * 0.82 : police, BLANC);
-  poser(parent, dessin, taille, taille);
+  return dessin;
 }
 
 const euroRond = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -329,6 +337,55 @@ function afficherPetit(widget, titre, donnees, { nonVendu, couvert, part }, logo
   texte(bas, euroRond.format(nonVendu), Font.mediumSystemFont(14), GRIS_TEXTE);
 }
 
+// Écran verrouillé, rectangle (environ 160 × 72, sans marge) : le logo du niveau, puis la part, la jauge et les montants.
+function afficherVerrouRectangle(widget, titre, donnees, { nonVendu, couvert, part }, logo) {
+  const ecran = Device.screenSize().width;
+  const largeur = ecran >= 428 ? 170 : ecran >= 390 ? 158 : ecran >= 375 ? 155 : 146;
+  const tailleLogo = 56;
+  const place = logo ? largeur - tailleLogo - 8 : largeur;
+  widget.addSpacer();
+  const rangee = ligne(widget);
+  if (logo) {
+    rangee.addImage(logo).imageSize = new Size(tailleLogo, tailleLogo);
+    rangee.addSpacer(8);
+  }
+  const colonne = rangee.addStack();
+  colonne.layoutVertically();
+  texte(colonne, titre, Font.mediumSystemFont(11), GRIS_TEXTE);
+  texte(colonne, part, Font.boldRoundedSystemFont(20), BLANC);
+  colonne.addSpacer(2);
+  jauge(colonne, couvert, place, 6);
+  colonne.addSpacer(2);
+  const montants = [euroRondSigne(donnees.stats.benefice), euroRond.format(nonVendu)];
+  // Gros montants : police réduite pour que les deux tiennent côte à côte.
+  const police = Math.min(12, place / (montants.join("").length * 0.6));
+  const bas = ligne(colonne);
+  bas.size = new Size(place, 15);
+  texte(bas, montants[0], Font.boldRoundedSystemFont(police), BLANC);
+  bas.addSpacer();
+  texte(bas, montants[1], Font.mediumSystemFont(police), GRIS_TEXTE);
+  widget.addSpacer();
+}
+
+// Écran verrouillé, rond : l'anneau, avec le logo du niveau au centre (la part si pas de logo).
+function afficherVerrouRond(widget, { couvert, part }, logo) {
+  const taille = 58;
+  widget.addSpacer();
+  const rangee = ligne(widget);
+  rangee.addSpacer();
+  if (!logo) anneau(rangee, couvert, part, taille, 6, 16);
+  else {
+    const rond = ligne(rangee);
+    rond.size = new Size(taille, taille);
+    rond.backgroundImage = dessinAnneau(couvert, taille, 5).getImage();
+    rond.addSpacer();
+    rond.addImage(logo).imageSize = new Size(38, 38);
+    rond.addSpacer();
+  }
+  rangee.addSpacer();
+  widget.addSpacer();
+}
+
 // Moyen widget : la part dans un anneau, les deux montants exacts à côté.
 function afficherMoyen(widget, titre, donnees, calculs) {
   const { benefice } = donnees.stats;
@@ -356,7 +413,10 @@ function afficherFlux(widget, donnees, flux, famille, logo) {
   // Chiffres anciens (hors ligne) : leur heure (ou leur jour) suit le titre.
   const titre = donnees.ancien ? `${FLUX[flux].titre} · ${dateCourte(donnees.date, true)}` : FLUX[flux].titre;
   widget.url = FLUX[flux].url;
-  if (famille === "medium") afficherMoyen(widget, titre, donnees, calculs);
+  if (famille === "accessoryRectangular") afficherVerrouRectangle(widget, titre, donnees, calculs, logo);
+  else if (famille === "accessoryCircular") afficherVerrouRond(widget, calculs, logo);
+  else if (famille === "accessoryInline") widget.addText(`${FLUX[flux].titre} ${calculs.part} · ${euroRondSigne(donnees.stats.benefice)}`);
+  else if (famille === "medium") afficherMoyen(widget, titre, donnees, calculs);
   else afficherPetit(widget, titre, donnees, calculs, logo);
 }
 
@@ -383,7 +443,11 @@ function afficherTout(widget, donnees) {
   }
 }
 
-function afficherMessage(widget, message) {
+function afficherMessage(widget, message, verrou) {
+  if (verrou) {
+    texte(widget, message, Font.systemFont(12), BLANC).lineLimit = 4;
+    return;
+  }
   texte(widget, "PokeScalp", Font.semiboldSystemFont(13), BLANC);
   widget.addSpacer();
   const t = texte(widget, message, Font.systemFont(13), GRIS_TEXTE);
@@ -395,12 +459,19 @@ function fluxDemande(parametre) {
   return p.startsWith("scalp") ? "scalp" : p.startsWith("collection") ? "collection" : "tout";
 }
 
+function surEcranVerrouille(famille) {
+  return String(famille).startsWith("accessory");
+}
+
 function creerWidget(donnees, message, famille, flux, logo) {
   const widget = new ListWidget();
   widget.backgroundColor = FOND;
-  widget.setPadding(16, 16, 16, 16);
+  // Écran verrouillé : la place est minuscule et iOS ajoute déjà son espace autour.
+  const verrou = surEcranVerrouille(famille);
+  const marge = verrou ? 0 : 16;
+  widget.setPadding(marge, marge, marge, marge);
   widget.refreshAfterDate = new Date(Date.now() + MINUTES * 60 * 1000);
-  if (!donnees) afficherMessage(widget, message);
+  if (!donnees) afficherMessage(widget, message, verrou);
   else if (famille === "large" || famille === "extraLarge") afficherTout(widget, donnees);
   else afficherFlux(widget, donnees, flux, famille, logo);
   return widget;
@@ -433,7 +504,7 @@ if (jeton) {
 }
 
 const famille = config.runsInWidget ? config.widgetFamily : "large";
-const logo = donnees && famille === "small" ? await chargerLogo(donnees.stats.rank) : null;
+const logo = donnees && (famille === "small" || surEcranVerrouille(famille)) ? await chargerLogo(donnees.stats.rank, surEcranVerrouille(famille)) : null;
 const widget = creerWidget(donnees, message, famille, fluxDemande(args.widgetParameter), logo);
 if (config.runsInWidget) Script.setWidget(widget);
 else await widget.presentLarge();
