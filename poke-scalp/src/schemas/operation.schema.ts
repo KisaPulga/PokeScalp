@@ -7,7 +7,8 @@ import { PHOTO_PERSO, estPhotoValide } from "@/lib/photo";
 const noteSchema = z.number().refine(estNoteValide, "Note entre 1 et 10, par demi-point");
 const labelSchema = z.enum(["gold", "black"]);
 
-export const FLUX = ["scalp", "collection"] as const;
+// random : objets sans rapport avec Pokémon, si l'option est activée dans le profil.
+export const FLUX = ["scalp", "collection", "random"] as const;
 export const TYPES_OPERATION = ["achat", "vente"] as const;
 
 export const lienSchema = z.object({

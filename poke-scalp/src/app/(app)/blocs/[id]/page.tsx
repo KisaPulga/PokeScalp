@@ -10,6 +10,7 @@ import { ListeSkeleton } from "@/components/operations/liste-skeleton";
 import { OperationList } from "@/components/operations/operation-list";
 import { StockView } from "@/components/stock/stock-view";
 import { formatMois, pluriel } from "@/lib/format";
+import { fluxAutorise } from "@/lib/labels";
 import { hrefAvec } from "@/lib/url";
 import { listeFiltresSchema } from "@/schemas/operation.schema";
 import { idSchema } from "@/schemas/serie.schema";
@@ -90,8 +91,9 @@ async function Stock({ params, searchParams }: Props) {
     // Catalogue indisponible : la page reste utilisable, sans onglet « Set ».
     lireCartesDeSerie(id).catch(() => []),
   ]);
+  // Un objet Random n'a pas d'extension : pas d'onglet Random ici.
   // ?flux=set : onglet « Set » (toutes les cartes de l'extension).
-  const onglet = p.flux === "set" ? "set" : listeFiltresSchema.parse(p).flux;
+  const onglet = p.flux === "set" ? "set" : fluxAutorise(listeFiltresSchema.parse(p).flux, false);
   return (
     <StockView
       key={onglet}

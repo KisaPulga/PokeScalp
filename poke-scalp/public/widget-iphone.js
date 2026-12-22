@@ -2,7 +2,7 @@
 // Bénéfice de l'année (tous flux) face à ce qui n'est pas vendu (ouvert + restant).
 //
 // 1. Lance ce script une fois dans Scriptable et colle le jeton créé dans PokeScalp > Guide débutant > Widget iPhone.
-// 2. Ajoute un widget Scriptable, choisis ce script, et mets dans « Parameter » : total, scalp ou collection.
+// 2. Ajoute un widget Scriptable, choisis ce script, et mets dans « Parameter » : total, scalp, collection ou random.
 //    Le grand widget affiche les trois. L'écran verrouillé a ses propres formats (rectangle, rond, ligne du haut).
 //    Pour passer de l'une à l'autre en glissant, empile trois petits widgets.
 
@@ -15,6 +15,7 @@ const FLUX = {
   tout: { titre: "Total", url: `${APP}/dashboard` },
   scalp: { titre: "Scalp", url: `${APP}/dashboard?flux=scalp` },
   collection: { titre: "Collection", url: `${APP}/dashboard?flux=collection` },
+  random: { titre: "Random", url: `${APP}/dashboard?flux=random` },
 };
 
 const FOND = new Color("#14151d");
@@ -91,7 +92,7 @@ function euroSigne(n) {
 }
 
 function calculer(stats, flux) {
-  const nonVendu = stats.non_vendu[flux];
+  const nonVendu = stats.non_vendu[flux] ?? 0;
   const couvert = nonVendu > 0 ? Math.min(1, Math.max(0, stats.benefice) / nonVendu) : 0;
   const part = couvert > 0 && couvert < 0.01 ? "< 1 %" : pourcent.format(couvert);
   return { nonVendu, couvert, part };
@@ -456,7 +457,7 @@ function afficherMessage(widget, message, verrou) {
 
 function fluxDemande(parametre) {
   const p = String(parametre ?? "").trim().toLowerCase();
-  return p.startsWith("scalp") ? "scalp" : p.startsWith("collection") ? "collection" : "tout";
+  return p.startsWith("scalp") ? "scalp" : p.startsWith("collection") ? "collection" : p.startsWith("random") ? "random" : "tout";
 }
 
 function surEcranVerrouille(famille) {

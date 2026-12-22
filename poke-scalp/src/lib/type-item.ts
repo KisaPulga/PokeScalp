@@ -1,11 +1,13 @@
 // Types d'article à deux niveaux : un type principal (Scellé, Booster, Carte, Autre)
 // et, pour certains, une précision facultative (ex. ETB pour un scellé).
+import { TYPE_RANDOM } from "./labels";
 import type { Tables } from "@/types/database.types";
 
 type TypeItem = Pick<Tables<"type_item">, "id_type_item" | "id_parent">;
 
-export function typesPrincipaux<T extends TypeItem>(types: T[]): T[] {
-  return types.filter((t) => !t.id_parent);
+// Types proposés pour un article Pokémon (Random est choisi d'office avec le flux Random).
+export function typesPrincipaux<T extends TypeItem & { libelle: string }>(types: T[]): T[] {
+  return types.filter((t) => !t.id_parent && t.libelle !== TYPE_RANDOM);
 }
 
 export function precisionsDe<T extends TypeItem>(types: T[], idPrincipal: string): T[] {

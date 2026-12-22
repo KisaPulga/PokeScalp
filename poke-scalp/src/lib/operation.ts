@@ -1,5 +1,6 @@
 import { arrondi, beneficeVente } from "./fifo";
 import { libelleGradation } from "./gradation";
+import { TYPE_RANDOM } from "./labels";
 import type { Views } from "@/types/database.types";
 
 type Detail = Views<"operation_detail">;
@@ -17,6 +18,8 @@ export function sousTitre(
     "serie_libelle" | "type_libelle" | "sous_type_libelle" | "gradation_libelle" | "note_gradation" | "label_gradation"
   >
 ): string {
+  // Objet Random : le badge du flux le dit déjà.
+  if (o.type_libelle === TYPE_RANDOM) return "";
   const gradation = libelleGradation(o);
   return [o.serie_libelle, o.type_libelle, o.sous_type_libelle, gradation && `Gradée ${gradation}`]
     .filter(Boolean)

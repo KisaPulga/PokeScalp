@@ -11,6 +11,7 @@ import { ToggleChips } from "@/components/toggle-chips";
 import { FluxBadge } from "@/components/operations/operation-badges";
 import { formatEuro, pluriel } from "@/lib/format";
 import { libelleGradation } from "@/lib/gradation";
+import { TYPE_RANDOM, optionsFlux } from "@/lib/labels";
 import {
   type FluxFiltre,
   type LigneStock,
@@ -30,18 +31,12 @@ import { OuvertsDialog } from "./ouverts-dialog";
 import { StockDetailDialog } from "./stock-detail-dialog";
 import { TriStockMenu, useTriStock } from "./tri-stock-menu";
 
-const FLUX_OPTIONS = [
-  { value: "tout", label: "Tout" },
-  { value: "scalp", label: "Scalp" },
-  { value: "collection", label: "Collection" },
-] as const satisfies readonly { value: FluxFiltre; label: string }[];
-
 // Page d'une extension : un onglet de plus, « Set », avec toutes ses cartes.
 export type OngletStock = FluxFiltre | "set";
-const OPTIONS_AVEC_SET = [...FLUX_OPTIONS, { value: "set", label: "Set" }] as const satisfies readonly {
-  value: OngletStock;
-  label: string;
-}[];
+const OPTIONS_AVEC_SET: { value: OngletStock; label: string }[] = [
+  ...optionsFlux(false, "Tout"),
+  { value: "set", label: "Set" },
+];
 
 // Le stock entier est chargé une fois : changer de flux, de type ou chercher est instantané.
 // chemin : page qui affiche le stock (le flux choisi y est gardé dans l'adresse).
@@ -50,12 +45,15 @@ const OPTIONS_AVEC_SET = [...FLUX_OPTIONS, { value: "set", label: "Set" }] as co
 export function StockView({
   lots,
   fluxInitial,
+  randomActif = false,
   chemin = "/stock",
   set,
   ouvertsInitial = false,
 }: {
   lots: LotStock[];
   fluxInitial: OngletStock;
+  // Onglet Random (option du profil).
+  randomActif?: boolean;
   chemin?: string;
   // Arrivée depuis la carte « Ouvert » du dashboard : la liste des articles ouverts est déjà affichée.
   ouvertsInitial?: boolean;
@@ -74,7 +72,8 @@ export function StockView({
 
   const types = useMemo(() => typesPresents(lots), [lots]);
   const visibles = useMemo(
-    () => filtrerLots(lots, { flux, typesMasques, recherche }),
+    // Onglet Random : un seul type, donc pas de boutons de types ni de type masqué.
+    () => filtrerLots(lots, { flux, typesMasques: flux === "random" ? [] : typesMasques, recherche }),
     [lots, flux, typesMasques, recherche]
   );
   const groupe = useMemo(() => grouperStock(visibles), [visibles]);
@@ -99,7 +98,7 @@ export function StockView({
   const onglets = avecSet ? (
     <SegmentedControl label="Flux" options={OPTIONS_AVEC_SET} value={onglet} onChange={changerFlux} />
   ) : (
-    <SegmentedControl label="Flux" options={FLUX_OPTIONS} value={flux} onChange={changerFlux} />
+    <SegmentedControl label="Flux" options={optionsFlux(randomActif, "Tout")} value={flux} onChange={changerFlux} />
   );
 
   if (onglet === "set" && set) {
@@ -127,7 +126,14 @@ export function StockView({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
         {onglets}
-        <ToggleChips label="Types d'article" options={types} actifs={(t) => !typesMasques.includes(t)} onToggle={basculerType} />
+        {flux !== "random" && (
+          <ToggleChips
+            label="Types d'article"
+            options={flux === "tout" ? types : types.filter((t) => t !== TYPE_RANDOM)}
+            actifs={(t) => !typesMasques.includes(t)}
+            onToggle={basculerType}
+          />
+        )}
         <div className="flex gap-2">
           <InputGroup className="h-11 md:h-10">
             <InputGroupAddon>
@@ -136,7 +142,7 @@ export function StockView({
             <InputGroupInput
               type="search"
               aria-label="Rechercher dans le stock"
-              placeholder="Rechercher un produit, une carte, une série…"
+              placeholder={flux === "random" ? "Rechercher un objet…" : "Rechercher un produit, une carte, une série…"}
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
               maxLength={100}
@@ -265,7 +271,8 @@ function LigneTuile({ ligne, avecFlux, onClick }: { ligne: LigneStock; avecFlux:
       >
         <span className="flex items-center justify-between gap-2">
           <span className="truncate text-xs text-muted-foreground">
-            {[ligne.type_libelle, ligne.sous_type_libelle, libelleGradation(ligne)].filter(Boolean).join(" · ")}
+            {/* Random : le badge du flux suffit. */}
+            {ligne.flux !== "random" && [ligne.type_libelle, ligne.sous_type_libelle, libelleGradation(ligne)].filter(Boolean).join(" · ")}
           </span>
           {avecFlux && <FluxBadge flux={ligne.flux} />}
         </span>

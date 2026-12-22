@@ -4,11 +4,19 @@ import { useState } from "react";
 import { JaugeNonVendu } from "@/components/dashboard/jauge-non-vendu";
 import { SegmentedControl } from "@/components/segmented";
 import { Card } from "@/components/ui/card";
-import { FLUX_OPTIONS, type FluxAffiche } from "@/lib/labels";
+import { type FluxAffiche, optionsFlux } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 // Dashboard simplifié de l'accueil : le bénéfice total face au non-vendu du flux choisi, depuis le début.
-export function BilanCarte({ benefice, nonVendu }: { benefice: number; nonVendu: Record<FluxAffiche, number> }) {
+export function BilanCarte({
+  benefice,
+  nonVendu,
+  randomActif,
+}: {
+  benefice: number;
+  nonVendu: Record<FluxAffiche, number>;
+  randomActif: boolean;
+}) {
   const [flux, setFlux] = useState<FluxAffiche>("tout");
   return (
     <Card
@@ -19,7 +27,7 @@ export function BilanCarte({ benefice, nonVendu }: { benefice: number; nonVendu:
           "border-success/50 bg-linear-to-br from-success/25 via-success/5 to-transparent shadow-[0_0_28px_-10px_var(--success)]"
       )}
     >
-      <SegmentedControl options={FLUX_OPTIONS} value={flux} onChange={setFlux} label="Flux affiché" />
+      <SegmentedControl options={optionsFlux(randomActif, "Total")} value={flux} onChange={setFlux} label="Flux affiché" />
       <JaugeNonVendu
         nonVendu={nonVendu[flux]}
         benefice={benefice}

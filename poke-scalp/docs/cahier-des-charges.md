@@ -24,9 +24,20 @@ Deux flux aux fonctionnalités et calculs identiques, séparés dans les stats e
 
 - **SCALP** : achat-revente, suivi des bénéfices et du ROI.
 - **COLLECTION** : articles conservés, suivi de la valeur du stock et de la plus-value.
-- Onglet **TOTAL** = somme des deux.
+- Onglet **TOTAL** = somme de tous les flux.
 
 Une vente Scalp ne peut jamais être liée à un achat Collection, et inversement.
+
+**Décision du 2026-12-22 — RANDOM :** troisième flux facultatif, pour l'achat-revente d'objets sans rapport avec Pokémon.
+- S'active dans le profil, sous le niveau (`profil.random_actif`, désactivé par défaut). Désactivé, il n'apparaît nulle
+  part. Il ne se désactive que s'il n'y a aucune opération Random (règle aussi en base).
+- Un nom suffit (`operation.nom_libre`, produit générique « Random ») : ni type, ni série, ni gradation, ni photo du
+  catalogue (sa propre photo reste possible). Un objet Random ne s'ouvre pas.
+- Même fonctionnement que les autres flux : stock, historique, liens vente/achat, onglet du dashboard et de l'accueil.
+- Son bénéfice compte dans le total, donc dans le niveau et le widget. Sur le dashboard Total, un interrupteur affiche le
+  graphique avec ou sans Random (les chiffres, eux, comptent toujours Random).
+- Badge violet clair ; carte du profil avec un halo violet, deux fois moins lumineux que celui du niveau.
+- Une partie du guide débutant lui est consacrée.
 
 ## 4. Design
 
@@ -85,7 +96,7 @@ jamais modifier lui-même son statut administrateur.
   Boutique, RMP, Booster ouvert, Autre
   - **Décision du 2026-12-05 :** une carte achetée en Collection/Scalp peut venir d'un booster ouvert : provenance
     « Ouverte d'un booster » dans le formulaire = source « Booster ouvert », prix unitaire 0, sans saisir prix ni source.
-- **Operation** : id_operation (UUID), type_operation (achat | vente), flux (scalp | collection),
+- **Operation** : id_operation (UUID), type_operation (achat | vente), flux (scalp | collection | random),
   quantite (entier > 0), prix_unitaire (numérique), date_operation, id_user, id_produit, id_source,
   nom_libre (nullable). Le prix total n'est pas stocké : `quantite × prix_unitaire`.
   **Décision du 2026-12-05 — photos :** `produit.image_url` (photo du produit) et `operation.image_url` (photo

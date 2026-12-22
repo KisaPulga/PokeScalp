@@ -16,7 +16,7 @@ begin;
 -- 1. Types énumérés
 -- =====================================================================
 create type public.type_operation as enum ('achat', 'vente');
-create type public.flux_operation as enum ('scalp', 'collection');
+create type public.flux_operation as enum ('scalp', 'collection', 'random');
 create type public.statut_produit as enum ('pending', 'approved');
 create type public.role_groupe as enum ('createur', 'membre');
 -- Label d'une carte gradée (proposé par certaines sociétés, ex. CCC).
@@ -31,6 +31,8 @@ create table public.profil (
   is_admin               boolean not null default false,
   -- Masque l'investissement dans le leaderboard des groupes.
   masquer_investissement boolean not null default false,
+  -- Option « Random » : achat-revente d'objets sans rapport avec Pokémon (flux random).
+  random_actif           boolean not null default false,
   created_at             timestamptz not null default now()
 );
 -- Pseudo unique sans tenir compte des majuscules.
@@ -39,10 +41,10 @@ create unique index profil_pseudo_unique on public.profil (lower(pseudo));
 create table public.type_item (
   id_type_item     uuid primary key default gen_random_uuid(),
   libelle          text not null unique check (char_length(trim(libelle)) between 1 and 50),
-  -- true pour "Carte" : le nom précis est obligatoire dans operation.nom_libre.
+  -- true pour "Carte" et "Random" : le nom précis est obligatoire dans operation.nom_libre.
   nom_libre_requis boolean not null default false,
   -- Précision d'un type principal (ex. ETB, Display, Coffret -> Scellé).
-  -- null = type principal (Scellé, Booster, Carte, Autre).
+  -- null = type principal (Scellé, Booster, Carte, Autre, Random).
   id_parent        uuid references public.type_item (id_type_item),
   constraint type_item_parent_check check (id_parent is distinct from id_type_item)
 );
@@ -288,6 +290,7 @@ as $$
 declare
   v_produit      public.produit%rowtype;
   v_requis       boolean;
+  v_random       boolean;
   v_lie          boolean;
   v_quantite_lie integer;
   v_date_limite  date;
@@ -311,7 +314,29 @@ begin
     raise exception 'Produit introuvable';
   end if;
 
-  select nom_libre_requis into v_requis from public.type_item where id_type_item = v_produit.id_type_item;
+  select nom_libre_requis, libelle = 'Random' into v_requis, v_random
+  from public.type_item where id_type_item = v_produit.id_type_item;
+
+  -- Random : un nom suffit (ni série ni gradation), et l'option doit être activée dans le profil.
+  if (new.flux = 'random') <> v_random then
+    raise exception 'La catégorie Random est réservée aux objets Random, et inversement';
+  end if;
+  if v_random then
+    if new.nom_libre is null then
+      raise exception 'Le nom de l''objet est obligatoire';
+    end if;
+    if new.id_gradation is not null then
+      raise exception 'La gradation ne concerne que les cartes';
+    end if;
+    new.id_serie := null;
+    -- for share : l'option ne peut pas être désactivée pendant cet enregistrement.
+    if (tg_op = 'INSERT' or new.flux <> old.flux) and not coalesce(
+      (select random_actif from public.profil where id_user = new.id_user for share), false
+    ) then
+      raise exception 'Active d''abord la catégorie Random dans ton profil';
+    end if;
+  end if;
+
   if v_requis and new.nom_libre is null then
     raise exception 'Le nom de la carte est obligatoire pour ce produit';
   end if;
@@ -394,6 +419,23 @@ $$;
 create trigger operation_valider
   before insert or update on public.operation
   for each row execute function public.valider_operation();
+
+-- L'option Random ne se désactive que s'il n'y a plus aucune opération Random (achat ou vente).
+create function public.valider_option_random()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if exists (select 1 from public.operation where id_user = new.id_user and flux = 'random') then
+    raise exception 'Impossible de désactiver Random : tu as encore des achats ou des ventes Random dans ton historique';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger profil_option_random
+  before update on public.profil
+  for each row when (old.random_actif and not new.random_actif)
+  execute function public.valider_option_random();
 
 -- Avant insertion / modification d'un lien vente -> achat.
 create function public.valider_lien()
@@ -877,14 +919,15 @@ to authenticated;
 revoke execute on function
   public.handle_new_user(),
   public.valider_operation(),
+  public.valider_option_random(),
   public.valider_lien(),
   public.verifier_quantite_vente()
 from authenticated;
 
--- Profil : un utilisateur ne peut modifier que son pseudo et sa confidentialité
+-- Profil : un utilisateur ne peut modifier que son pseudo, sa confidentialité et l'option Random
 -- (jamais is_admin). Création par trigger, suppression par cascade.
 revoke insert, update, delete on public.profil from authenticated;
-grant update (pseudo, masquer_investissement) on public.profil to authenticated;
+grant update (pseudo, masquer_investissement, random_actif) on public.profil to authenticated;
 
 -- Groupes : écriture uniquement via les fonctions de la section 10.
 revoke insert, update, delete on public.groupe, public.appartenir from authenticated;
@@ -1057,7 +1100,8 @@ begin
     'non_vendu', jsonb_build_object(
       'tout', coalesce(sum(nv.total), 0),
       'scalp', coalesce(sum(nv.total) filter (where o.flux = 'scalp'), 0),
-      'collection', coalesce(sum(nv.total) filter (where o.flux = 'collection'), 0)
+      'collection', coalesce(sum(nv.total) filter (where o.flux = 'collection'), 0),
+      'random', coalesce(sum(nv.total) filter (where o.flux = 'random'), 0)
     )
   ) into v_stats
   from public.operation o
@@ -1109,7 +1153,8 @@ insert into public.type_item (libelle, nom_libre_requis) values
   ('Scellé', false),
   ('Booster', false),
   ('Carte', true),
-  ('Autre', false);
+  ('Autre', false),
+  ('Random', true);
 
 -- Précisions possibles pour un scellé.
 insert into public.type_item (libelle, nom_libre_requis, id_parent)
@@ -1131,6 +1176,9 @@ insert into public.source (libelle, est_plateforme) values
 -- Produit générique pour les cartes (le nom précis va dans operation.nom_libre).
 insert into public.produit (nom, statut, id_type_item, created_by)
 select 'Carte', 'approved', id_type_item, null from public.type_item where libelle = 'Carte';
+-- Produit générique pour les objets Random (même principe).
+insert into public.produit (nom, statut, id_type_item, created_by)
+select 'Random', 'approved', id_type_item, null from public.type_item where libelle = 'Random';
 
 insert into public.gradation (libelle, avec_label) values ('PSA', false), ('CCC', true), ('PCA', false), ('CollectAura', false);
 

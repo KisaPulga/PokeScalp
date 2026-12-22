@@ -56,7 +56,7 @@ async function Salutation() {
 }
 
 async function Bilan() {
-  await requireUser();
-  const { benefice, nonVendu } = await lireBilan();
-  return <BilanCarte benefice={benefice} nonVendu={nonVendu} />;
+  const user = await requireUser();
+  const [{ benefice, nonVendu }, { random_actif: randomActif }] = await Promise.all([lireBilan(), lireProfil(user.id)]);
+  return <BilanCarte benefice={benefice} nonVendu={nonVendu} randomActif={randomActif} />;
 }

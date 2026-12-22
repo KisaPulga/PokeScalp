@@ -56,8 +56,8 @@ export function WidgetInstallation({ actif }: { actif: boolean }) {
         <li>Copie le script, puis colle-le dans un nouveau script Scriptable.</li>
         <li>Crée ton jeton, copie-le, puis lance le script : il te le demande une seule fois.</li>
         <li>
-          Ajoute un widget Scriptable, choisis ce script, et écris <strong className="font-medium text-foreground">total</strong>, <strong className="font-medium text-foreground">scalp</strong> ou{" "}
-          <strong className="font-medium text-foreground">collection</strong> dans «&nbsp;Parameter&nbsp;».
+          Ajoute un widget Scriptable, choisis ce script, et écris <strong className="font-medium text-foreground">total</strong>, <strong className="font-medium text-foreground">scalp</strong>,{" "}
+          <strong className="font-medium text-foreground">collection</strong> ou <strong className="font-medium text-foreground">random</strong> dans «&nbsp;Parameter&nbsp;».
         </li>
         <li>Pour passer d&apos;une vue à l&apos;autre en glissant, pose trois petits widgets l&apos;un sur l&apos;autre (pile).</li>
       </ol>

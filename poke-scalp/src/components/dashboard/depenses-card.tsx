@@ -13,7 +13,7 @@ const PARTS = [
 
 // Total dépensé sur la période, et ce qu'est devenu cet argent : vendu, ouvert ou encore là.
 // En dessous : ce qui n'est pas vendu (ouvert + restant) du flux affiché, et combien le bénéfice en couvre déjà.
-// Ce bénéfice est toujours celui de tous les flux (total, scalp et collection confondus).
+// Ce bénéfice est toujours celui de tous les flux (scalp, collection et random confondus).
 export function DepensesCard({
   depenses,
   nbAchats,
@@ -25,7 +25,7 @@ export function DepensesCard({
   nbAchats: number;
   repartition: Repartition;
   benefice: number;
-  // Vrai sur scalp ou collection : le bénéfice affiché vient de tous les flux, on le précise.
+  // Vrai sur scalp, collection ou random : le bénéfice affiché vient de tous les flux, on le précise.
   beneficeTousFlux?: boolean;
 }) {
   const parts = PARTS.map((p) => ({ ...p, valeur: repartition[p.cle] }));

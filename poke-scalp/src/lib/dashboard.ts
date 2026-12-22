@@ -4,9 +4,10 @@ import { arrondi } from "./fifo";
 import { periodeChoisie, selectsPeriode } from "./periode";
 import { type OperationStat, type Repartition, calculerStats, intervalle, stockParCategorie } from "./stats";
 import type { DashboardFiltres } from "@/schemas/dashboard.schema";
+import type { Enums } from "@/types/database.types";
 
 export type LigneStats = OperationStat & {
-  flux: "scalp" | "collection";
+  flux: Enums<"flux_operation">;
   type_libelle: string;
   afficher_collection: boolean;
 };
@@ -31,8 +32,11 @@ export function calculerDashboard(lignes: LigneStats[], filtres: DashboardFiltre
     choisie,
     selects: selectsPeriode(filtres.periode, choisie, premiereDate, aujourdhui),
     points,
+    // Total : les mêmes cases du graphique, sans les opérations Random.
+    pointsSansRandom:
+      filtres.flux === "tout" ? calculerStats(lignes.filter((o) => o.flux !== "random"), inter).points : points,
     totaux,
-    // Scalp ou collection : le bénéfice de la jauge « Non vendu » reste celui de tous les flux.
+    // Scalp, collection ou random : le bénéfice de la jauge « Non vendu » reste celui de tous les flux.
     beneficeTousFlux: filtres.flux === "tout" ? totaux.benefice : calculerStats(lignes, inter).totaux.benefice,
     stock: {
       categories,
@@ -53,6 +57,11 @@ export function bilanDepuisLeDebut(lignes: LigneStats[], aujourdhui: string) {
     nonVendu(calculerStats(lignes.filter((o) => o.flux === flux), inter).totaux.repartition);
   return {
     benefice,
-    nonVendu: { tout: nonVendu(repartition), scalp: nonVenduDe("scalp"), collection: nonVenduDe("collection") },
+    nonVendu: {
+      tout: nonVendu(repartition),
+      scalp: nonVenduDe("scalp"),
+      collection: nonVenduDe("collection"),
+      random: nonVenduDe("random"),
+    },
   };
 }

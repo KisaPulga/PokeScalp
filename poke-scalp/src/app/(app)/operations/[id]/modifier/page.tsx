@@ -7,7 +7,7 @@ import { OperationForm } from "@/components/operations/operation-form";
 import { valeursDepuisOperation } from "@/lib/operation";
 import { cheminRetour } from "@/lib/url";
 import { idSchema } from "@/schemas/serie.schema";
-import { lireCatalogue, lireOperation } from "@/server/lectures";
+import { lireCatalogue, lireOperation, lireProfil } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 type Props = PageProps<"/operations/[id]/modifier">;
@@ -24,12 +24,16 @@ export default function ModifierOperationPage({ params, searchParams }: Props) {
 }
 
 async function Formulaire({ params, searchParams }: Props) {
-  await requireUser();
+  const user = await requireUser();
   const id = idSchema.safeParse((await params).id);
   if (!id.success) notFound();
   const retour = cheminRetour((await searchParams).retour);
 
-  const [detail, catalogue] = await Promise.all([lireOperation(id.data), lireCatalogue()]);
+  const [detail, catalogue, { random_actif: randomActif }] = await Promise.all([
+    lireOperation(id.data),
+    lireCatalogue(),
+    lireProfil(user.id),
+  ]);
   if (!detail) notFound();
   const { operation, liens, photoPerso, photoPersoDos } = detail;
 
@@ -42,6 +46,7 @@ async function Formulaire({ params, searchParams }: Props) {
     <NouvelleVisite>
       <OperationForm
         catalogue={catalogue}
+        randomActif={randomActif}
         mode={{ kind: "modification", id: operation.id_operation, achatVendu: (operation.quantite_vendue ?? 0) > 0 }}
         defaultValues={valeursDepuisOperation(operation, liensVente)}
         photoPersoUrl={photoPerso}

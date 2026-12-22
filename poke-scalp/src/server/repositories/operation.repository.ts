@@ -110,6 +110,12 @@ export const operationRepository = {
     return query.order("date_operation").limit(1).maybeSingle();
   },
 
+  // Une seule suffit : l'option Random ne se désactive plus.
+  async uneOperationRandom() {
+    const supabase = await createClient();
+    return supabase.from("operation").select("id_operation").eq("flux", "random").limit(1).maybeSingle();
+  },
+
   async getById(id: string) {
     const supabase = await createClient();
     return supabase.from("operation_detail").select("*").eq("id_operation", id).maybeSingle();

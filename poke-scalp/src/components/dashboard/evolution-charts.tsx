@@ -77,7 +77,16 @@ function BarreBenefice({ x = 0, y = 0, width = 0, height = 0, value }: FormeProp
 
 // Évolution sur la période, en un seul graphique (un seul axe, en euros) : dépenses, ventes et bénéfice
 // en colonnes côte à côte (le bénéfice descend sous la ligne du zéro quand il est négatif).
-export function EvolutionCharts({ points, description }: { points: PointStat[]; description: string }) {
+// option : réglage du graphique, sous son titre (ex. avec ou sans Random).
+export function EvolutionCharts({
+  points,
+  description,
+  option = null,
+}: {
+  points: PointStat[];
+  description: string;
+  option?: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-4">
       <Card className="gap-3 p-4">
@@ -95,6 +104,7 @@ export function EvolutionCharts({ points, description }: { points: PointStat[]; 
             ))}
           </ul>
         </div>
+        {option}
         <div style={{ height: HAUTEUR }} role="img" aria-label="Graphique des dépenses, des ventes et du bénéfice par période">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={points} barGap={2} barCategoryGap="15%" margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>

@@ -1,4 +1,4 @@
-// Niveaux du joueur, selon son bénéfice total depuis le début (scalp et collection ensemble).
+// Niveaux du joueur, selon son bénéfice total depuis le début (scalp, collection et random ensemble).
 // Le logo de chaque niveau est dans public/ranks/<cle>.svg ; couleur = couleur principale du logo.
 export type Rank = { cle: string; nom: string; seuil: number; couleur: string };
 

@@ -5,11 +5,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { NouvelleVisite } from "@/components/forms/nouvelle-visite";
 import { OperationForm } from "@/components/operations/operation-form";
 import { estNoteValide } from "@/lib/gradation";
-import { SOURCE_BOOSTER } from "@/lib/labels";
+import { SOURCE_BOOSTER, TYPE_RANDOM } from "@/lib/labels";
 import { estPhotoValide } from "@/lib/photo";
 import { cheminRetour } from "@/lib/url";
 import { FLUX, TYPES_OPERATION, type OperationValues } from "@/schemas/operation.schema";
-import { lireCatalogue } from "@/server/lectures";
+import { lireCatalogue, lireProfil } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 // Pré-remplissage facultatif depuis l'URL (ex. bouton "Vendre" du stock).
@@ -44,17 +44,26 @@ export default function NouvelleOperationPage({ searchParams }: PageProps<"/oper
 }
 
 async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle">, "searchParams">) {
-  await requireUser();
-  const [catalogue, prefill] = await Promise.all([
+  const user = await requireUser();
+  const [catalogue, { random_actif: randomActif }, demande] = await Promise.all([
     lireCatalogue(),
+    lireProfil(user.id),
     searchParams.then((p) => prefillSchema.parse(p)),
   ]);
-  const typesCarte = new Set(catalogue.types.filter((t) => t.nom_libre_requis).map((t) => t.id_type_item));
-  const produit = prefill.produit
-    ? catalogue.produits.find((p) => p.id_produit === prefill.produit)
-    : prefill.carte
-      ? catalogue.produits.find((p) => typesCarte.has(p.id_type_item) && p.statut === "approved")
-      : undefined;
+  const prefill = demande.flux === "random" && !randomActif ? { ...demande, flux: "scalp" as const } : demande;
+  const typeRandom = catalogue.types.find((t) => t.libelle === TYPE_RANDOM)?.id_type_item;
+  const typesCarte = new Set(
+    catalogue.types.filter((t) => t.nom_libre_requis && t.id_type_item !== typeRandom).map((t) => t.id_type_item)
+  );
+  // Random : toujours le produit générique.
+  const produit =
+    prefill.flux === "random"
+      ? catalogue.produits.find((p) => p.id_type_item === typeRandom)
+      : prefill.produit
+        ? catalogue.produits.find((p) => p.id_produit === prefill.produit && p.id_type_item !== typeRandom)
+        : prefill.carte
+          ? catalogue.produits.find((p) => typesCarte.has(p.id_type_item) && p.statut === "approved")
+          : undefined;
   const gradation = catalogue.gradations.find((g) => g.id_gradation === prefill.gradation);
   const serie = catalogue.series.find((s) => s.id_serie === prefill.serie);
   const source = prefill.source
@@ -91,6 +100,7 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
       <OperationForm
         key={JSON.stringify(prefill)}
         catalogue={catalogue}
+        randomActif={randomActif}
         mode={{ kind: "creation" }}
         defaultValues={defaultValues}
         retour={cheminRetour(prefill.retour)}

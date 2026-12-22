@@ -19,7 +19,7 @@ const entier = (montant: number) => (Math.trunc(montant) || 0).toLocaleString("f
 export default function NiveauxPage() {
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Niveaux" description="Ton bénéfice total, scalp et collection ensemble, te fait monter de niveau." />
+      <PageHeader title="Niveaux" description="Ton bénéfice total, toutes catégories ensemble, te fait monter de niveau." />
       <Suspense
         fallback={
           <div className={GRILLE} aria-busy="true" aria-label="Chargement">

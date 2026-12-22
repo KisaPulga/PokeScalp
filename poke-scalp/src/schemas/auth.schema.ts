@@ -43,6 +43,9 @@ export const resetPasswordSchema = z
 // Profil : changer de pseudo.
 export const updatePseudoSchema = z.object({ pseudo: pseudoSchema });
 
+// Profil : activer ou désactiver la catégorie Random.
+export const optionRandomSchema = z.object({ actif: z.boolean() });
+
 // Profil : changer de mot de passe (l'ancien est vérifié avant).
 export const changePasswordSchema = z
   .object({

@@ -21,6 +21,13 @@ export async function lireProfil(idUser: string) {
   return userService.getProfil(idUser);
 }
 
+// Au moins une opération Random : l'option ne peut plus être désactivée.
+export async function lireADuRandom() {
+  "use cache: private";
+  cacheLife("session");
+  return operationService.aDuRandom();
+}
+
 export async function lireBilan() {
   "use cache: private";
   cacheLife("session");

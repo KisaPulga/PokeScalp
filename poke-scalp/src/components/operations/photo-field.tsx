@@ -105,6 +105,7 @@ export function PhotoField({
   rechercheInitiale,
   disabled,
   dos,
+  sansCatalogue = false,
 }: {
   value: string | null;
   onChange: (url: string | null, photo?: PhotoCatalogue) => void;
@@ -119,6 +120,8 @@ export function PhotoField({
   rechercheInitiale: string;
   disabled?: boolean;
   dos?: { chemin: string | null; onChange: (chemin: string | null) => void; urlInitiale: string | null };
+  // Objet sans rapport avec Pokémon : seulement sa propre photo.
+  sansCatalogue?: boolean;
 }) {
   const [ouvert, setOuvert] = useState(false);
   const grandEcran = useGrandEcran();
@@ -223,10 +226,12 @@ export function PhotoField({
               <CameraIcon />
               {photoPerso ? "Changer ma photo" : "Ma photo"}
             </Button>
-            <Button type="button" variant="outline" onClick={ouvrir} disabled={disabled || perso.envoi || !idSerie}>
-              <ImageIcon />
-              Catalogue
-            </Button>
+            {!sansCatalogue && (
+              <Button type="button" variant="outline" onClick={ouvrir} disabled={disabled || perso.envoi || !idSerie}>
+                <ImageIcon />
+                Catalogue
+              </Button>
+            )}
             {(photoPerso || value) && (
               <Button
                 type="button"
@@ -242,7 +247,7 @@ export function PhotoField({
         </div>
       </div>
       {dos && <PhotoDos {...dos} disabled={disabled} />}
-      {!idSerie && (
+      {!idSerie && !sansCatalogue && (
         <FieldDescription>Prends ta propre photo, ou choisis la série pour voir les photos du catalogue.</FieldDescription>
       )}
 

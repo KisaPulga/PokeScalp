@@ -2,15 +2,9 @@ import { SearchInput } from "@/components/search-input";
 import { PeriodeFiltre, paramsCourants } from "@/components/periode-filtre";
 import { SegmentedLinks } from "@/components/segmented";
 import type { PeriodeChoisie, SelectPeriode } from "@/lib/periode";
-import { FLUX_LABEL } from "@/lib/labels";
+import { optionsFlux } from "@/lib/labels";
 import { hrefAvec } from "@/lib/url";
 import type { ListeFiltres } from "@/schemas/operation.schema";
-
-const FLUX_OPTIONS = [
-  { value: "tout", label: "Tout" },
-  { value: "scalp", label: FLUX_LABEL.scalp },
-  { value: "collection", label: FLUX_LABEL.collection },
-] as const;
 
 const TYPE_OPTIONS = [
   { value: "tout", label: "Tout" },
@@ -20,16 +14,18 @@ const TYPE_OPTIONS = [
 
 export const FILTRES_DEFAUT = { flux: "tout", type: "tout", page: 1, q: "", periode: "tout" } as const;
 
-// Onglets Tout / Scalp / Collection, filtre Achats / Ventes (optionnel), période (optionnelle) et recherche,
+// Onglets Tout / Scalp / Collection (/ Random), filtre Achats / Ventes (optionnel), période (optionnelle) et recherche,
 // tous gardés dans l'URL.
 export function OperationFilters({
   pathname,
   filtres,
+  randomActif,
   avecType = false,
   periode,
 }: {
   pathname: string;
   filtres: ListeFiltres;
+  randomActif: boolean;
   avecType?: boolean;
   periode?: { choisie: PeriodeChoisie; selects: SelectPeriode[] };
 }) {
@@ -47,7 +43,7 @@ export function OperationFilters({
   return (
     <div className="mb-4 flex flex-col gap-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <SegmentedLinks label="Flux" options={FLUX_OPTIONS} value={filtres.flux} href={(flux) => href({ flux })} />
+        <SegmentedLinks label="Flux" options={optionsFlux(randomActif, "Tout")} value={filtres.flux} href={(flux) => href({ flux })} />
         {avecType && (
           <SegmentedLinks
             label="Type d'opération"

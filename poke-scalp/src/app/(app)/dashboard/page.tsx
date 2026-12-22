@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardVue } from "@/components/dashboard/dashboard-vue";
 import { PageHeader } from "@/components/layout/page-header";
+import { fluxAutorise } from "@/lib/labels";
 import { dashboardFiltresSchema } from "@/schemas/dashboard.schema";
-import { lireDashboard } from "@/server/lectures";
+import { lireDashboard, lireProfil } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
@@ -32,9 +33,22 @@ function DashboardSkeleton() {
 }
 
 async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
-  await requireUser();
-  const [params, { lignes, aujourdhui }] = await Promise.all([searchParams, lireDashboard()]);
-  const filtres = dashboardFiltresSchema.parse(params);
+  const user = await requireUser();
+  const [params, { lignes, aujourdhui }, { random_actif: randomActif }] = await Promise.all([
+    searchParams,
+    lireDashboard(),
+    lireProfil(user.id),
+  ]);
+  const demandes = dashboardFiltresSchema.parse(params);
+  const filtres = { ...demandes, flux: fluxAutorise(demandes.flux, randomActif) };
   // key : arriver sur le dashboard avec d'autres filtres (lien, menu) repart de ces filtres.
-  return <DashboardVue key={JSON.stringify(filtres)} lignes={lignes} aujourdhui={aujourdhui} filtresInitiaux={filtres} />;
+  return (
+    <DashboardVue
+      key={JSON.stringify(filtres)}
+      lignes={lignes}
+      aujourdhui={aujourdhui}
+      filtresInitiaux={filtres}
+      randomActif={randomActif}
+    />
+  );
 }
