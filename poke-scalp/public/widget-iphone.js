@@ -3,7 +3,7 @@
 //
 // 1. Lance ce script une fois dans Scriptable et colle le jeton créé dans PokeScalp > Profil.
 // 2. Ajoute un widget Scriptable, choisis ce script, et mets dans « Parameter » : total, scalp ou collection.
-//    Le grand widget affiche les trois.
+//    Le grand widget affiche les trois. Pour passer de l'une à l'autre en glissant, empile trois petits widgets.
 
 const APP = "https://poke-scalp.vercel.app";
 const CLE_JETON = "pokescalp.widget.jeton";
@@ -18,8 +18,10 @@ const FLUX = {
 
 const FOND = new Color("#14151d");
 const BLANC = new Color("#f5f5f8");
-const GRIS_TEXTE = new Color("#9a9cab");
-const GRIS = new Color("#9a9cab");
+// Écran d'accueil teinté : iOS efface les couleurs et ne garde que l'opacité.
+// Les textes secondaires et le fond des jauges sont donc du blanc transparent, pas du gris.
+const GRIS_TEXTE = new Color("#ffffff", 0.62);
+const GRIS = new Color("#ffffff", 0.22);
 const VERT = new Color("#2db673");
 const ROUGE = new Color("#f0524f");
 
@@ -136,15 +138,20 @@ function ligne(parent) {
   return pile;
 }
 
+function dateCourte(ms, courte = false) {
+  const format = new DateFormatter();
+  format.locale = "fr_FR";
+  const memeJour = new Date(ms).toDateString() === new Date().toDateString();
+  format.dateFormat = !courte ? "d MMM HH:mm" : memeJour ? "HH:mm" : "d MMM";
+  return format.string(new Date(ms));
+}
+
 function entete(widget, titre, donnees) {
   const pile = ligne(widget);
   texte(pile, titre, Font.semiboldSystemFont(13), BLANC);
   pile.addSpacer();
   if (donnees.ancien) {
-    const format = new DateFormatter();
-    format.locale = "fr_FR";
-    format.dateFormat = "d MMM HH:mm";
-    texte(pile, format.string(new Date(donnees.date)), Font.systemFont(10), GRIS_TEXTE);
+    texte(pile, dateCourte(donnees.date), Font.systemFont(10), GRIS_TEXTE);
   } else {
     texte(pile, String(donnees.stats.annee), Font.systemFont(12), GRIS_TEXTE);
   }
@@ -153,44 +160,133 @@ function entete(widget, titre, donnees) {
 // Largeur utile : écran réel si connu, sinon la plus petite taille d'iPhone.
 function largeurUtile(famille) {
   const ecran = Device.screenSize().width;
-  const petit = ecran >= 430 ? 170 : ecran >= 390 ? 158 : ecran >= 375 ? 155 : 141;
-  const large = ecran >= 430 ? 364 : ecran >= 390 ? 338 : ecran >= 375 ? 329 : 292;
+  const petit = ecran >= 430 ? 170 : ecran >= 402 ? 163 : ecran >= 390 ? 158 : ecran >= 375 ? 155 : 141;
+  const large = ecran >= 430 ? 364 : ecran >= 402 ? 347 : ecran >= 390 ? 338 : ecran >= 375 ? 329 : 292;
   return (famille === "small" ? petit : large) - 32;
 }
 
-function afficherFlux(widget, donnees, flux, famille) {
+// Arc de cercle (0 = en haut, 1 = tour complet, sens horaire), bouts arrondis.
+// Scriptable n'a pas d'arc : on le trace par petits segments.
+function arc(dessin, cx, cy, rayon, epaisseur, debut, fin, couleur) {
+  const point = (t) => new Point(cx + rayon * Math.sin(2 * Math.PI * t), cy - rayon * Math.cos(2 * Math.PI * t));
+  const pas = Math.max(2, Math.ceil((fin - debut) * 180));
+  const bord = (r) => (t) => new Point(cx + r * Math.sin(2 * Math.PI * t), cy - r * Math.cos(2 * Math.PI * t));
+  // Une seule forme remplie (contour extérieur, bout, contour intérieur, bout) : pas de surépaisseur
+  // visible là où deux formes transparentes se superposeraient.
+  const points = [];
+  const ext = bord(rayon + epaisseur / 2);
+  const int = bord(rayon - epaisseur / 2);
+  const bout = (t, sens) => {
+    const c = point(t);
+    const angle = 2 * Math.PI * t;
+    for (let i = 1; i < 12; i++) {
+      const a = (Math.PI * i) / 12;
+      const radial = (Math.cos(a) * epaisseur * sens) / 2;
+      const tangent = (Math.sin(a) * epaisseur * sens) / 2;
+      points.push(
+        new Point(
+          c.x + radial * Math.sin(angle) + tangent * Math.cos(angle),
+          c.y - radial * Math.cos(angle) + tangent * Math.sin(angle)
+        )
+      );
+    }
+  };
+  for (let i = 0; i <= pas; i++) points.push(ext(debut + ((fin - debut) * i) / pas));
+  bout(fin, 1);
+  for (let i = pas; i >= 0; i--) points.push(int(debut + ((fin - debut) * i) / pas));
+  bout(debut, -1);
+  const trace = new Path();
+  trace.move(points[0]);
+  points.slice(1).forEach((p) => trace.addLine(p));
+  trace.closeSubpath();
+  dessin.addPath(trace);
+  dessin.setFillColor(couleur);
+  dessin.fillPath();
+}
+
+function toile(largeur, hauteur) {
+  const dessin = new DrawContext();
+  dessin.size = new Size(largeur, hauteur);
+  dessin.opaque = false;
+  dessin.respectScreenScale = true;
+  return dessin;
+}
+
+function poser(parent, dessin, largeur, hauteur) {
+  parent.addImage(dessin.getImage()).imageSize = new Size(largeur, hauteur);
+}
+
+function ecrireAuCentre(dessin, contenu, y, largeur, taille, couleur) {
+  dessin.setFont(Font.boldRoundedSystemFont(taille));
+  dessin.setTextColor(couleur);
+  dessin.setTextAlignedCenter();
+  dessin.drawTextInRect(contenu, new Rect(0, y - taille * 0.6, largeur, taille * 1.3));
+}
+
+// Anneau du non vendu, avec la part couverte par le bénéfice au centre.
+function anneau(parent, couvert, part, taille, epaisseur, police) {
+  const dessin = toile(taille, taille);
+  const c = taille / 2;
+  const rayon = c - epaisseur / 2;
+  dessin.setStrokeColor(GRIS);
+  dessin.setLineWidth(epaisseur);
+  dessin.strokeEllipse(new Rect(epaisseur / 2, epaisseur / 2, rayon * 2, rayon * 2));
+  if (couvert >= 1) {
+    dessin.setStrokeColor(VERT);
+    dessin.strokeEllipse(new Rect(epaisseur / 2, epaisseur / 2, rayon * 2, rayon * 2));
+  } else if (couvert > 0) arc(dessin, c, c, rayon, epaisseur, 0, Math.max(0.01, couvert), VERT);
+  ecrireAuCentre(dessin, part, c, taille, part.length > 4 ? police * 0.82 : police, BLANC);
+  poser(parent, dessin, taille, taille);
+}
+
+const euroRond = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+
+function euroRondSigne(n) {
+  return (n > 0 ? "+" : n < 0 ? "−" : "") + euroRond.format(Math.abs(n));
+}
+
+// Petit widget : la part en très grand, une jauge épaisse, les montants arrondis aux deux bouts.
+function afficherPetit(widget, titre, donnees, { nonVendu, couvert, part }) {
   const { benefice } = donnees.stats;
-  const { nonVendu, couvert, part } = calculer(donnees.stats, flux);
-  const largeur = largeurUtile(famille);
-  widget.url = FLUX[flux].url;
-  entete(widget, FLUX[flux].titre, donnees);
+  texte(widget, titre, Font.semiboldSystemFont(13), GRIS_TEXTE);
   widget.addSpacer();
+  texte(widget, part, Font.boldRoundedSystemFont(44), BLANC);
+  widget.addSpacer();
+  jauge(widget, couvert, largeurUtile("small"), 12);
+  widget.addSpacer(7);
+  const bas = ligne(widget);
+  texte(bas, euroRondSigne(benefice), Font.boldRoundedSystemFont(14), couleurBenefice(benefice));
+  bas.addSpacer();
+  texte(bas, euroRond.format(nonVendu), Font.mediumSystemFont(14), GRIS_TEXTE);
+}
 
-  if (famille === "small") {
-    texte(widget, "Bénéfice total", Font.systemFont(11), GRIS_TEXTE);
-    texte(widget, euroSigne(benefice), Font.boldSystemFont(22), couleurBenefice(benefice));
-    widget.addSpacer(6);
-    jauge(widget, couvert, largeur, 8);
-    widget.addSpacer(6);
-    texte(widget, nonVendu > 0 ? `Non vendu · ${part}` : "Non vendu", Font.systemFont(11), GRIS_TEXTE);
-    texte(widget, euro.format(nonVendu), Font.semiboldSystemFont(15), BLANC);
-    return;
-  }
-
-  const chiffres = ligne(widget);
-  const gauche = chiffres.addStack();
-  gauche.layoutVertically();
-  texte(gauche, "Bénéfice total", Font.systemFont(12), GRIS_TEXTE);
-  texte(gauche, euroSigne(benefice), Font.boldSystemFont(24), couleurBenefice(benefice));
-  chiffres.addSpacer();
-  const droite = chiffres.addStack();
+// Moyen widget : la part dans un anneau, les deux montants exacts à côté.
+function afficherMoyen(widget, titre, donnees, calculs) {
+  const { benefice } = donnees.stats;
+  widget.addSpacer();
+  const rangee = ligne(widget);
+  anneau(rangee, calculs.couvert, calculs.part, 116, 13, 28);
+  rangee.addSpacer(20);
+  const droite = rangee.addStack();
   droite.layoutVertically();
-  texte(droite, "Non vendu", Font.systemFont(12), GRIS_TEXTE);
-  texte(droite, euro.format(nonVendu), Font.boldSystemFont(24), BLANC);
-  widget.addSpacer(10);
-  jauge(widget, couvert, largeur, 10);
-  widget.addSpacer(8);
-  texte(widget, nonVendu > 0 ? `${part} couvert par le bénéfice` : "Rien en attente de vente", Font.systemFont(12), GRIS_TEXTE);
+  texte(droite, titre, Font.semiboldSystemFont(13), GRIS_TEXTE);
+  droite.addSpacer(8);
+  texte(droite, euroSigne(benefice), Font.boldRoundedSystemFont(26), couleurBenefice(benefice));
+  texte(droite, "bénéfice total", Font.systemFont(12), GRIS_TEXTE);
+  droite.addSpacer(8);
+  texte(droite, euro.format(calculs.nonVendu), Font.semiboldRoundedSystemFont(18), BLANC);
+  texte(droite, "non vendu", Font.systemFont(12), GRIS_TEXTE);
+  rangee.addSpacer();
+  widget.addSpacer();
+}
+
+function afficherFlux(widget, donnees, flux, famille) {
+  const calculs = calculer(donnees.stats, flux);
+  // Chiffres anciens (hors ligne) : leur heure (ou leur jour) suit le titre.
+  const titre = donnees.ancien ? `${FLUX[flux].titre} · ${dateCourte(donnees.date, true)}` : FLUX[flux].titre;
+  widget.url = FLUX[flux].url;
+  if (famille === "medium") afficherMoyen(widget, titre, donnees, calculs);
+  else afficherPetit(widget, titre, donnees, calculs);
 }
 
 function afficherTout(widget, donnees) {
@@ -224,7 +320,7 @@ function afficherMessage(widget, message) {
 
 function fluxDemande(parametre) {
   const p = String(parametre ?? "").trim().toLowerCase();
-  return p === "scalp" || p === "collection" ? p : "tout";
+  return p.startsWith("scalp") ? "scalp" : p.startsWith("collection") ? "collection" : "tout";
 }
 
 function creerWidget(donnees, message, famille, flux) {
