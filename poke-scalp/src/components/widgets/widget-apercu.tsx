@@ -10,8 +10,9 @@ const EXEMPLES = [
 const euroRond = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
 export function WidgetApercus() {
+  // Mobile : deux exemples suffisent, le troisième passerait seul à la ligne.
   return (
-    <ul aria-label="Exemples de widgets" className="grid grid-cols-2 gap-3 sm:flex">
+    <ul aria-label="Exemples de widgets" className="grid grid-cols-2 gap-3 *:last:hidden sm:flex sm:*:last:flex">
       {EXEMPLES.map((e) => (
         <Apercu key={e.vue} {...e} />
       ))}

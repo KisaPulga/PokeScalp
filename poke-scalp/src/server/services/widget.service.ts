@@ -4,7 +4,7 @@ import { throwIfDbError } from "../error";
 import { widgetRepository } from "../repositories/widget.repository";
 
 export const widgetService = {
-  // La page doit rester utilisable si la table du widget n'est pas encore installée : on journalise seulement.
+  // La page d'accueil doit rester utilisable si la table du widget n'est pas encore installée : on journalise seulement.
   async estActif(): Promise<boolean> {
     const { data, error } = await widgetRepository.getJeton();
     if (error) console.error(`Jeton du widget illisible (${error.code}) : ${error.message}`);

@@ -104,6 +104,10 @@ export function WidgetInstallation({ actif }: { actif: boolean }) {
         <p>
           <Vue>total</Vue>, <Vue>scalp</Vue> ou <Vue>collection</Vue>
         </p>
+        <p>
+          Pour passer d&apos;une vue à l&apos;autre avec le doigt, règle un widget par vue, puis pose-les l&apos;un sur
+          l&apos;autre. Le grand widget montre les trois d&apos;un coup.
+        </p>
       </Etape>
     </ol>
   );

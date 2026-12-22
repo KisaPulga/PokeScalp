@@ -10,13 +10,13 @@ import { validated } from "./validated";
 export async function creerJetonWidgetAction(): Promise<ActionResult<string>> {
   await requireUser();
   const result = await validated(z.undefined(), undefined, () => widgetService.creerJeton());
-  if (result.ok) revalidatePath("/widgets");
+  if (result.ok) revalidatePath("/main");
   return result;
 }
 
 export async function supprimerJetonWidgetAction(): Promise<ActionResult> {
   await requireUser();
   const result = await validated(z.undefined(), undefined, () => widgetService.supprimerJeton());
-  if (result.ok) revalidatePath("/widgets");
+  if (result.ok) revalidatePath("/main");
   return result;
 }

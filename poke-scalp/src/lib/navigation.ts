@@ -4,7 +4,6 @@ import {
   LayersIcon,
   LayoutDashboardIcon,
   PackageIcon,
-  SmartphoneIcon,
   ShieldCheckIcon,
   UserIcon,
   type LucideIcon,
@@ -30,9 +29,6 @@ export const MENU_ITEMS = NAV_ITEMS.filter((item) => !ONGLETS_MOBILE.includes(it
 
 // Onglet affiché seulement aux administrateurs.
 export const ADMIN_NAV_ITEM: NavItem = { href: "/admin", label: "Admin", icon: ShieldCheckIcon };
-
-// Tout en bas du menu, au-dessus de la déconnexion.
-export const WIDGETS_NAV_ITEM: NavItem = { href: "/widgets", label: "Widgets", icon: SmartphoneIcon };
 
 export const NEW_OPERATION_HREF = "/operations/nouvelle";
 
