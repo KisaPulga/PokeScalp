@@ -18,16 +18,16 @@ function format(value: unknown): string {
 type NumberInputProps = {
   value: unknown;
   onChange: (value: number) => void;
-  onBlur: () => void;
+  onBlur?: () => void;
   id: string;
-  invalid: boolean;
+  invalid?: boolean;
   decimal?: boolean;
   suffix?: string;
   placeholder?: string;
 };
 
 // Saisie libre (virgule acceptée) : le texte tapé est gardé tel quel, le formulaire reçoit un nombre.
-function NumberInput({ value, onChange, onBlur, id, invalid, decimal, suffix, placeholder }: NumberInputProps) {
+export function NumberInput({ value, onChange, onBlur, id, invalid, decimal, suffix, placeholder }: NumberInputProps) {
   const [text, setText] = useState(() => format(value));
   // Valeur changée de l'extérieur (reset, calcul...) : on resynchronise le texte.
   if (!Object.is(parse(text), value) && format(value) !== text) {

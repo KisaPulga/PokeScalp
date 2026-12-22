@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { MinusIcon, PackageIcon, PackageOpenIcon, PlusIcon, RotateCcwIcon, ShoppingCartIcon, Undo2Icon } from "lucide-react";
+import { PackageIcon, PackageOpenIcon, PlusIcon, RotateCcwIcon, ShoppingCartIcon, Undo2Icon } from "lucide-react";
 import { FluxBadge, TypeBadge } from "@/components/operations/operation-badges";
+import { NumberInput } from "@/components/forms/number-field";
 import { SegmentedControl } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import { formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
@@ -102,47 +103,40 @@ export function DemoTypes() {
   );
 }
 
-// 3. Le bénéfice selon le prix de vente.
+// 3. Le bénéfice selon le prix de vente, avec les mêmes champs que le formulaire.
 const PRIX_ACHAT = 10;
 export function DemoVente() {
-  const [prix, setPrix] = useState(15);
   const [quantite, setQuantite] = useState(2);
-  const benefice = (prix - PRIX_ACHAT) * quantite;
+  const [prix, setPrix] = useState(15);
+  const valide = Number.isInteger(quantite) && quantite > 0 && prix >= 0;
+  const benefice = valide ? (prix - PRIX_ACHAT) * quantite : 0;
   return (
-    <Demo consigne="Un booster acheté 10 € : à combien tu le revends ?">
-      <p aria-live="polite" className="text-center">
+    <Demo consigne="Boosters achetés 10 € pièce : change le prix.">
+      <div className="grid grid-cols-2 gap-3 text-sm">
+        <label htmlFor="demo-quantite" className="flex flex-col gap-1.5">
+          Quantité
+          <NumberInput id="demo-quantite" value={quantite} onChange={setQuantite} placeholder="1" />
+        </label>
+        <label htmlFor="demo-prix" className="flex flex-col gap-1.5">
+          Prix unitaire
+          <NumberInput id="demo-prix" value={prix} onChange={setPrix} decimal suffix="€" placeholder="0,00" />
+        </label>
+      </div>
+      <div aria-live="polite" className="flex items-center justify-between gap-3 rounded-lg bg-card px-3 py-2.5">
+        <span className="text-sm">
+          Bénéfice
+          <span className="block text-xs text-muted-foreground tabular-nums">
+            {valide ? `${quantite} × (${formatEuro(prix)} − ${formatEuro(PRIX_ACHAT)})` : "Indique une quantité et un prix."}
+          </span>
+        </span>
         <span
-          className={cn("block text-3xl font-bold tabular-nums transition-colors", benefice > 0 && "text-success", benefice < 0 && "text-loss")}
+          className={cn(
+            "text-xl font-bold whitespace-nowrap tabular-nums transition-colors",
+            benefice > 0 && "text-success",
+            benefice < 0 && "text-loss"
+          )}
         >
-          {formatEuroSigne(benefice)}
-        </span>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {quantite} × ({prix} € − {PRIX_ACHAT} €)
-        </span>
-      </p>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="flex justify-between">
-          Prix de vente <span className="font-semibold tabular-nums">{prix} €</span>
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={30}
-          value={prix}
-          onChange={(e) => setPrix(Number(e.target.value))}
-          className="h-8 w-full cursor-pointer accent-primary"
-        />
-      </label>
-      <div className="flex items-center justify-between text-sm">
-        Quantité vendue
-        <span className="flex items-center gap-2">
-          <Button type="button" variant="outline" className="size-11" aria-label="Un de moins" disabled={quantite <= 1} onClick={() => setQuantite(quantite - 1)}>
-            <MinusIcon />
-          </Button>
-          <span className="w-6 text-center font-semibold tabular-nums">{quantite}</span>
-          <Button type="button" variant="outline" className="size-11" aria-label="Un de plus" disabled={quantite >= 5} onClick={() => setQuantite(quantite + 1)}>
-            <PlusIcon />
-          </Button>
+          {valide ? formatEuroSigne(benefice) : "—"}
         </span>
       </div>
     </Demo>
