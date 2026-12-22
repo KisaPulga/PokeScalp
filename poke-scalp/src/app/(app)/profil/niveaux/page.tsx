@@ -1,8 +1,7 @@
 import { Suspense, type CSSProperties } from "react";
-import Link from "next/link";
-import { ArrowLeftIcon, CheckIcon } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { CheckIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BackButton } from "@/components/back-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { RankBarre, RankLogo } from "@/components/ranks/rank-visuel";
 import { RANKS, type Rank, rankDe } from "@/lib/ranks";
@@ -15,7 +14,7 @@ const GRILLE = "grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-4";
 // Euros entiers, sans arrondir au-dessus : les cartes sont étroites sur téléphone (9,99 € -> « 9 »).
 const entier = (montant: number) => (Math.trunc(montant) || 0).toLocaleString("fr-FR");
 
-// Planche des niveaux, ouverte depuis l'encadré du profil.
+// Planche des niveaux, ouverte depuis l'accueil ou le profil.
 export default function NiveauxPage() {
   return (
     <div className="max-w-5xl">
@@ -31,10 +30,7 @@ export default function NiveauxPage() {
       >
         <Niveaux />
       </Suspense>
-      <Link href="/profil" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "mt-6 h-11 w-full sm:w-fit sm:px-4")}>
-        <ArrowLeftIcon />
-        Retour au profil
-      </Link>
+      <BackButton fallback="/profil" variant="outline" size="lg" className="mt-6 h-11 w-full sm:w-fit sm:px-4" />
     </div>
   );
 }

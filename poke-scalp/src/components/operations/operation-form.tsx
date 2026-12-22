@@ -21,6 +21,7 @@ import { aujourdhui, formatEuro } from "@/lib/format";
 import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation } from "@/lib/gradation";
 import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_AUTRE, TYPE_LABEL } from "@/lib/labels";
 import { type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
+import { revenir } from "@/lib/parcours";
 import { avecRedirection } from "@/lib/redirection";
 import { produitParDefaut, produitsPourSerie } from "@/lib/produit";
 import { decomposerType, precisionsDe, produitCorrespond, typesPrincipaux } from "@/lib/type-item";
@@ -99,8 +100,8 @@ export function OperationForm({
     // Modification sans page de retour : on revient simplement en arrière.
     (id) => {
       confirmer();
-      if (window.history.length > 1) revenirEnArriere(router);
-      else router.replace(`/operations/${id}`);
+      window.addEventListener("popstate", () => router.refresh(), { once: true });
+      revenir(router, `/operations/${id}`);
     }
   );
 
@@ -673,7 +674,7 @@ export function OperationForm({
       )}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row">
-        <Button type="button" variant="outline" size="lg" className="h-11 sm:w-40" onClick={() => router.back()}>
+        <Button type="button" variant="outline" size="lg" className="h-11 sm:w-40" onClick={() => revenir(router, "/historique")}>
           Annuler
         </Button>
         <div className="flex-1">
@@ -693,10 +694,4 @@ export function OperationForm({
       />
     </form>
   );
-}
-
-// Retour à la page précédente (celle d'où l'on a ouvert le formulaire), rechargée pour montrer la modification.
-function revenirEnArriere(router: ReturnType<typeof useRouter>) {
-  window.addEventListener("popstate", () => router.refresh(), { once: true });
-  router.back();
 }

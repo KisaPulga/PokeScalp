@@ -14,6 +14,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { annoncerRetour, pagePrecedente } from "@/lib/parcours";
+import { cheminRetour } from "@/lib/url";
 import { avecRedirection } from "@/lib/redirection";
 import { deleteOperationAction } from "@/server/actions/operation.action";
 
@@ -36,9 +38,13 @@ export function DeleteOperationButton({
   const supprimer = () =>
     startTransition(async () => {
       const confirmer = () => toast.success("Opération supprimée");
+      // Page d'où l'on vient, avec ses filtres.
+      const suivante = cheminRetour(pagePrecedente()) ?? retour ?? "/historique";
+      if (!onDeleted) annoncerRetour(suivante);
       // Sans onDeleted, l'action ouvre elle-même la page suivante.
-      const result = await avecRedirection(deleteOperationAction(id, onDeleted ? null : (retour ?? "/historique")), confirmer);
+      const result = await avecRedirection(deleteOperationAction(id, onDeleted ? null : suivante), confirmer);
       if (!result.ok) {
+        annoncerRetour(null);
         toast.error(result.error);
         setOpen(false);
         return;
