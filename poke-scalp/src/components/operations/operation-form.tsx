@@ -19,7 +19,7 @@ import { useActionForm } from "@/hooks/use-action-form";
 import type { Lien } from "@/lib/fifo";
 import { aujourdhui, formatEuro } from "@/lib/format";
 import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation } from "@/lib/gradation";
-import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_AUTRE, TYPE_LABEL } from "@/lib/labels";
+import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_AUTRE, TYPE_LABEL, TYPE_RANDOM } from "@/lib/labels";
 import { type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
 import { revenir } from "@/lib/parcours";
 import { avecRedirection } from "@/lib/redirection";
@@ -38,7 +38,6 @@ const SANS_PRECISION = "aucune";
 const SANS_LABEL = "aucun";
 const NOTE_OPTIONS = NOTES_GRADATION.map((n) => ({ value: String(n), label: formatNote(n) }));
 const LABEL_OPTIONS = [{ value: SANS_LABEL, label: "Aucun" }, ...LABELS_GRADATION];
-const FLUX_OPTIONS = FLUX.map((value) => ({ value, label: FLUX_LABEL[value] }));
 const TYPE_OPTIONS = TYPES_OPERATION.map((value) => ({ value, label: TYPE_LABEL[value] }));
 type Provenance = "achetee" | "booster";
 const PROVENANCE_OPTIONS = [
@@ -53,6 +52,7 @@ export type OperationFormMode =
 
 export function OperationForm({
   catalogue,
+  randomActif,
   mode,
   defaultValues,
   photoPersoUrl = null,
@@ -60,6 +60,8 @@ export function OperationForm({
   retour = null,
 }: {
   catalogue: Catalogue;
+  // Option du profil : la catégorie Random est proposée.
+  randomActif: boolean;
   mode: OperationFormMode;
   defaultValues: OperationValues;
   // Lien d'affichage de la photo de l'utilisateur déjà enregistrée (modification).
@@ -157,7 +159,18 @@ export function OperationForm({
   const nomLibreRequis = typeCourant?.nom_libre_requis ?? false;
   // Type « Autre » : on choisit un article existant ou on écrit simplement le sien.
   const estAutre = typeCourant?.libelle === TYPE_AUTRE;
-  const carteGradee = nomLibreRequis && gradee;
+  // Random : objet sans rapport avec Pokémon, décrit seulement par son nom (ni type, ni série, ni gradation).
+  const estRandom = flux === "random";
+  const estCarte = nomLibreRequis && !estRandom;
+  const produitRandom = useMemo(() => {
+    const typeRandom = catalogue.types.find((t) => t.libelle === TYPE_RANDOM);
+    return catalogue.produits.find((p) => p.id_type_item === typeRandom?.id_type_item) ?? null;
+  }, [catalogue]);
+  const fluxOptions = FLUX.filter((f) => f !== "random" || (randomActif && produitRandom)).map((value) => ({
+    value,
+    label: FLUX_LABEL[value],
+  }));
+  const carteGradee = estCarte && gradee;
   // Gold / Black Label : seulement pour les sociétés qui le proposent (ex. CCC).
   const avecLabel = catalogue.gradations.find((g) => g.id_gradation === idGradation)?.avec_label ?? false;
   const precisions = useMemo(() => precisionsDe(catalogue.types, typeItem), [catalogue.types, typeItem]);
@@ -182,8 +195,9 @@ export function OperationForm({
   const idSerieEffective = idSerie || produitChoisi?.id_serie || "";
   // Carte achetée ou tirée d'un booster (source « Booster ouvert », prix 0) : ni prix ni source à saisir.
   const sourceBooster = catalogue.sources.find((s) => s.libelle === SOURCE_BOOSTER) ?? null;
-  const choixProvenance = type === "achat" && nomLibreRequis && sourceBooster !== null;
+  const choixProvenance = type === "achat" && estCarte && sourceBooster !== null;
   const ouverteBooster = choixProvenance && idSource === sourceBooster?.id_source;
+  // « Booster ouvert » n'est proposé que pour une carte (par la provenance).
   const sourceOptions = catalogue.sources
     .filter((s) => s.id_source !== sourceBooster?.id_source || (!choixProvenance && s.id_source === idSource))
     .map((s) => ({ value: s.id_source, label: s.libelle }));
@@ -212,6 +226,20 @@ export function OperationForm({
       setValue("image_url", null);
     }
     ajusterProduit(principal, nouvellePrecision, idSerie);
+  };
+
+  // Entrer dans Random ou en sortir change d'article : on repart d'un article vide (quantité, prix, date gardés).
+  const choisirFlux = (nouveau: OperationValues["flux"]) => {
+    if ((nouveau === "random") !== estRandom) {
+      choisirType(nouveau === "random" ? (produitRandom?.id_type_item ?? "") : "", "");
+      setValue("id_produit", nouveau === "random" ? (produitRandom?.id_produit ?? "") : "");
+      setValue("id_serie", "");
+      setValue("nom_libre", "");
+      setValue("photo_perso_dos", null);
+      if (ouverteBooster) choisirProvenance("achetee");
+      form.clearErrors();
+    }
+    setValue("flux", nouveau);
   };
 
   // Type ou série changé : le produit est gardé s'il correspond encore ; sinon il est choisi d'office
@@ -319,9 +347,9 @@ export function OperationForm({
             render={({ field }) => (
               <SegmentedControl
                 label="Flux"
-                options={FLUX_OPTIONS}
+                options={fluxOptions}
                 value={field.value}
-                onChange={field.onChange}
+                onChange={choisirFlux}
                 disabled={verrouille}
                 className="sm:w-full"
               />
@@ -337,7 +365,7 @@ export function OperationForm({
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div hidden={estRandom} className={estRandom ? undefined : "grid gap-4 sm:grid-cols-2"}>
         <Field>
           <FieldLabel htmlFor="type_item">Type d&apos;article</FieldLabel>
           <SimpleSelect
@@ -366,7 +394,7 @@ export function OperationForm({
         )}
       </div>
 
-      <Field>
+      <Field className={estRandom ? "hidden" : undefined}>
         <FieldLabel htmlFor="id_serie">Série (facultatif)</FieldLabel>
         <Controller
           control={control}
@@ -384,7 +412,7 @@ export function OperationForm({
         />
       </Field>
 
-      <div hidden={produitImplicite}>
+      <div hidden={produitImplicite || estRandom}>
         <Controller
           control={control}
           name="id_produit"
@@ -437,8 +465,8 @@ export function OperationForm({
         <TextField
           control={control}
           name="nom_libre"
-          label="Nom de la carte"
-          placeholder="Ex. Dracaufeu ex 199/165"
+          label={estRandom ? "Nom de l'objet" : "Nom de la carte"}
+          placeholder={estRandom ? "Ex. Vélo enfant" : "Ex. Dracaufeu ex 199/165"}
           description="Un achat et une vente sont liés seulement si le nom est identique."
           maxLength={120}
           disabled={verrouille}
@@ -456,12 +484,13 @@ export function OperationForm({
           photoProduit={produitChoisi?.image_url ?? null}
           idSerie={idSerieEffective}
           serieNom={catalogue.series.find((s) => s.id_serie === idSerieEffective)?.nom ?? null}
-          genre={nomLibreRequis ? "carte" : "scelle"}
+          sansCatalogue={estRandom}
+          genre={estCarte ? "carte" : "scelle"}
           // Le premier mot du nom de la carte (ex. « Dracaufeu ») suffit à la retrouver.
-          rechercheInitiale={nomLibreRequis ? (nomLibre.trim().split(/\s+/)[0] ?? "") : ""}
+          rechercheInitiale={estCarte ? (nomLibre.trim().split(/\s+/)[0] ?? "") : ""}
           // Achat d'une carte : photo de l'avant et du dos.
           dos={
-            nomLibreRequis && type === "achat"
+            estCarte && type === "achat"
               ? {
                   chemin: photoPersoDos,
                   onChange: (chemin) => setValue("photo_perso_dos", chemin),
@@ -472,7 +501,7 @@ export function OperationForm({
         />
       )}
 
-      {nomLibreRequis && (
+      {estCarte && (
         <FieldSet className="gap-3">
           <FieldLegend variant="label">État de la carte</FieldLegend>
           <Controller
@@ -600,7 +629,7 @@ export function OperationForm({
         </Field>
       )}
 
-      {type === "achat" && flux === "collection" && nomLibreRequis && (
+      {type === "achat" && flux === "collection" && estCarte && (
         <Controller
           control={control}
           name="afficher_collection"

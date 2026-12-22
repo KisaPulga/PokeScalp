@@ -150,7 +150,7 @@ export function LiensPanel({
           {!UUID.test(criteres.id_produit)
             ? "Choisis un produit et une date pour voir les achats disponibles."
             : nomLibreRequis && nomLibre === ""
-              ? "Indique le nom de la carte pour voir les achats correspondants."
+              ? `Indique le nom de ${criteres.flux === "random" ? "l'objet" : "la carte"} pour voir les achats correspondants.`
               : gradationManquante
                 ? "Choisis la société et la note pour voir les achats correspondants."
                 : "Choisis une date pour voir les achats disponibles."}
@@ -164,7 +164,7 @@ export function LiensPanel({
       {courant && "error" in courant && <p className="text-sm text-destructive">{courant.error}</p>}
       {achats && achats.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          Aucun achat en stock pour ce produit à cette date : la vente sera enregistrée sans achat associé.
+          Aucun achat en stock pour {criteres.flux === "random" ? "cet objet" : "ce produit"} à cette date : la vente sera enregistrée sans achat associé.
         </p>
       )}
 

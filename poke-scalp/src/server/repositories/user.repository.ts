@@ -15,13 +15,17 @@ export const userRepository = {
     const supabase = await createClient();
     return supabase
       .from("profil")
-      .select("id_user, pseudo, is_admin, masquer_investissement")
+      .select("id_user, pseudo, is_admin, masquer_investissement, random_actif")
       .eq("id_user", idUser)
       .single();
   },
-  // La base n'autorise la modification que du pseudo et de la confidentialité (droits par colonne + RLS).
+  // La base n'autorise la modification que du pseudo, de la confidentialité et de l'option Random (droits par colonne + RLS).
   async updatePseudo(idUser: string, pseudo: string) {
     const supabase = await createClient();
     return supabase.from("profil").update({ pseudo }).eq("id_user", idUser).select("pseudo").single();
+  },
+  async updateRandom(idUser: string, actif: boolean) {
+    const supabase = await createClient();
+    return supabase.from("profil").update({ random_actif: actif }).eq("id_user", idUser).select("random_actif").single();
   },
 };

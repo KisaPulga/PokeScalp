@@ -4,10 +4,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { PasswordForm } from "@/components/profil/password-form";
+import { OptionRandom } from "@/components/profil/option-random";
 import { PseudoForm } from "@/components/profil/pseudo-form";
 import { RankCard } from "@/components/ranks/rank-card";
 import { WidgetContenu } from "@/components/widgets/widget-contenu";
-import { lireProfil } from "@/server/lectures";
+import { lireADuRandom, lireProfil } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 export default function ProfilPage() {
@@ -23,7 +24,7 @@ export default function ProfilPage() {
 
 async function ProfilContent() {
   const user = await requireUser();
-  const profil = await lireProfil(user.id);
+  const [profil, aDuRandom] = await Promise.all([lireProfil(user.id), lireADuRandom()]);
 
   return (
     <div className="flex max-w-2xl flex-col gap-4">
@@ -41,6 +42,8 @@ async function ProfilContent() {
       <Suspense fallback={<Skeleton className="h-32 w-full rounded-2xl" />}>
         <RankCard />
       </Suspense>
+
+      <OptionRandom actif={profil.random_actif} bloquee={profil.random_actif && aDuRandom} />
 
       <Card className="gap-4 p-5">
         <h2 className="font-medium">Modifier le pseudo</h2>

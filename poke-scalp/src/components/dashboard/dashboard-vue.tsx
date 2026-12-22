@@ -6,6 +6,7 @@ import { ChartColumnIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { SegmentedControl } from "@/components/segmented";
+import { Switch } from "@/components/ui/switch";
 import { StatCard } from "@/components/stat-card";
 import { PeriodeFiltre, paramsCourants } from "@/components/periode-filtre";
 import { EvolutionCharts } from "@/components/dashboard/evolution-charts";
@@ -13,7 +14,7 @@ import { DepensesCard } from "@/components/dashboard/depenses-card";
 import { StockCategories } from "@/components/dashboard/stock-categories";
 import { type LigneStats, calculerDashboard } from "@/lib/dashboard";
 import { formatDate, formatEuro, formatEuroSigne, formatPourcent, pluriel } from "@/lib/format";
-import { FLUX_OPTIONS } from "@/lib/labels";
+import { optionsFlux } from "@/lib/labels";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
 import { type Periode, type PeriodeChoisie, labelPeriode } from "@/lib/periode";
 import type { Intervalle } from "@/lib/stats";
@@ -36,12 +37,16 @@ export function DashboardVue({
   lignes,
   aujourdhui,
   filtresInitiaux,
+  randomActif,
 }: {
   lignes: LigneStats[];
   aujourdhui: string;
   filtresInitiaux: DashboardFiltres;
+  // Option du profil : onglet Random, et graphique du total avec ou sans Random.
+  randomActif: boolean;
 }) {
   const [filtres, setFiltres] = useState(filtresInitiaux);
+  const [avecRandom, setAvecRandom] = useState(true);
   const d = useMemo(() => calculerDashboard(lignes, filtres, aujourdhui), [lignes, filtres, aujourdhui]);
 
   if (d.vide && filtres.flux === "tout") {
@@ -71,7 +76,7 @@ export function DashboardVue({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <SegmentedControl label="Flux" options={FLUX_OPTIONS} value={filtres.flux} onChange={(flux) => changer({ flux })} />
+        <SegmentedControl label="Flux" options={optionsFlux(randomActif, "Total")} value={filtres.flux} onChange={(flux) => changer({ flux })} />
         <PeriodeFiltre periode={filtres.periode} selects={d.selects} onChange={changer} />
       </div>
 
@@ -93,13 +98,16 @@ export function DashboardVue({
           hint={`${pluriel(d.stock.quantite, "article")}, au prix d'achat`}
           href={hrefAvec("/stock", {}, { flux: filtres.flux }, { flux: "tout" })}
         />
-        <StatCard
-          label="Ouvert"
-          value={formatEuro(t.ouvert)}
-          hint={`${pluriel(t.nbOuverts, "article ouvert", "articles ouverts")} · hors stock`}
-          // Même chose que « Stock actuel » : le stock, avec la liste des articles ouverts déjà affichée.
-          href={hrefAvec("/stock", {}, { flux: filtres.flux, ouverts: "1" }, { flux: "tout" })}
-        />
+        {/* Un objet Random ne s'ouvre pas. */}
+        {filtres.flux !== "random" && (
+          <StatCard
+            label="Ouvert"
+            value={formatEuro(t.ouvert)}
+            hint={`${pluriel(t.nbOuverts, "article ouvert", "articles ouverts")} · hors stock`}
+            // Même chose que « Stock actuel » : le stock, avec la liste des articles ouverts déjà affichée.
+            href={hrefAvec("/stock", {}, { flux: filtres.flux, ouverts: "1" }, { flux: "tout" })}
+          />
+        )}
         <StatCard
           label="ROI ventes"
           value={t.roiVentes === null ? "—" : formatPourcent(t.roiVentes)}
@@ -114,7 +122,19 @@ export function DashboardVue({
         />
       </div>
 
-      <EvolutionCharts points={d.points} description={descriptionPeriode(filtres.periode, d.choisie, d.intervalle)} />
+      <EvolutionCharts
+        points={avecRandom ? d.points : d.pointsSansRandom}
+        description={descriptionPeriode(filtres.periode, d.choisie, d.intervalle)}
+        // Seulement le graphique : les chiffres du total comptent toujours Random.
+        option={
+          randomActif && filtres.flux === "tout" ? (
+            <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
+              <Switch checked={avecRandom} onCheckedChange={setAvecRandom} className="data-checked:bg-violet-400" />
+              {avecRandom ? "Avec Random" : "Sans Random"}
+            </label>
+          ) : null
+        }
+      />
       <StockCategories categories={d.stock.categories} />
     </div>
   );

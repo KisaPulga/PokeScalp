@@ -1,6 +1,6 @@
 # PokeScalp
 
-Application de gestion de stock et d'opérations Pokémon (scalp et collection).
+Application de gestion de stock et d'opérations Pokémon (scalp et collection), avec une catégorie facultative « Random » pour les autres objets.
 Next.js 16 (App Router) + Supabase. Gestionnaire de paquets : **pnpm**.
 
 ## Démarrer

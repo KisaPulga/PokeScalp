@@ -3,6 +3,7 @@ import type { Enums } from "@/types/database.types";
 export const FLUX_LABEL: Record<Enums<"flux_operation">, string> = {
   scalp: "Scalp",
   collection: "Collection",
+  random: "Random",
 };
 
 export const TYPE_LABEL: Record<Enums<"type_operation">, string> = {
@@ -16,11 +17,22 @@ export const TYPE_AUTRE = "Autre";
 // Source d'une carte tirée d'un booster ouvert : pas de prix d'achat (coût 0).
 export const SOURCE_BOOSTER = "Booster ouvert";
 
-// Choix du flux sur le dashboard et l'accueil.
-export const FLUX_OPTIONS = [
-  { value: "tout", label: "Total" },
-  { value: "scalp", label: "Scalp" },
-  { value: "collection", label: "Collection" },
-] as const;
+// Type des objets Random (flux random) : un seul produit générique, le nom est écrit dans l'opération.
+export const TYPE_RANDOM = "Random";
 
-export type FluxAffiche = (typeof FLUX_OPTIONS)[number]["value"];
+export type FluxAffiche = "tout" | Enums<"flux_operation">;
+
+// Choix du flux (dashboard, accueil, stock, historique). Random : seulement si l'option est activée dans le profil.
+export function optionsFlux(randomActif: boolean, tout: string): { value: FluxAffiche; label: string }[] {
+  return [
+    { value: "tout", label: tout },
+    { value: "scalp", label: FLUX_LABEL.scalp },
+    { value: "collection", label: FLUX_LABEL.collection },
+    ...(randomActif ? [{ value: "random" as const, label: FLUX_LABEL.random }] : []),
+  ];
+}
+
+// Flux demandé dans l'adresse : Random n'existe que si l'option est activée.
+export function fluxAutorise<F extends FluxAffiche>(flux: F, randomActif: boolean): F | "tout" {
+  return flux === "random" && !randomActif ? "tout" : flux;
+}

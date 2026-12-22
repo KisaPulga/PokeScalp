@@ -21,13 +21,18 @@ const messages = {
     "Cet achat est lié à des ventes : supprime d'abord ces ventes (ou retire leurs liens) avant de le supprimer.",
 };
 
-// Le nom libre et la gradation ne sont gardés que pour les produits qui les exigent (cartes).
+// Le nom libre et la gradation ne sont gardés que pour les produits qui les exigent (cartes). Un objet Random n'a qu'un
+// nom : ni gradation, ni série, ni photo du catalogue. La base vérifie que l'option Random est activée.
 async function normaliser(values: OperationValues) {
   const produit = await catalogueService.getProduitPourOperation(values.id_produit);
-  const carte = produit.nom_libre_requis;
+  const random = values.flux === "random";
+  const carte = produit.nom_libre_requis && !random;
   const nomLibre = values.nom_libre.trim();
   if (carte && !nomLibre) {
     throw new BusinessError("Indique le nom de la carte", "nom_libre");
+  }
+  if (random && !nomLibre) {
+    throw new BusinessError("Indique le nom de l'objet", "nom_libre");
   }
   if (carte && values.gradee && !values.id_gradation) {
     throw new BusinessError("Choisis la société de gradation", "id_gradation");
@@ -47,14 +52,15 @@ async function normaliser(values: OperationValues) {
     photo_perso_dos: achatCarte ? values.photo_perso_dos : null,
     // Masquer du stock : seulement une carte achetée en Collection.
     afficher_collection: achatCarte && values.flux === "collection" ? values.afficher_collection : true,
-    nom_libre: carte ? nomLibre : null,
+    nom_libre: carte || random ? nomLibre : null,
+    image_url: random ? null : values.image_url,
     // null = carte loose (ou produit qui n'est pas une carte).
     id_gradation: gradee ? values.id_gradation : null,
     note_gradation: gradee ? values.note_gradation : null,
     // La base vérifie que la société propose bien ce label.
     label_gradation: gradee ? values.label_gradation : null,
     // Sans série choisie : celle du produit (la base fait de même).
-    id_serie: values.id_serie || produit.id_serie,
+    id_serie: random ? null : values.id_serie || produit.id_serie,
   };
 }
 
@@ -157,6 +163,13 @@ export const operationService = {
     throwIfDbError(error);
     const total = count ?? 0;
     return { items: data ?? [], total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  },
+
+  // L'historique contient-il au moins une opération Random ?
+  async aDuRandom(): Promise<boolean> {
+    const { data, error } = await operationRepository.uneOperationRandom();
+    throwIfDbError(error);
+    return data !== null;
   },
 
   // Tout le stock de l'utilisateur (les filtres s'appliquent ensuite dans le navigateur).

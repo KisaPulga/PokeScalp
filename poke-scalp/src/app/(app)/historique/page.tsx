@@ -10,9 +10,10 @@ import { FILTRES_DEFAUT, OperationFilters } from "@/components/operations/operat
 import { OperationList } from "@/components/operations/operation-list";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
 import { pluriel } from "@/lib/format";
+import { fluxAutorise } from "@/lib/labels";
 import { hrefAvec } from "@/lib/url";
 import { listeFiltresSchema } from "@/schemas/operation.schema";
-import { lireHistorique } from "@/server/lectures";
+import { lireHistorique, lireProfil } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 export default function HistoriquePage({ searchParams }: PageProps<"/historique">) {
@@ -27,14 +28,16 @@ export default function HistoriquePage({ searchParams }: PageProps<"/historique"
 }
 
 async function Historique({ searchParams }: Pick<PageProps<"/historique">, "searchParams">) {
-  await requireUser();
-  const filtres = listeFiltresSchema.parse(await searchParams);
+  const user = await requireUser();
+  const [params, { random_actif: randomActif }] = await Promise.all([searchParams, lireProfil(user.id)]);
+  const demandes = listeFiltresSchema.parse(params);
+  const filtres = { ...demandes, flux: fluxAutorise(demandes.flux, randomActif) };
   const { periode, items, total, pages } = await lireHistorique(filtres);
   const filtre = filtres.q !== "" || filtres.flux !== "tout" || filtres.type !== "tout" || filtres.periode !== "tout";
 
   return (
     <>
-      <OperationFilters pathname="/historique" filtres={filtres} avecType periode={periode} />
+      <OperationFilters pathname="/historique" filtres={filtres} randomActif={randomActif} avecType periode={periode} />
       {items.length === 0 ? (
         <EmptyState
           icon={HistoryIcon}

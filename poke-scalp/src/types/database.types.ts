@@ -21,6 +21,7 @@ export type Database = {
           pseudo: string;
           is_admin: boolean;
           masquer_investissement: boolean;
+          random_actif: boolean;
           created_at: string;
         };
         Insert: {
@@ -28,11 +29,13 @@ export type Database = {
           pseudo: string;
           is_admin?: boolean;
           masquer_investissement?: boolean;
+          random_actif?: boolean;
           created_at?: string;
         };
         Update: {
           pseudo?: string;
           masquer_investissement?: boolean;
+          random_actif?: boolean;
         };
         Relationships: [];
       };
@@ -354,7 +357,7 @@ export type Database = {
     };
     Enums: {
       type_operation: "achat" | "vente";
-      flux_operation: "scalp" | "collection";
+      flux_operation: "scalp" | "collection" | "random";
       statut_produit: "pending" | "approved";
       role_groupe: "createur" | "membre";
       label_gradation: "gold" | "black";

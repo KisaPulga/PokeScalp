@@ -37,6 +37,10 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
           <Question titre="Je peux mélanger scalp et collection ?">
             Non, les deux restent séparés : une vente Scalp ne peut pas utiliser un achat Collection.
           </Question>
+          <Question titre="Et pour vendre autre chose que du Pokémon ?">
+            Active la catégorie <span className="font-medium text-violet-300">Random</span> dans ton profil, sous ton niveau.
+            Un nom suffit pour ajouter un objet, et son bénéfice compte dans ton total.
+          </Question>
           <Question titre="Où sont les onglets sur téléphone ?">
             En bas de l&apos;écran, avec le <Nom>+</Nom> au milieu. Blocs, Profil et ce guide sont dans le menu en haut à
             droite.
@@ -204,9 +208,12 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
     contenu: (
       <>
         <Questions>
-          <Question titre="Que faire dans Profil ?">Changer ton pseudo ou ton mot de passe, installer le widget iPhone, et te déconnecter.</Question>
+          <Question titre="Que faire dans Profil ?">Changer ton pseudo ou ton mot de passe, activer la catégorie Random, installer le widget iPhone, et te déconnecter.</Question>
+          <Question titre="Je ne peux pas désactiver Random">
+            C&apos;est normal tant qu&apos;il reste un achat ou une vente Random dans ton historique : supprime-les d&apos;abord.
+          </Question>
           <Question titre="Comment monter de niveau ?">
-            Avec ton bénéfice total, scalp et collection ensemble : 10 € pour Magicarpe, jusqu&apos;à 5 000 € pour Arceus.
+            Avec ton bénéfice total, toutes catégories ensemble : 10 € pour Magicarpe, jusqu&apos;à 5 000 € pour Arceus.
             Touche l&apos;encadré de ton niveau pour voir les {RANKS.length}.
           </Question>
           <Question titre="Les autres voient mes opérations ?">Non, elles sont privées.</Question>

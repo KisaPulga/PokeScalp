@@ -6,7 +6,7 @@ export type SegmentOption<V extends string> = { value: V; label: string };
 
 const listClass = "inline-flex w-full items-center rounded-lg bg-muted p-[3px] sm:w-fit";
 const itemClass =
-  "flex h-8 flex-1 items-center justify-center rounded-md border border-transparent px-4 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50";
+  "flex h-8 flex-1 items-center justify-center rounded-md border border-transparent px-2 text-sm sm:px-4 font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50";
 const activeClass = "border-input bg-input/30 text-foreground shadow-sm";
 
 // Choix exclusif sous forme de boutons (formulaires).

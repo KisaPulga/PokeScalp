@@ -44,4 +44,11 @@ export const userService = {
     throwIfDbError(error);
     return data!.pseudo;
   },
+
+  // La base refuse la désactivation tant qu'il reste une opération Random.
+  async changerRandom(idUser: string, actif: boolean) {
+    const { data, error } = await userRepository.updateRandom(idUser, actif);
+    throwIfDbError(error);
+    return data!.random_actif;
+  },
 };
