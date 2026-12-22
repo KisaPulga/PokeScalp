@@ -62,6 +62,7 @@ export function WidgetCard({ actif }: { actif: boolean }) {
           Ajoute un widget Scriptable, choisis ce script, et écris <strong>total</strong>, <strong>scalp</strong> ou{" "}
           <strong>collection</strong> dans « Parameter ».
         </li>
+        <li>Pour passer d&apos;une vue à l&apos;autre en glissant, pose trois petits widgets l&apos;un sur l&apos;autre (pile).</li>
       </ol>
 
       {jeton && (
