@@ -4,6 +4,7 @@ import {
   DemoHistorique,
   DemoOuverture,
   DemoPrincipe,
+  DemoRandom,
   DemoSet,
   DemoTypes,
   DemoVente,
@@ -38,8 +39,8 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
             Non, les deux restent séparés : une vente Scalp ne peut pas utiliser un achat Collection.
           </Question>
           <Question titre="Et pour vendre autre chose que du Pokémon ?">
-            Active la catégorie <span className="font-medium text-violet-300">Random</span> dans ton profil, sous ton niveau.
-            Un nom suffit pour ajouter un objet, et son bénéfice compte dans ton total.
+            Oui, avec la catégorie <span className="font-medium text-violet-300">Random</span> : elle a sa propre partie dans
+            ce guide.
           </Question>
           <Question titre="Où sont les onglets sur téléphone ?">
             En bas de l&apos;écran, avec le <Nom>+</Nom> au milieu. Blocs, Profil et ce guide sont dans le menu en haut à
@@ -203,15 +204,58 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
     ),
   },
   {
+    titre: "Random",
+    resume: "Vends aussi autre chose que du Pokémon",
+    contenu: (
+      <>
+        <p>
+          <span className="font-medium text-violet-300">Random</span> sert à suivre l&apos;achat-revente d&apos;objets sans
+          rapport avec Pokémon : un vélo, une console, des vêtements… C&apos;est facultatif, et éteint au départ.
+        </p>
+        <DemoRandom />
+        <Etapes>
+          <Etape titre="Active Random">
+            Dans <Nom>Profil</Nom>, sous ton niveau.
+          </Etape>
+          <Etape titre="Ajoute un objet">
+            Appuie sur <Nom>+</Nom>, choisis <Nom>Random</Nom>, puis écris son nom, la quantité, le prix, la date et la source.
+          </Etape>
+          <Etape titre="Revends-le">
+            Touche l&apos;objet dans <Nom>Stock</Nom>, puis <Nom>Vendre</Nom>. Le bénéfice se calcule tout seul.
+          </Etape>
+        </Etapes>
+        <Questions>
+          <Question titre="Pourquoi je ne peux pas désactiver Random ?">
+            Il reste au moins un achat ou une vente Random dans ton historique. Si Random disparaissait, ces opérations
+            compteraient toujours dans ton total, mais tu n&apos;aurais plus d&apos;onglet pour les retrouver.
+          </Question>
+          <Question titre="Comment le désactiver quand même ?">
+            Dans <Nom>Historique</Nom>, onglet <Nom>Random</Nom>, supprime d&apos;abord les ventes, puis les achats.
+            L&apos;interrupteur se débloque. Attention : leur bénéfice disparaît aussi de tes chiffres.
+          </Question>
+          <Question titre="Random compte dans mon bénéfice ?">
+            Oui, dans ton total et dans ton niveau. L&apos;onglet <Nom>Random</Nom> du dashboard montre ses chiffres à part.
+          </Question>
+          <Question titre="Je veux voir le graphique sans Random">
+            Dans <Nom>Dashboard</Nom>, onglet <Nom>Total</Nom>, touche l&apos;interrupteur <Nom>Avec Random</Nom> au-dessus du
+            graphique. Les autres chiffres ne changent pas.
+          </Question>
+          <Question titre="Quelle différence avec le type «&nbsp;Autre&nbsp;»&nbsp;?">
+            <Nom>Autre</Nom> est pour un article Pokémon qui n&apos;est ni une carte, ni un scellé, ni un booster (un classeur, par
+            exemple). <Nom>Random</Nom> est pour tout le reste.
+          </Question>
+        </Questions>
+        <Ouvrir href="/profil">Activer Random</Ouvrir>
+      </>
+    ),
+  },
+  {
     titre: "Profil",
     resume: "Ton niveau, ton compte et ton widget",
     contenu: (
       <>
         <Questions>
           <Question titre="Que faire dans Profil ?">Changer ton pseudo ou ton mot de passe, activer la catégorie Random, installer le widget iPhone, et te déconnecter.</Question>
-          <Question titre="Je ne peux pas désactiver Random">
-            C&apos;est normal tant qu&apos;il reste un achat ou une vente Random dans ton historique : supprime-les d&apos;abord.
-          </Question>
           <Question titre="Comment monter de niveau ?">
             Avec ton bénéfice total, toutes catégories ensemble : 10 € pour Magicarpe, jusqu&apos;à 5 000 € pour Arceus.
             Touche l&apos;encadré de ton niveau pour voir les {RANKS.length}.

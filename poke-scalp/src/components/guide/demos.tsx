@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { PackageIcon, PackageOpenIcon, PlusIcon, RotateCcwIcon, ShoppingCartIcon, Undo2Icon } from "lucide-react";
+import { PackageIcon, PackageOpenIcon, PlusIcon, RotateCcwIcon, ShoppingCartIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { FluxBadge, TypeBadge } from "@/components/operations/operation-badges";
 import { NumberInput } from "@/components/forms/number-field";
 import { SegmentedControl } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -316,6 +317,48 @@ export function DemoDashboard() {
       <p key={cle} aria-live="polite" className="min-h-10 animate-in text-sm text-muted-foreground fade-in motion-reduce:animate-none">
         {choisie.aide}
       </p>
+    </Demo>
+  );
+}
+
+// 8. Random : activer l'option, ajouter un objet, et voir pourquoi l'interrupteur se bloque.
+export function DemoRandom() {
+  const [actif, setActif] = useState(false);
+  const [achat, setAchat] = useState(false);
+  const aide = !actif
+    ? "Random est éteint : il n'apparaît nulle part dans l'app."
+    : achat
+      ? "Il reste un achat Random : l'interrupteur est bloqué. Supprime l'achat pour le débloquer."
+      : "Random est allumé. Rien dans l'historique : tu peux encore l'éteindre.";
+  return (
+    <Demo consigne="Active Random, puis ajoute un objet.">
+      <label className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-violet-400/25 bg-violet-400/10 px-3 py-2 text-sm font-medium">
+        <span>
+          Catégorie <span className="text-violet-300">Random</span>
+        </span>
+        <Switch checked={actif} onCheckedChange={setActif} disabled={achat} className="data-checked:bg-violet-400" />
+      </label>
+      <div className="flex min-h-12 items-center">
+        {achat ? (
+          <div className="flex w-full animate-in items-center gap-2 rounded-lg bg-card px-3 py-2.5 text-sm fade-in slide-in-from-left-2 motion-reduce:animate-none">
+            <span className="min-w-0 flex-1 truncate font-medium">Vélo</span>
+            <TypeBadge type="achat" />
+            <FluxBadge flux="random" />
+            <span className="w-16 text-right tabular-nums">{formatEuro(30)}</span>
+          </div>
+        ) : (
+          <p className="w-full rounded-lg border border-dashed border-border py-3 text-center text-xs text-muted-foreground">
+            Historique Random vide
+          </p>
+        )}
+      </div>
+      <p aria-live="polite" className="min-h-10 text-sm text-muted-foreground">
+        {aide}
+      </p>
+      <Button type="button" variant="outline" className="h-11" disabled={!actif} onClick={() => setAchat(!achat)}>
+        {achat ? <Trash2Icon /> : <PlusIcon />}
+        {achat ? "Supprimer l'achat" : "Acheter un vélo à 30 €"}
+      </Button>
     </Demo>
   );
 }

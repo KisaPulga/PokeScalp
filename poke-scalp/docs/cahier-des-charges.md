@@ -36,7 +36,8 @@ Une vente Scalp ne peut jamais être liée à un achat Collection, et inversemen
 - Même fonctionnement que les autres flux : stock, historique, liens vente/achat, onglet du dashboard et de l'accueil.
 - Son bénéfice compte dans le total, donc dans le niveau et le widget. Sur le dashboard Total, un interrupteur affiche le
   graphique avec ou sans Random (les chiffres, eux, comptent toujours Random).
-- Badge violet clair.
+- Badge violet clair ; carte du profil avec un halo violet, deux fois moins lumineux que celui du niveau.
+- Une partie du guide débutant lui est consacrée.
 
 ## 4. Design
 
