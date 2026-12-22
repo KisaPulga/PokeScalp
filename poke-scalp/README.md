@@ -39,7 +39,7 @@ pnpm update-types
 
 ## Widget iPhone
 
-`public/widget-iphone.js` est un script pour l'app Scriptable ; l'installation est expliquée dans le guide (`/guide`), partie « Widget iPhone ».
+`public/widget-iphone.js` est un script pour l'app Scriptable ; l'installation est expliquée en bas du profil (`/profil`) et dans le guide (`/guide`), partie « Widget iPhone ».
 Il lit `GET /api/widget` avec un jeton personnel en lecture seule (section 13 de `supabase/schema.sql`), qui ne donne
 accès qu'aux totaux de l'année : bénéfice, et non vendu par flux. Ses règles de calcul (fonction SQL `widget_stats`)
 doivent rester les mêmes que celles du dashboard (`src/lib/stats.ts`).
