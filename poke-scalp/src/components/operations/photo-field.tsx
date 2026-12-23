@@ -1,19 +1,18 @@
 "use client";
 
-import { useCallback, useRef, useState, useSyncExternalStore, useTransition, type ChangeEvent } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Image from "next/image";
 import { CameraIcon, ImageIcon, Loader2Icon, SearchIcon, XIcon } from "lucide-react";
-import { toast } from "sonner";
 import { ArticlePhoto } from "@/components/article-photo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
-import { compresserPhoto } from "@/lib/compresser-photo";
 import { type GenrePhoto, type PhotoCatalogue, filtrerPhotos } from "@/lib/photo";
 import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
-import { deposerPhotoAction, photosSerieAction, supprimerPhotoAction } from "@/server/actions/photo.action";
+import type { PhotoPerso } from "@/hooks/use-photo-perso";
+import { photosSerieAction } from "@/server/actions/photo.action";
 
 // Écran d'ordinateur / tablette (sm) : le catalogue s'ouvre dans une fenêtre. Sur téléphone, il s'ouvre dans la
 // page : Safari iOS ne fait pas défiler une grille dans une fenêtre par-dessus la page (le doigt fait défiler la
@@ -34,60 +33,10 @@ function useGrandEcran() {
 // Au-delà, on demande d'affiner la recherche (une extension peut compter plusieurs centaines de cartes).
 const MAX_AFFICHEES = 400;
 
-// Photo prise par l'utilisateur : compression, envoi dans son dossier privé, aperçu, retrait.
-// Une photo envoyée pendant cette saisie puis remplacée ou retirée ne sert plus : elle est supprimée.
-function usePhotoPerso(chemin: string | null, onChange: (chemin: string | null) => void, urlInitiale: string | null) {
-  const [apercu, setApercu] = useState<string | null>(urlInitiale);
-  const [envoi, startEnvoi] = useTransition();
-  const fichierRef = useRef<HTMLInputElement>(null);
-  const envoyees = useRef(new Set<string>());
-
-  const retirer = () => {
-    if (chemin && envoyees.current.delete(chemin)) void supprimerPhotoAction(chemin);
-    onChange(null);
-    setApercu(null);
-  };
-
-  const envoyer = (e: ChangeEvent<HTMLInputElement>) => {
-    const fichier = e.target.files?.[0];
-    e.target.value = "";
-    if (!fichier) return;
-    startEnvoi(async () => {
-      let photo: Blob;
-      try {
-        photo = await compresserPhoto(fichier);
-      } catch {
-        toast.error("Cette photo ne peut pas être lue. Essaie avec une autre (JPEG ou PNG).");
-        return;
-      }
-      const donnees = new FormData();
-      donnees.append("photo", photo, photo.type === "image/webp" ? "photo.webp" : "photo.jpg");
-      const res = await deposerPhotoAction(donnees);
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      retirer();
-      envoyees.current.add(res.data.chemin);
-      onChange(res.data.chemin);
-      setApercu(res.data.url);
-    });
-  };
-
-  return {
-    apercu: chemin ? apercu : null,
-    envoi,
-    retirer,
-    // Sur téléphone : appareil photo ou galerie, au choix.
-    input: <input ref={fichierRef} type="file" accept="image/*" hidden onChange={envoyer} />,
-    choisirFichier: () => fichierRef.current?.click(),
-  };
-}
-
 type Chargement = { cle: string } & ({ etat: "ok"; photos: PhotoCatalogue[] } | { etat: "erreur"; message: string });
 
 // Photo de l'article, par ordre de priorité :
-// 1. photoPerso : photo prise par l'utilisateur (depuis son téléphone), chemin dans son dossier privé ;
+// 1. perso : photo prise par l'utilisateur (depuis son téléphone), envoyée avec l'opération ;
 // 2. value : photo choisie dans le catalogue de l'extension (cartes, ou produits scellés) ; onChange reçoit
 //    aussi la carte ou le produit choisi, pour remplir l'article ;
 // 3. photoProduit : celle du produit.
@@ -95,9 +44,7 @@ type Chargement = { cle: string } & ({ etat: "ok"; photos: PhotoCatalogue[] } | 
 export function PhotoField({
   value,
   onChange,
-  photoPerso,
-  onPhotoPersoChange,
-  photoPersoUrl,
+  perso,
   photoProduit,
   idSerie,
   serieNom,
@@ -109,17 +56,14 @@ export function PhotoField({
 }: {
   value: string | null;
   onChange: (url: string | null, photo?: PhotoCatalogue) => void;
-  photoPerso: string | null;
-  onPhotoPersoChange: (chemin: string | null) => void;
-  // Lien d'affichage de la photo déjà enregistrée (modification).
-  photoPersoUrl: string | null;
+  perso: PhotoPerso;
   photoProduit: string | null;
   idSerie: string;
   serieNom: string | null;
   genre: GenrePhoto;
   rechercheInitiale: string;
   disabled?: boolean;
-  dos?: { chemin: string | null; onChange: (chemin: string | null) => void; urlInitiale: string | null };
+  dos?: PhotoPerso;
   // Objet sans rapport avec Pokémon : seulement sa propre photo.
   sansCatalogue?: boolean;
 }) {
@@ -131,7 +75,6 @@ export function PhotoField({
   const [recherche, setRecherche] = useState("");
   const [chargement, setChargement] = useState<Chargement | null>(null);
   const [pending, startTransition] = useTransition();
-  const perso = usePhotoPerso(photoPerso, onPhotoPersoChange, photoPersoUrl);
 
   const cle = `${idSerie}|${genre}`;
   const affichee = perso.apercu ?? value ?? photoProduit;
@@ -211,33 +154,33 @@ export function PhotoField({
     </>
   );
   const description = [serieNom, genre === "carte" ? "cartes de l'extension" : "produits scellés"].filter(Boolean).join(" · ");
-  const libelle = photoPerso ? "Ta photo" : value ? "Photo du catalogue" : photoProduit ? "Photo du produit" : "Aucune photo";
+  const libelle = perso.presente ? "Ta photo" : value ? "Photo du catalogue" : photoProduit ? "Photo du produit" : "Aucune photo";
 
   return (
     <Field ref={champRef}>
       <FieldLabel>{dos ? "Photos (facultatif)" : "Photo (facultatif)"}</FieldLabel>
       <div className="flex items-center gap-4">
-        <Vignette envoi={perso.envoi} url={affichee} legende={dos ? "Avant" : undefined} />
+        <Vignette preparation={perso.preparation} url={affichee} legende={dos ? "Avant" : undefined} />
         <div className="flex min-w-0 flex-col items-start gap-1.5">
           <p className="text-sm text-muted-foreground">{libelle}</p>
           <div className="flex flex-wrap gap-2">
             {perso.input}
-            <Button type="button" variant="outline" onClick={perso.choisirFichier} disabled={disabled || perso.envoi}>
+            <Button type="button" variant="outline" onClick={perso.choisirFichier} disabled={disabled || perso.preparation}>
               <CameraIcon />
-              {photoPerso ? "Changer ma photo" : "Ma photo"}
+              {perso.presente ? "Changer ma photo" : "Ma photo"}
             </Button>
             {!sansCatalogue && (
-              <Button type="button" variant="outline" onClick={ouvrir} disabled={disabled || perso.envoi || !idSerie}>
+              <Button type="button" variant="outline" onClick={ouvrir} disabled={disabled || perso.preparation || !idSerie}>
                 <ImageIcon />
                 Catalogue
               </Button>
             )}
-            {(photoPerso || value) && (
+            {(perso.presente || value) && (
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => (photoPerso ? perso.retirer() : onChange(null))}
-                disabled={disabled || perso.envoi}
+                onClick={() => (perso.presente ? perso.retirer() : onChange(null))}
+                disabled={disabled || perso.preparation}
               >
                 <XIcon />
                 Retirer
@@ -246,7 +189,7 @@ export function PhotoField({
           </div>
         </div>
       </div>
-      {dos && <PhotoDos {...dos} disabled={disabled} />}
+      {dos && <PhotoDos perso={dos} disabled={disabled} />}
       {!idSerie && !sansCatalogue && (
         <FieldDescription>Prends ta propre photo, ou choisis la série pour voir les photos du catalogue.</FieldDescription>
       )}
@@ -329,12 +272,12 @@ function PhotoChoix({
   );
 }
 
-function Vignette({ envoi, url, legende }: { envoi: boolean; url: string | null; legende?: string }) {
+function Vignette({ preparation, url, legende }: { preparation: boolean; url: string | null; legende?: string }) {
   return (
     <div className="flex shrink-0 flex-col items-center gap-1">
       <div className="relative flex h-24 w-20 items-center justify-center rounded-lg bg-muted/40">
-        {envoi ? (
-          <Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-label="Envoi de la photo" />
+        {preparation ? (
+          <Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-label="Préparation de la photo" />
         ) : url ? (
           <ArticlePhoto url={url} className="items-center justify-center p-1" />
         ) : (
@@ -347,31 +290,20 @@ function Vignette({ envoi, url, legende }: { envoi: boolean; url: string | null;
 }
 
 // Dos de la carte : seulement une photo de l'utilisateur (le catalogue n'a que l'avant).
-function PhotoDos({
-  chemin,
-  onChange,
-  urlInitiale,
-  disabled,
-}: {
-  chemin: string | null;
-  onChange: (chemin: string | null) => void;
-  urlInitiale: string | null;
-  disabled?: boolean;
-}) {
-  const perso = usePhotoPerso(chemin, onChange, urlInitiale);
+function PhotoDos({ perso, disabled }: { perso: PhotoPerso; disabled?: boolean }) {
   return (
     <div className="flex items-center gap-4">
-      <Vignette envoi={perso.envoi} url={perso.apercu} legende="Dos" />
+      <Vignette preparation={perso.preparation} url={perso.apercu} legende="Dos" />
       <div className="flex min-w-0 flex-col items-start gap-1.5">
-        <p className="text-sm text-muted-foreground">{chemin ? "Ta photo du dos" : "Aucune photo du dos"}</p>
+        <p className="text-sm text-muted-foreground">{perso.presente ? "Ta photo du dos" : "Aucune photo du dos"}</p>
         <div className="flex flex-wrap gap-2">
           {perso.input}
-          <Button type="button" variant="outline" onClick={perso.choisirFichier} disabled={disabled || perso.envoi}>
+          <Button type="button" variant="outline" onClick={perso.choisirFichier} disabled={disabled || perso.preparation}>
             <CameraIcon />
-            {chemin ? "Changer" : "Photo du dos"}
+            {perso.presente ? "Changer" : "Photo du dos"}
           </Button>
-          {chemin && (
-            <Button type="button" variant="ghost" onClick={perso.retirer} disabled={disabled || perso.envoi}>
+          {perso.presente && (
+            <Button type="button" variant="ghost" onClick={perso.retirer} disabled={disabled || perso.preparation}>
               <XIcon />
               Retirer
             </Button>

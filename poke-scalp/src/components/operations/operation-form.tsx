@@ -16,11 +16,12 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { TextField } from "@/components/forms/text-field";
 import { SegmentedControl } from "@/components/segmented";
 import { useActionForm } from "@/hooks/use-action-form";
+import { usePhotoPerso } from "@/hooks/use-photo-perso";
 import type { Lien } from "@/lib/fifo";
 import { aujourdhui, formatEuro } from "@/lib/format";
 import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation } from "@/lib/gradation";
 import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_AUTRE, TYPE_LABEL, TYPE_RANDOM } from "@/lib/labels";
-import { type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
+import { PHOTO_AVANT, PHOTO_DOS, type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
 import { revenir } from "@/lib/parcours";
 import { avecRedirection } from "@/lib/redirection";
 import { produitParDefaut, produitsPourSerie } from "@/lib/produit";
@@ -88,6 +89,16 @@ export function OperationForm({
 
   const form = useForm<OperationValues>({ resolver: zodResolver(operationSchema), defaultValues });
   const { control, setValue } = form;
+  // Photos prises par l'utilisateur : l'avant (ou l'objet), et le dos pour l'achat d'une carte.
+  const [cheminPhoto, cheminPhotoDos] = useWatch({ control, name: ["photo_perso", "photo_perso_dos"] });
+  const photo = usePhotoPerso(cheminPhoto, () => setValue("photo_perso", null), photoPersoUrl);
+  const photoDos = usePhotoPerso(cheminPhotoDos, () => setValue("photo_perso_dos", null), photoPersoDosUrl);
+  const nouvellesPhotos = () => {
+    const photos = new FormData();
+    if (photo.nouvelle) photos.append(PHOTO_AVANT, photo.nouvelle);
+    if (photoDos.nouvelle) photos.append(PHOTO_DOS, photoDos.nouvelle);
+    return photos;
+  };
 
   const confirmer = () => toast.success(mode.kind === "creation" ? "Opération enregistrée" : "Opération modifiée");
   const { onSubmit, pending, formError } = useActionForm(
@@ -96,7 +107,9 @@ export function OperationForm({
     // formulaire déjà enregistré, mais à la page d'où on l'a ouvert (bouton « + », stock, extension...).
     (values) =>
       avecRedirection(
-        mode.kind === "creation" ? createOperationAction(values, retour) : updateOperationAction(mode.id, values, retour),
+        mode.kind === "creation"
+          ? createOperationAction(values, retour, nouvellesPhotos())
+          : updateOperationAction(mode.id, values, retour, nouvellesPhotos()),
         confirmer
       ),
     // Modification sans page de retour : on revient simplement en arrière.
@@ -123,13 +136,11 @@ export function OperationForm({
     labelGradation,
     idSerie,
     imageUrl,
-    photoPerso,
     quantite,
     prixUnitaire,
     dateOperation,
     idSource,
     prixGradation,
-    photoPersoDos,
     liens,
   ] = useWatch({
     control,
@@ -144,13 +155,11 @@ export function OperationForm({
       "label_gradation",
       "id_serie",
       "image_url",
-      "photo_perso",
       "quantite",
       "prix_unitaire",
       "date_operation",
       "id_source",
       "prix_gradation",
-      "photo_perso_dos",
       "liens",
     ],
   });
@@ -235,7 +244,7 @@ export function OperationForm({
       setValue("id_produit", nouveau === "random" ? (produitRandom?.id_produit ?? "") : "");
       setValue("id_serie", "");
       setValue("nom_libre", "");
-      setValue("photo_perso_dos", null);
+      photoDos.retirer();
       if (ouverteBooster) choisirProvenance("achetee");
       form.clearErrors();
     }
@@ -478,9 +487,7 @@ export function OperationForm({
         <PhotoField
           value={imageUrl}
           onChange={choisirPhoto}
-          photoPerso={photoPerso}
-          onPhotoPersoChange={(chemin) => setValue("photo_perso", chemin)}
-          photoPersoUrl={photoPersoUrl}
+          perso={photo}
           photoProduit={produitChoisi?.image_url ?? null}
           idSerie={idSerieEffective}
           serieNom={catalogue.series.find((s) => s.id_serie === idSerieEffective)?.nom ?? null}
@@ -489,15 +496,7 @@ export function OperationForm({
           // Le premier mot du nom de la carte (ex. « Dracaufeu ») suffit à la retrouver.
           rechercheInitiale={estCarte ? (nomLibre.trim().split(/\s+/)[0] ?? "") : ""}
           // Achat d'une carte : photo de l'avant et du dos.
-          dos={
-            estCarte && type === "achat"
-              ? {
-                  chemin: photoPersoDos,
-                  onChange: (chemin) => setValue("photo_perso_dos", chemin),
-                  urlInitiale: photoPersoDosUrl,
-                }
-              : undefined
-          }
+          dos={estCarte && type === "achat" ? photoDos : undefined}
         />
       )}
 
@@ -707,7 +706,7 @@ export function OperationForm({
           Annuler
         </Button>
         <div className="flex-1">
-          <SubmitButton pending={pending}>{enModification ? "Enregistrer les modifications" : "Enregistrer"}</SubmitButton>
+          <SubmitButton pending={pending || photo.preparation || photoDos.preparation}>{enModification ? "Enregistrer les modifications" : "Enregistrer"}</SubmitButton>
         </div>
       </div>
 

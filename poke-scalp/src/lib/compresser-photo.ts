@@ -30,3 +30,13 @@ export async function compresserPhoto(fichier: File): Promise<Blob> {
   }
   throw new Error("Photo trop lourde");
 }
+
+// Contenu de la photo sous forme d'adresse data:, pour l'afficher avant son envoi.
+export function lireEnUrl(photo: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const lecteur = new FileReader();
+    lecteur.onload = () => resolve(lecteur.result as string);
+    lecteur.onerror = () => reject(lecteur.error);
+    lecteur.readAsDataURL(photo);
+  });
+}
