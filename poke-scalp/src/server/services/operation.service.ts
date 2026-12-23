@@ -48,6 +48,7 @@ async function normaliser(values: OperationValues) {
     ...values,
     prix_unitaire: arrondi(values.prix_unitaire + prixGradation),
     prix_gradation: prixGradation,
+    achatCarte,
     // Photo du dos : achat d'une carte uniquement.
     photo_perso_dos: achatCarte ? values.photo_perso_dos : null,
     // Masquer du stock : seulement une carte achetée en Collection.
@@ -64,7 +65,9 @@ async function normaliser(values: OperationValues) {
   };
 }
 
-function venteArgs(v: Awaited<ReturnType<typeof normaliser>>) {
+type ValeursNormalisees = Awaited<ReturnType<typeof normaliser>>;
+
+function venteArgs(v: ValeursNormalisees) {
   return {
     p_flux: v.flux,
     p_id_produit: v.id_produit,
@@ -83,7 +86,7 @@ function venteArgs(v: Awaited<ReturnType<typeof normaliser>>) {
   };
 }
 
-function achatData(v: Awaited<ReturnType<typeof normaliser>>) {
+function achatData(v: ValeursNormalisees) {
   return {
     flux: v.flux,
     id_produit: v.id_produit,
@@ -104,11 +107,41 @@ function achatData(v: Awaited<ReturnType<typeof normaliser>>) {
   };
 }
 
-// Photos de l'utilisateur envoyées mais pas gardées (remplacées, retirées ou plus utilisées) : supprimées
+// Photos de l'utilisateur pas gardées (remplacées, retirées ou plus utilisées) : supprimées
 // une fois la réponse envoyée, pour ne pas faire attendre l'utilisateur.
 function supprimerPhotosInutiles(avant: (string | null)[], apres: (string | null)[]) {
   const inutiles = [...new Set(avant)].filter((c): c is string => !!c && !apres.includes(c));
   if (inutiles.length > 0) after(() => photoPersoService.supprimer(inutiles));
+}
+
+// Photos prises par l'utilisateur et jointes à l'opération (null = pas de nouvelle photo).
+export type NouvellesPhotos = { avant: File | null; dos: File | null };
+
+// Dépose les nouvelles photos, puis enregistre l'opération avec leurs chemins. Si quelque chose échoue (dépôt d'une
+// des photos, refus de la base), les photos déjà déposées sont supprimées : aucune ne reste sans opération.
+async function avecPhotos<T>(
+  idUser: string,
+  v: ValeursNormalisees,
+  { avant, dos }: NouvellesPhotos,
+  enregistrer: (v: ValeursNormalisees) => Promise<T>
+): Promise<T> {
+  const depots = await Promise.allSettled(
+    // Dos : achat d'une carte uniquement.
+    [avant, v.achatCarte ? dos : null].map((photo) => (photo ? photoPersoService.deposer(idUser, photo) : null))
+  );
+  const [cheminAvant, cheminDos] = depots.map((d) => (d.status === "fulfilled" ? d.value : null));
+  try {
+    const echec = depots.find((d) => d.status === "rejected");
+    if (echec) throw echec.reason;
+    return await enregistrer({
+      ...v,
+      photo_perso: cheminAvant ?? v.photo_perso,
+      photo_perso_dos: cheminDos ?? v.photo_perso_dos,
+    });
+  } catch (e) {
+    supprimerPhotosInutiles([cheminAvant, cheminDos], []);
+    throw e;
+  }
 }
 
 export type OperationAvecLiens = {
@@ -317,22 +350,20 @@ export const operationService = {
       .filter((a) => a.disponible > 0);
   },
 
-  async creer(values: OperationValues): Promise<string> {
-    const v = await normaliser(values);
-    if (v.type_operation === "achat") {
-      const { data, error } = await operationRepository.insertAchat({ type_operation: "achat", ...achatData(v) });
+  async creer(idUser: string, values: OperationValues, photos: NouvellesPhotos): Promise<string> {
+    return avecPhotos(idUser, await normaliser(values), photos, async (v) => {
+      if (v.type_operation === "achat") {
+        const { data, error } = await operationRepository.insertAchat({ type_operation: "achat", ...achatData(v) });
+        throwIfDbError(error);
+        return data!.id_operation;
+      }
+      const { data, error } = await operationRepository.enregistrerVente(venteArgs(v));
       throwIfDbError(error);
-      // Photo du dos envoyée mais plus utile (ex. l'article n'est plus une carte).
-      supprimerPhotosInutiles([values.photo_perso_dos], [v.photo_perso_dos]);
-      return data!.id_operation;
-    }
-    const { data, error } = await operationRepository.enregistrerVente(venteArgs(v));
-    throwIfDbError(error);
-    supprimerPhotosInutiles([values.photo_perso_dos], []);
-    return data!;
+      return data!;
+    });
   },
 
-  async modifier(id: string, values: OperationValues): Promise<string> {
+  async modifier(idUser: string, id: string, values: OperationValues, photos: NouvellesPhotos): Promise<string> {
     const [{ data: actuelle, error }, normalisees] = await Promise.all([
       operationRepository.getAvantModification(id),
       // L'opération est vérifiée d'abord : une erreur sur les valeurs n'est signalée qu'ensuite.
@@ -348,20 +379,16 @@ export const operationService = {
     }
 
     if ("erreur" in normalisees) throw normalisees.erreur;
-    const { v } = normalisees;
-    if (v.type_operation === "achat") {
-      const res = await operationRepository.updateAchat(id, achatData(v));
-      throwIfDbError(res.error);
-    } else {
-      const res = await operationRepository.modifierVente(id, venteArgs(v));
-      throwIfDbError(res.error);
-    }
-    // Photos remplacées ou retirées : les anciennes ne sont plus utilisées.
-    supprimerPhotosInutiles(
-      [actuelle.photo_perso, actuelle.photo_perso_dos, values.photo_perso_dos],
-      [v.photo_perso, v.photo_perso_dos]
-    );
-    return id;
+    return avecPhotos(idUser, normalisees.v, photos, async (v) => {
+      const { error } =
+        v.type_operation === "achat"
+          ? await operationRepository.updateAchat(id, achatData(v))
+          : await operationRepository.modifierVente(id, venteArgs(v));
+      throwIfDbError(error);
+      // Photos remplacées ou retirées : les anciennes ne sont plus utilisées.
+      supprimerPhotosInutiles([actuelle.photo_perso, actuelle.photo_perso_dos], [v.photo_perso, v.photo_perso_dos]);
+      return id;
+    });
   },
 
   async supprimer(id: string): Promise<void> {

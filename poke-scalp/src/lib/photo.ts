@@ -8,8 +8,13 @@ export function estPhotoValide(url: string): boolean {
 
 // Photo prise par l'utilisateur : <id_user>/<uuid>.webp (ou .jpg) dans le bucket privé "photos".
 export const PHOTO_PERSO = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(webp|jpg)$/;
-// Taille maximale envoyée au serveur (la limite des server actions est de 1 Mo, en-têtes compris).
-export const PHOTO_PERSO_MAX_OCTETS = 900 * 1024;
+// Taille maximale d'une photo : l'avant et le dos partent avec l'opération, dans un même envoi (la limite des
+// server actions est de 1 Mo, en-têtes compris).
+export const PHOTO_PERSO_MAX_OCTETS = 450 * 1024;
+
+// Noms des photos jointes à l'enregistrement d'une opération (FormData).
+export const PHOTO_AVANT = "avant";
+export const PHOTO_DOS = "dos";
 
 // Photo proposée dans le catalogue d'une extension.
 export type PhotoCatalogue = {

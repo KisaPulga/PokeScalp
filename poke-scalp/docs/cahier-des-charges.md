@@ -110,7 +110,8 @@ jamais modifier lui-même son statut administrateur.
   `serie.tcgplayer_complement`. Ses cartes suivent celles de l'extension, sous leur propre titre. Une carte TCGdex
   sans image prend la photo TCGplayer de même nom anglais (même numéro de préférence).
   **Décision du 2026-12-05 — photos des utilisateurs :** chacun peut prendre sa propre photo (téléphone).
-  Compressée dans le navigateur (WebP/JPEG, < 900 Ko), envoyée par server action, rangée dans le bucket
+  Compressée dans le navigateur (WebP/JPEG, 1000 px et 450 Ko au plus), envoyée seulement avec l'enregistrement de
+  l'opération (depuis le 2026-12-23 : une saisie abandonnée ne laisse aucun fichier), rangée dans le bucket
   Supabase Storage privé `photos`, dossier `<id_user>/` (RLS : chacun son dossier). `operation.photo_perso` garde
   le chemin (contrainte : dossier de l'utilisateur) ; affichage par liens signés temporaires. Priorité : photo de
   l'utilisateur, puis photo du catalogue, puis photo du produit. Une photo remplacée ou une opération supprimée
