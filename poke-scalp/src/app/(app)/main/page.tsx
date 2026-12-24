@@ -24,7 +24,7 @@ export default function MainPage() {
         <p className="mt-3 text-sm text-platine sm:text-base">
           Ce que tu as payé, ce qu&apos;il te reste et ce que tu as vraiment gagné.
         </p>
-        <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="mt-6 grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3">
           <Link href={NEW_OPERATION_HREF} className={cn(buttonVariants({ variant: "or", size: "lg" }), "col-span-2 h-11 sm:col-span-1")}>
             <PlusIcon />
             Ajouter une opération
