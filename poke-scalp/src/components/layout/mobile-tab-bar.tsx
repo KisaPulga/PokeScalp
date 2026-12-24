@@ -39,7 +39,7 @@ function Barre({ pathname }: { pathname: string | null }) {
             prefetch
             aria-label="Ajouter une opération"
             aria-current={ajoutActif ? "page" : undefined}
-            className="-mt-7 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 shadow-primary/30 ring-background transition-transform active:scale-95"
+            className="-mt-7 flex size-14 items-center justify-center rounded-full fond-or text-primary-foreground shadow-lg ring-4 shadow-primary/40 ring-background transition-transform active:scale-95"
           >
             <PlusIcon className="size-6" />
           </Link>

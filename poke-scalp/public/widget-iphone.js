@@ -18,13 +18,16 @@ const FLUX = {
   random: { titre: "Random", url: `${APP}/dashboard?flux=random` },
 };
 
-const FOND = new Color("#14151d");
-const BLANC = new Color("#f5f5f8");
+// Couleurs de l'app : dégradé bleu nuit, or du logo, émeraude pour le bénéfice.
+const FOND = new Color("#0b0f1e");
+const FOND_HAUT = new Color("#1a2442");
+const OR = new Color("#d4af37");
+const BLANC = new Color("#ffffff");
 // Écran d'accueil teinté : iOS efface les couleurs et ne garde que l'opacité.
 // Les textes secondaires et le fond des jauges sont donc du blanc transparent, pas du gris.
 const GRIS_TEXTE = new Color("#ffffff", 0.62);
 const GRIS = new Color("#ffffff", 0.22);
-const VERT = new Color("#2db673");
+const VERT = new Color("#10b981");
 const ROUGE = new Color("#f0524f");
 
 class JetonRefuse extends Error {}
@@ -168,9 +171,16 @@ function dateCourte(ms, courte = false) {
   return format.string(new Date(ms));
 }
 
+// Nom de l'app comme sur le logo : « Poke » en blanc, « Scalp » en or.
+function nomApp(parent) {
+  const pile = ligne(parent);
+  texte(pile, "Poke", Font.semiboldSystemFont(13), BLANC);
+  texte(pile, "Scalp", Font.semiboldSystemFont(13), OR);
+}
+
 function entete(widget, donnees) {
   const pile = ligne(widget);
-  texte(pile, "PokeScalp", Font.semiboldSystemFont(13), BLANC);
+  nomApp(pile);
   pile.addSpacer();
   if (donnees.ancien) {
     texte(pile, dateCourte(donnees.date), Font.systemFont(10), GRIS_TEXTE);
@@ -274,7 +284,7 @@ function euroRondSigne(n) {
 
 // En haut à gauche : le nom de l'app, et la vue juste en dessous.
 function nomEtVue(parent, vue) {
-  texte(parent, "PokeScalp", Font.semiboldSystemFont(13), BLANC);
+  nomApp(parent);
   texte(parent, vue, Font.mediumSystemFont(12), GRIS_TEXTE);
 }
 
@@ -449,7 +459,7 @@ function afficherMessage(widget, message, verrou) {
     texte(widget, message, Font.systemFont(12), BLANC).lineLimit = 4;
     return;
   }
-  texte(widget, "PokeScalp", Font.semiboldSystemFont(13), BLANC);
+  nomApp(widget);
   widget.addSpacer();
   const t = texte(widget, message, Font.systemFont(13), GRIS_TEXTE);
   t.lineLimit = 4;
@@ -469,6 +479,12 @@ function creerWidget(donnees, message, famille, flux, logo) {
   widget.backgroundColor = FOND;
   // Écran verrouillé : la place est minuscule et iOS ajoute déjà son espace autour.
   const verrou = surEcranVerrouille(famille);
+  if (!verrou) {
+    const degrade = new LinearGradient();
+    degrade.colors = [FOND_HAUT, FOND];
+    degrade.locations = [0, 1];
+    widget.backgroundGradient = degrade;
+  }
   const marge = verrou ? 0 : 16;
   widget.setPadding(marge, marge, marge, marge);
   widget.refreshAfterDate = new Date(Date.now() + MINUTES * 60 * 1000);

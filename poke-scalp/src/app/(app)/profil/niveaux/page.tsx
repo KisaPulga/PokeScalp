@@ -84,7 +84,7 @@ function Niveau({
           </p>
         ) : (
           <>
-            <RankBarre benefice={benefice} seuil={rank.seuil} couleur="var(--rank)" label={`Progression vers ${rank.nom}`} className="h-1.5 w-full" />
+            <RankBarre benefice={benefice} seuil={rank.seuil} label={`Progression vers ${rank.nom}`} className="h-1.5 w-full" />
             <p className="text-[10px] whitespace-nowrap sm:text-[11px] text-muted-foreground tabular-nums">
               {entier(benefice)} / {entier(rank.seuil)} €
             </p>

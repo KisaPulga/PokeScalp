@@ -42,7 +42,6 @@ export async function RankCard() {
         <RankBarre
           benefice={benefice}
           seuil={suivant?.seuil ?? RANKS[RANKS.length - 1].seuil}
-          couleur="var(--rank)"
           label={suivant ? `Progression vers ${suivant.nom}` : "Dernier niveau atteint"}
           className="h-3"
         />

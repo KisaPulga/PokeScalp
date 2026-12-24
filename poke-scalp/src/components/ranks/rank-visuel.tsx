@@ -16,17 +16,15 @@ export function RankLogo({ rank, className }: { rank: Rank; className?: string }
   );
 }
 
-// Barre d'expérience : part du seuil déjà atteinte.
+// Barre d'expérience, toujours dans l'or de l'app : part du seuil déjà atteinte.
 export function RankBarre({
   benefice,
   seuil,
-  couleur,
   label,
   className,
 }: {
   benefice: number;
   seuil: number;
-  couleur: string;
   label: string;
   className?: string;
 }) {
@@ -40,7 +38,7 @@ export function RankBarre({
       aria-valuenow={Math.floor(part * 100)}
       className={cn("h-2 overflow-hidden rounded-full bg-foreground/10", className)}
     >
-      <div className="h-full rounded-full" style={{ width: `${part * 100}%`, background: couleur }} />
+      <div className="fond-or h-full rounded-full" style={{ width: `${part * 100}%` }} />
     </div>
   );
 }

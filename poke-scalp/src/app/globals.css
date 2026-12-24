@@ -3,15 +3,19 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Charte PokeScalp — thème sombre uniquement.
- * primary (orange #FFAF40) = éléments interactifs, success (vert) = bénéfices uniquement,
- * vente (rose) = ventes, loss (rouge) = achats / dépenses et pertes.
+ * Charte PokeScalp « Or divin » — thème sombre uniquement, inspiré du logo (bouclier doré, Arceus, bleu nuit).
+ * primary (or #D4AF37) = éléments interactifs et actifs ; or-vif (#FFD700) = survol et dégradés dorés ;
+ * platine (#E5E5E5) = sous-titres ; muted-foreground (gris bleuté) = infos discrètes ;
+ * success (émeraude) = bénéfices uniquement ; vente (rose) = ventes ; loss (rouge) = achats / dépenses et pertes.
+ * Texte sur l'or : toujours primary-foreground (bleu nuit), jamais blanc.
  */
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
+  --color-or-vif: var(--or-vif);
+  --color-platine: var(--platine);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-loss: var(--loss);
@@ -62,48 +66,52 @@
 :root {
   --radius: 0.75rem;
 
-  --background: oklch(0.155 0.012 275);
-  --foreground: oklch(0.97 0.005 275);
-  --card: oklch(0.195 0.014 275);
-  --card-foreground: oklch(0.97 0.005 275);
-  --popover: oklch(0.21 0.015 275);
-  --popover-foreground: oklch(0.97 0.005 275);
+  /* Bleu nuit : du fond aux surfaces les plus hautes. */
+  --background: #0b0f1e;
+  --foreground: #ffffff;
+  --card: #12182b;
+  --card-foreground: #ffffff;
+  --popover: #161d33;
+  --popover-foreground: #ffffff;
 
-  --primary: #ffaf40;
-  --primary-foreground: oklch(0.2 0.03 60);
-  --secondary: oklch(0.245 0.016 275);
-  --secondary-foreground: oklch(0.97 0.005 275);
-  --muted: oklch(0.245 0.016 275);
-  --muted-foreground: oklch(0.7 0.02 275);
-  --accent: oklch(0.27 0.02 60);
-  --accent-foreground: oklch(0.97 0.005 275);
+  /* Or divin */
+  --primary: #d4af37;
+  --primary-foreground: #0b0f1e;
+  --or-vif: #ffd700;
+  --platine: #e5e5e5;
+  --secondary: #1b2440;
+  --secondary-foreground: #e5e5e5;
+  --muted: #1b2440;
+  --muted-foreground: #94a3b8;
+  --accent: #1f2a44;
+  --accent-foreground: #ffffff;
 
-  --success: oklch(0.74 0.17 155);
-  --success-foreground: oklch(0.16 0.03 155);
+  --success: #10b981;
+  --success-foreground: #0b0f1e;
   --loss: oklch(0.67 0.21 25);
-  /* Rose des ventes (validé à côté du rouge des dépenses et du vert du bénéfice, daltonisme compris). */
+  /* Rose des ventes, à côté du rouge des dépenses et du vert du bénéfice. */
   --vente: #ff3db8;
-  --vente-foreground: oklch(0.18 0.04 340);
+  --vente-foreground: #0b0f1e;
   --destructive: oklch(0.64 0.22 25);
 
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: #ffaf40;
+  --border: #1f2a44;
+  --input: #2c3a5c;
+  --ring: #d4af37;
 
-  --chart-1: #ffaf40;
-  --chart-2: oklch(0.74 0.17 155);
-  --chart-3: oklch(0.7 0.15 230);
+  --chart-1: #d4af37;
+  --chart-2: #10b981;
+  --chart-3: #3b93ee;
   --chart-4: oklch(0.62 0.2 285);
-  --chart-5: oklch(0.68 0.2 340);
+  --chart-5: #ff3db8;
 
-  --sidebar: oklch(0.175 0.013 275);
-  --sidebar-foreground: oklch(0.97 0.005 275);
-  --sidebar-primary: #ffaf40;
-  --sidebar-primary-foreground: oklch(0.2 0.03 60);
-  --sidebar-accent: oklch(0.25 0.02 60);
-  --sidebar-accent-foreground: oklch(0.97 0.005 275);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: #ffaf40;
+  --sidebar: #0e1325;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #d4af37;
+  --sidebar-primary-foreground: #0b0f1e;
+  --sidebar-accent: #1b2440;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1f2a44;
+  --sidebar-ring: #d4af37;
 }
 
 @layer base {
@@ -117,4 +125,14 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Dégradés dorés : bouton d'ajout, « + » de la barre du bas, barre du niveau (fond) et nom de l'app (texte). */
+@utility fond-or {
+  background-image: linear-gradient(135deg, var(--or-vif), var(--primary));
+}
+@utility texte-or {
+  background-image: linear-gradient(100deg, var(--primary), var(--or-vif));
+  background-clip: text;
+  color: transparent;
 }

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 // Couleurs en dur : les attributs SVG (fill) ne lisent pas toujours les variables CSS.
 // Dépenses en rouge, ventes en rose, bénéfice en vert (palette vérifiée sur le fond sombre, daltonisme compris).
-export const COULEURS = { depenses: "#f0524e", ventes: "#ff3db8", benefice: "#2db673" } as const;
+export const COULEURS = { depenses: "#f0524e", ventes: "#ff3db8", benefice: "#10b981" } as const;
 
 const SERIES = [
   { key: "depenses", label: "Dépenses", color: COULEURS.depenses },
