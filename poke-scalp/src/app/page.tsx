@@ -15,7 +15,7 @@ export default function Home() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col items-center justify-center gap-10 px-6 py-12 text-center">
       <div className="flex flex-col items-center gap-5">
-        <Image src="/logo-grand.webp" alt="Logo PokeScalp" width={411} height={358} unoptimized priority className="h-32 w-auto sm:h-40" />
+        <Image src="/logo-grand.webp" alt="Logo PokeScalp" width={411} height={358} unoptimized priority className="flotte h-32 w-auto sm:h-40" />
         <div>
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
             <NomApp />
