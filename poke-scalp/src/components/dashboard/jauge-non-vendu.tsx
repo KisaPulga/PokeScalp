@@ -1,9 +1,9 @@
 import { formatEuro, formatEuroSigne, formatPart } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-// Jauge du non-vendu : gris clair, et la part déjà couverte par le bénéfice en vert (couleur du bénéfice).
-const GRIS = "#9a9cab";
-const VERT = "#2db673";
+// Jauge du non-vendu : gris bleuté, et la part déjà couverte par le bénéfice en vert (couleur du bénéfice).
+const GRIS = "#64748b";
+const VERT = "var(--success)";
 
 // Ce qui n'est pas vendu (ouvert + restant), et combien le bénéfice en couvre déjà. Dashboard et accueil.
 export function JaugeNonVendu({

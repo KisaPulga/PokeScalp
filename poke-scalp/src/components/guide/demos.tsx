@@ -279,8 +279,8 @@ export function DemoHistorique() {
 // 7. Lire la barre des dépenses du dashboard.
 const PARTS = [
   { cle: "vendu", label: "Vendu", montant: 40, couleur: "#ff3db8", aide: "Ce que t'avaient coûté les articles déjà vendus." },
-  { cle: "ouvert", label: "Ouvert", montant: 25, couleur: "#f5f04a", aide: "Tes scellés et boosters ouverts : l'argent est dépensé, ils ne sont plus en stock." },
-  { cle: "restant", label: "Restant", montant: 35, couleur: "#ffaf40", aide: "Ce qui est encore dans ton stock ou ton classeur." },
+  { cle: "ouvert", label: "Ouvert", montant: 25, couleur: "#3b93ee", aide: "Tes scellés et boosters ouverts : l'argent est dépensé, ils ne sont plus en stock." },
+  { cle: "restant", label: "Restant", montant: 35, couleur: "#d4af37", aide: "Ce qui est encore dans ton stock ou ton classeur." },
 ];
 
 export function DemoDashboard() {

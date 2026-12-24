@@ -4,7 +4,7 @@ import { ArrowRightIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// Une partie du guide : encadré orange qu'on déplie, avec son numéro devant le titre.
+// Une partie du guide : encadré doré qu'on déplie, avec son numéro devant le titre.
 export function GuidePartie({ numero, titre, resume, children }: { numero: number; titre: string; resume: string; children: ReactNode }) {
   return (
     <details className="group/partie rounded-xl border border-primary/40 bg-card transition-colors open:border-primary/70 hover:border-primary/70">

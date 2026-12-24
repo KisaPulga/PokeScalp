@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0c11",
+  themeColor: "#0b0f1e",
   // Le contenu va jusqu'au bord de l'écran : la barre d'onglets se cale au-dessus de la barre d'accueil de l'iPhone.
   viewportFit: "cover",
 };

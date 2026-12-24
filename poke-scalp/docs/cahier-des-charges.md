@@ -42,8 +42,10 @@ Une vente Scalp ne peut jamais être liée à un achat Collection, et inversemen
 ## 4. Design
 
 Moderne, professionnel, épuré (dashboard financier / SaaS premium). Fond sombre, cartes légèrement contrastées,
-bordures discrètes, coins arrondis, typographie moderne. Vert = bénéfices, rouge = pertes, orange `#FFAF40` = éléments
-interactifs (décision du 2026-12-05, remplace bleu/violet). Parfaitement responsive, sans surcharge.
+bordures discrètes, coins arrondis, typographie moderne. Vert = bénéfices, rouge = pertes, or `#D4AF37` = éléments
+interactifs. **Décision du 2026-12-24 :** charte « Or divin » tirée du nouveau logo (bouclier doré, Arceus) : fond bleu nuit
+`#0B0F1E`, cartes `#12182B`, bordures `#1F2A44`, dégradé `#FFD700` → `#D4AF37` (ajout d'une opération, « + », barre du
+niveau), texte `#0B0F1E` sur l'or, émeraude `#10B981` pour les bénéfices ; variables dans `src/app/globals.css`. Parfaitement responsive, sans surcharge.
 
 - **Mobile (~390 px)** : utilisation au doigt, tableaux adaptés. **Décision du 2026-12-17 :** barre d'onglets en
   bas (Accueil, Stock, « + » d'ajout au milieu, Historique, Dashboard) à la place du menu burger ; Blocs, Profil,
@@ -198,10 +200,10 @@ Suppression : supprimer une vente supprime ses liens et libère le stock ; un ac
   + année (seulement les semaines du mois choisi, une semaine à cheval sur deux mois apparaît dans les deux) ;
   Mois → mois + année ; Année → année. Un seul graphique : dépenses, ventes et bénéfice en colonnes
   côte à côte (bénéfice sous zéro quand il est négatif). Couleurs : achats / dépenses en rouge, ventes en rose, vert réservé au bénéfice ; dans le tableau,
-  0 € reste blanc. Barre des dépenses : Vendu rose (#ff3db8, comme les ventes), Ouvert jaune, Restant dans l'orange de l'app (#ffaf40).
+  0 € reste blanc. Barre des dépenses : Vendu rose (#ff3db8, comme les ventes), Ouvert bleu (#3b93ee), Restant dans l'or de l'app (#d4af37).
 - **Niveaux** (**décision du 2026-12-22**) : 13 niveaux selon le bénéfice total depuis le début, tous flux confondus
-  (`src/lib/ranks.ts` : 10 € Magicarpe … 5 000 € Arceus). Encadré dans le profil (logo, barre de la couleur du niveau
-  actuel, bénéfice / seuil suivant) ; il ouvre /profil/niveaux : planche des 13, « Acquis » ou barre, retour à la page
+  (`src/lib/ranks.ts` : 10 € Magicarpe … 5 000 € Arceus). Encadré dans le profil (logo, carte de la couleur du niveau
+  actuel, barre dorée, bénéfice / seuil suivant) ; il ouvre /profil/niveaux : planche des 13, « Acquis » ou barre, retour à la page
   d'origine. Paliers revus : 1 000 Lugia, 1 500 Rayquaza, 2 000 Dialga, 3 000 Giratina, 4 000 Palkia (nouveau).
 - **Profil** : pseudo, infos du compte, export Excel (uniquement les opérations dont la source a
   `est_plateforme = true`), déconnexion.

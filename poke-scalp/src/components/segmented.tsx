@@ -7,7 +7,7 @@ export type SegmentOption<V extends string> = { value: V; label: string };
 const listClass = "inline-flex w-full items-center rounded-lg bg-muted p-[3px] sm:w-fit";
 const itemClass =
   "flex h-8 flex-1 items-center justify-center rounded-md border border-transparent px-2 text-sm sm:px-4 font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50";
-const activeClass = "border-input bg-input/30 text-foreground shadow-sm";
+const activeClass = "border-primary/40 bg-primary/12 text-primary shadow-sm";
 
 // Choix exclusif sous forme de boutons (formulaires).
 export function SegmentedControl<V extends string>({
@@ -75,7 +75,7 @@ export function SegmentedLinks<V extends string>({
             aria-current={active ? "page" : undefined}
             className={cn(
               itemClass,
-              "has-data-en-cours:border-input has-data-en-cours:bg-input/30 has-data-en-cours:text-foreground",
+              "has-data-en-cours:border-primary/40 has-data-en-cours:bg-primary/12 has-data-en-cours:text-primary",
               active && activeClass,
               active &&
                 "group-has-data-en-cours/segments:border-transparent group-has-data-en-cours/segments:bg-transparent group-has-data-en-cours/segments:text-muted-foreground group-has-data-en-cours/segments:shadow-none"

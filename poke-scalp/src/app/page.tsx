@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ChartColumnIcon, PackageIcon, UsersIcon } from "lucide-react";
+import { NomApp } from "@/components/layout/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -14,15 +15,17 @@ export default function Home() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col items-center justify-center gap-10 px-6 py-12 text-center">
       <div className="flex flex-col items-center gap-5">
-        <Image src="/logo-grand.webp" alt="Logo PokeScalp" width={160} height={160} unoptimized priority className="size-28 sm:size-36" />
+        <Image src="/logo-grand.webp" alt="Logo PokeScalp" width={411} height={358} unoptimized priority className="h-32 w-auto sm:h-40" />
         <div>
-          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">PokeScalp</h1>
-          <p className="mt-3 text-muted-foreground sm:text-lg">
+          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
+            <NomApp />
+          </h1>
+          <p className="mt-3 text-platine sm:text-lg">
             Le portefeuille de tes articles Pokémon : achats, ventes, stock et rentabilité au même endroit.
           </p>
         </div>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-          <Link href="/signin" className={cn(buttonVariants({ size: "lg" }), "h-11 px-6")}>
+          <Link href="/signin" className={cn(buttonVariants({ variant: "or", size: "lg" }), "h-11 px-6")}>
             Se connecter
           </Link>
           <Link href="/signup" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 px-6")}>

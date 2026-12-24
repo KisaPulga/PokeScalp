@@ -14,18 +14,18 @@ import { requireUser } from "@/server/services/user.service";
 export default function MainPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
-      <section className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/15 via-card to-card p-6 sm:p-8">
+      <section className="rounded-2xl border border-primary/35 bg-gradient-to-br from-primary/15 via-card to-card p-6 sm:p-8">
         <Suspense fallback={<Skeleton className="h-5 w-32" />}>
           <Salutation />
         </Suspense>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl">
           Suis tes achats et ventes Pokémon, <span className="text-primary">sans te perdre dans les chiffres</span>
         </h1>
-        <p className="mt-3 text-sm text-muted-foreground sm:text-base">
+        <p className="mt-3 text-sm text-platine sm:text-base">
           Ce que tu as payé, ce qu&apos;il te reste et ce que tu as vraiment gagné.
         </p>
         <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <Link href={NEW_OPERATION_HREF} className={cn(buttonVariants({ size: "lg" }), "col-span-2 h-11 sm:col-span-1")}>
+          <Link href={NEW_OPERATION_HREF} className={cn(buttonVariants({ variant: "or", size: "lg" }), "col-span-2 h-11 sm:col-span-1")}>
             <PlusIcon />
             Ajouter une opération
           </Link>

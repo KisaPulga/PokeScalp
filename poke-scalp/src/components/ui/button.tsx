@@ -7,7 +7,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        default: "bg-primary text-primary-foreground hover:bg-or-vif",
+        // Action principale (ajouter une opération) : dégradé or.
+        or: "fond-or border-primary bg-clip-border font-semibold text-primary-foreground shadow-[0_4px_20px_-6px_var(--primary)] hover:brightness-110",
         success: "bg-success text-success-foreground hover:bg-success/80",
         vente: "bg-vente text-vente-foreground hover:bg-vente/80",
         outline:

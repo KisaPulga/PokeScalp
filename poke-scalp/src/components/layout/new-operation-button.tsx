@@ -6,7 +6,7 @@ import { NEW_OPERATION_HREF } from "@/lib/navigation";
 
 export function NewOperationButton({ className }: { className?: string }) {
   return (
-    <Link href={NEW_OPERATION_HREF} prefetch className={cn(buttonVariants({ size: "lg" }), "w-full", className)}>
+    <Link href={NEW_OPERATION_HREF} prefetch className={cn(buttonVariants({ variant: "or", size: "lg" }), "w-full", className)}>
       <PlusIcon />
       Nouvelle opération
     </Link>
