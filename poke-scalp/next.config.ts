@@ -33,6 +33,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
+    // Vercel garde cette mémoire d'une mise en ligne à l'autre et ressortait l'ancien globals.css
+    // (V1.13.0 : boutons sans fond, anciennes couleurs). Chaque mise en ligne repart donc de zéro.
+    turbopackFileSystemCacheForBuild: false,
   },
   cacheComponents: true,
   // Pages personnelles gardées dans la mémoire du navigateur (jamais sur le serveur) : voir src/server/lectures.ts.
