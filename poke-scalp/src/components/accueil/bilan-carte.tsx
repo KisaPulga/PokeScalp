@@ -22,9 +22,9 @@ export function BilanCarte({
     <Card
       className={cn(
         "gap-4 rounded-2xl border p-4 ring-0 sm:p-5",
-        // Même halo que la carte du niveau, en vert ; le vert est réservé aux gains, donc carte neutre sinon.
+        // Même effet que la carte du niveau, en vert et avec un halo très léger ; le vert est réservé aux gains, donc carte neutre sinon.
         benefice > 0 &&
-          "border-success/50 bg-linear-to-br from-success/25 via-success/5 to-transparent shadow-[0_0_28px_-10px_var(--success)]"
+          "border-success/30 bg-linear-to-br from-success/20 via-success/5 to-transparent shadow-[0_0_20px_-10px_--alpha(var(--success)/35%)]"
       )}
     >
       <SegmentedControl options={optionsFlux(randomActif, "Total")} value={flux} onChange={setFlux} label="Flux affiché" />
