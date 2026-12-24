@@ -136,3 +136,17 @@
   background-clip: text;
   color: transparent;
 }
+/* Logo de la page d'accueil publique : léger va-et-vient vertical, coupé si le téléphone réduit les animations. */
+@utility flotte {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: flotte 2s ease-in-out infinite alternate;
+  }
+}
+@keyframes flotte {
+  from {
+    transform: translateY(4px);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
