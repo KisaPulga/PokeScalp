@@ -80,7 +80,7 @@ export const operationRepository = {
     return toutesLesLignes((from, to) =>
       supabase
         .from("operation_detail")
-        .select("id_serie, quantite_restante, afficher_collection")
+        .select("id_serie, quantite_restante")
         .eq("type_operation", "achat")
         .gt("quantite_restante", 0)
         .not("id_serie", "is", null)

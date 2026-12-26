@@ -254,9 +254,7 @@ export const operationService = {
     const { data, error } = await operationRepository.listQuantitesParSerie();
     throwIfDbError(error);
     return Object.fromEntries(
-      stockParSerie(
-        (data ?? []).map((l) => ({ id_serie: l.id_serie, quantite_restante: l.quantite_restante ?? 0, afficher: l.afficher_collection }))
-      )
+      stockParSerie((data ?? []).map((l) => ({ id_serie: l.id_serie, quantite_restante: l.quantite_restante ?? 0 })))
     );
   },
 
