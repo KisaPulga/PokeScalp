@@ -19,7 +19,7 @@ export type ListeQuery = {
 
 // Seulement ce que le stock affiche.
 const COLONNES_STOCK =
-  "id_operation, type_operation, flux, id_produit, produit_nom, nom_libre, type_libelle, sous_type_libelle, nom_libre_requis, id_gradation, gradation_libelle, note_gradation, label_gradation, id_serie, serie_libelle, image_url, image_affichee, photo_perso, photo_perso_dos, source_libelle, date_operation, quantite, quantite_restante, quantite_vendue, quantite_ouverte, afficher_collection, prix_unitaire";
+  "id_operation, type_operation, flux, id_produit, produit_nom, nom_libre, type_libelle, sous_type_libelle, nom_libre_requis, id_gradation, gradation_libelle, note_gradation, label_gradation, id_serie, serie_libelle, image_url, image_affichee, photo_perso, photo_perso_dos, source_libelle, date_operation, quantite, quantite_restante, quantite_vendue, quantite_ouverte, afficher_collection, langue, prix_unitaire";
 
 // Nettoie la recherche : les caractères spéciaux de PostgREST / LIKE sont retirés.
 function motifRecherche(recherche: string): string | null {
@@ -158,7 +158,7 @@ export const operationRepository = {
     let query = supabase
       .from("operation_detail")
       .select(
-        "id_operation, date_operation, created_at, quantite, prix_unitaire, quantite_restante, nom_libre, id_gradation, note_gradation, label_gradation, id_serie, source_libelle"
+        "id_operation, date_operation, created_at, quantite, prix_unitaire, quantite_restante, nom_libre, id_gradation, note_gradation, label_gradation, id_serie, langue, source_libelle"
       )
       .eq("type_operation", "achat")
       .eq("flux", params.flux)

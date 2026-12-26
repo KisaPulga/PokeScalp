@@ -1,6 +1,7 @@
 import { arrondi, beneficeVente } from "./fifo";
 import { libelleGradation } from "./gradation";
 import { TYPE_RANDOM } from "./labels";
+import { LANGUE_LABEL } from "./langue";
 import type { Views } from "@/types/database.types";
 
 type Detail = Views<"operation_detail">;
@@ -11,17 +12,24 @@ export function nomOperation(o: Pick<Detail, "produit_nom" | "nom_libre">): stri
 }
 
 // Ligne d'infos sous le nom : série · type · précision (ex. "ME05 · Scellé · ETB"),
+// la langue si ce n'est pas le français,
 // et pour une carte gradée la société, la note et le label (ex. "Carte · Gradée PSA 10").
 export function sousTitre(
   o: Pick<
     Detail,
-    "serie_libelle" | "type_libelle" | "sous_type_libelle" | "gradation_libelle" | "note_gradation" | "label_gradation"
+    "serie_libelle" | "type_libelle" | "sous_type_libelle" | "gradation_libelle" | "note_gradation" | "label_gradation" | "langue"
   >
 ): string {
   // Objet Random : le badge du flux le dit déjà.
   if (o.type_libelle === TYPE_RANDOM) return "";
   const gradation = libelleGradation(o);
-  return [o.serie_libelle, o.type_libelle, o.sous_type_libelle, gradation && `Gradée ${gradation}`]
+  return [
+    o.serie_libelle,
+    o.type_libelle,
+    o.sous_type_libelle,
+    gradation && `Gradée ${gradation}`,
+    o.langue !== "fr" && LANGUE_LABEL[o.langue],
+  ]
     .filter(Boolean)
     .join(" · ");
 }
@@ -43,6 +51,7 @@ export function valeursDepuisOperation(o: Detail, liens: { id_operation_achat: s
     id_gradation: o.id_gradation ?? "",
     note_gradation: o.note_gradation === null ? null : Number(o.note_gradation),
     label_gradation: o.label_gradation,
+    langue: o.langue,
     id_serie: o.id_serie ?? "",
     image_url: o.image_url,
     photo_perso: o.photo_perso,

@@ -61,7 +61,7 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
             Ou <Nom>Nouvelle opération</Nom> sur ordinateur, puis choisis <Nom>Achat</Nom>.
           </Etape>
           <Etape titre="Scalp ou Collection ?" />
-          <Etape titre="Choisis ton article">Son type, sa série, son produit.</Etape>
+          <Etape titre="Choisis ton article">Son type, sa langue, sa série, son produit.</Etape>
           <Etape titre="Quantité, prix, date, source">Le prix est celui d&apos;un seul article.</Etape>
         </Etapes>
         <Questions>
@@ -73,6 +73,10 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
           </Question>
           <Question titre="Ma carte est gradée">
             Choisis <Nom>Gradée</Nom>, puis la société et la note. Le prix de la gradation s&apos;ajoute au prix de la carte.
+          </Question>
+          <Question titre="Mon article est anglais ou japonais">
+            Change la <Nom>Langue</Nom>. En japonais, la liste montre les extensions japonaises ; leurs cartes ont un nom
+            anglais, mais tu peux aussi les chercher en français.
           </Question>
           <Question titre="Je veux mettre ma propre photo">
             <Nom>Ma photo</Nom> ouvre ton appareil photo ou ta galerie. <Nom>Catalogue</Nom> propose les images de la série.
@@ -100,7 +104,7 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
             à la main.
           </Question>
           <Question titre="Aucun achat n'est proposé">
-            Le flux, le produit et la série doivent être les mêmes qu&apos;à l&apos;achat, et la vente ne peut pas être datée
+            Le flux, le produit, la langue et la série doivent être les mêmes qu&apos;à l&apos;achat, et la vente ne peut pas être datée
             avant. Pour une carte, vérifie aussi le nom et la gradation.
           </Question>
           <Question titre="Je n'ai jamais noté l'achat">

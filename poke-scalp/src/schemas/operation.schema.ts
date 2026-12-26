@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PERIODES } from "@/lib/periode";
 import { choixPeriodeSchema } from "./periode.schema";
+import { LANGUES } from "@/lib/langue";
 import { estNoteValide } from "@/lib/gradation";
 import { PHOTO_PERSO, estPhotoValide } from "@/lib/photo";
 
@@ -30,6 +31,8 @@ export const operationSchema = z
     // Carte gradée : note sur 10 et Gold / Black Label (null = aucun).
     note_gradation: noteSchema.nullable(),
     label_gradation: labelSchema.nullable(),
+    // Langue de l'article : le japonais a ses propres extensions.
+    langue: z.enum(LANGUES),
     // Série / extension ("" = celle du produit, ou aucune).
     id_serie: z.union([z.uuid(), z.literal("")]),
     // Photo choisie (null = celle du produit).
@@ -94,6 +97,7 @@ export const achatsDisponiblesSchema = z.object({
   id_gradation: z.union([z.uuid(), z.literal("")]),
   note_gradation: noteSchema.nullable(),
   label_gradation: labelSchema.nullable(),
+  langue: z.enum(LANGUES),
   // "" = celle du produit, ou aucune.
   id_serie: z.union([z.uuid(), z.literal("")]),
   date_operation: z.iso.date(),

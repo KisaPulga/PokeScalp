@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import { ChevronDownIcon } from "lucide-react";
 import { grouperSeries, periodeBloc } from "@/lib/blocs";
+import { type Langue, seriesDeLangue } from "@/lib/langue";
 import { LienPrepare } from "@/components/lien-prepare";
+import { SegmentedControl } from "@/components/segmented";
 import { formatMois, pluriel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Tables } from "@/types/database.types";
@@ -12,15 +14,24 @@ import { SerieLogo, SerieSymbole } from "./serie-logo";
 type Bloc = Tables<"bloc">;
 type Serie = Tables<"serie">;
 
+const EXTENSIONS = [
+  { value: "fr", label: "Français / Anglais" },
+  { value: "ja", label: "Japonais" },
+] as const satisfies readonly { value: Langue; label: string }[];
+
 // Liste des blocs, du plus récent (en haut) au plus ancien ; chaque bloc se déplie sur ses extensions.
 // stock : nombre d'articles en stock par série (id_serie -> quantité).
 export function BlocsView({ blocs, series, stock }: { blocs: Bloc[]; series: Serie[]; stock: Record<string, number> }) {
-  const groupes = useMemo(() => grouperSeries(blocs, series), [blocs, series]);
+  // Les extensions japonaises ont leur propre liste.
+  const [langue, setLangue] = useState<(typeof EXTENSIONS)[number]["value"]>("fr");
+  const groupes = useMemo(() => grouperSeries(blocs, seriesDeLangue(series, langue)), [blocs, series, langue]);
   const [ouverts, setOuverts] = useState<string[]>([]);
   const basculer = (cle: string) => setOuverts((o) => (o.includes(cle) ? o.filter((c) => c !== cle) : [...o, cle]));
 
   return (
-    <ul className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
+      <SegmentedControl label="Extensions" options={EXTENSIONS} value={langue} onChange={setLangue} />
+      <ul className="flex flex-col gap-3">
       {groupes.map(({ bloc, series }) => {
         const cle = bloc?.id_bloc ?? "autres";
         const ouvert = ouverts.includes(cle);
@@ -94,6 +105,7 @@ export function BlocsView({ blocs, series, stock }: { blocs: Bloc[]; series: Ser
           </li>
         );
       })}
-    </ul>
+      </ul>
+    </div>
   );
 }

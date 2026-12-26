@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { Langue } from "@/lib/langue";
 import { type GenrePhoto, type PhotoCatalogue, filtrerPhotos } from "@/lib/photo";
 import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
 import type { PhotoPerso } from "@/hooks/use-photo-perso";
@@ -49,6 +50,7 @@ export function PhotoField({
   idSerie,
   serieNom,
   genre,
+  langue,
   rechercheInitiale,
   disabled,
   dos,
@@ -61,6 +63,7 @@ export function PhotoField({
   idSerie: string;
   serieNom: string | null;
   genre: GenrePhoto;
+  langue: Langue;
   rechercheInitiale: string;
   disabled?: boolean;
   dos?: PhotoPerso;
@@ -76,7 +79,7 @@ export function PhotoField({
   const [chargement, setChargement] = useState<Chargement | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const cle = `${idSerie}|${genre}`;
+  const cle = `${idSerie}|${genre}|${langue}`;
   const affichee = perso.apercu ?? value ?? photoProduit;
   const actuel = chargement?.cle === cle ? chargement : null;
 
@@ -85,7 +88,7 @@ export function PhotoField({
     setOuvert(true);
     if (actuel?.etat === "ok") return;
     startTransition(async () => {
-      const res = await photosSerieAction({ id_serie: idSerie, genre });
+      const res = await photosSerieAction({ id_serie: idSerie, genre, langue });
       setChargement(res.ok ? { cle, etat: "ok", photos: res.data } : { cle, etat: "erreur", message: res.error });
     });
   };

@@ -68,6 +68,8 @@ export type Database = {
           tcgplayer_group_id: number | null;
           tcgdex_complement: string | null;
           tcgplayer_complement: number | null;
+          // extension japonaise (sinon : extension française et anglaise)
+          japonaise: boolean;
         };
         Insert: {
           id_serie?: string;
@@ -82,6 +84,7 @@ export type Database = {
           tcgplayer_group_id?: number | null;
           tcgdex_complement?: string | null;
           tcgplayer_complement?: number | null;
+          japonaise?: boolean;
         };
         Update: {
           nom?: string;
@@ -95,6 +98,7 @@ export type Database = {
           tcgplayer_group_id?: number | null;
           tcgdex_complement?: string | null;
           tcgplayer_complement?: number | null;
+          japonaise?: boolean;
         };
         Relationships: [FK<"serie_id_bloc_fkey", "id_bloc", "bloc", "id_bloc">];
       };
@@ -166,6 +170,7 @@ export type Database = {
           photo_perso_dos: string | null;
           quantite_ouverte: number;
           afficher_collection: boolean;
+          langue: Database["public"]["Enums"]["langue_article"];
           created_at: string;
         };
         Insert: {
@@ -189,6 +194,7 @@ export type Database = {
           photo_perso_dos?: string | null;
           quantite_ouverte?: number;
           afficher_collection?: boolean;
+          langue?: Database["public"]["Enums"]["langue_article"];
         };
         Update: {
           flux?: Database["public"]["Enums"]["flux_operation"];
@@ -208,6 +214,7 @@ export type Database = {
           photo_perso_dos?: string | null;
           quantite_ouverte?: number;
           afficher_collection?: boolean;
+          langue?: Database["public"]["Enums"]["langue_article"];
         };
         Relationships: [
           FK<"operation_id_user_fkey", "id_user", "profil", "id_user">,
@@ -299,6 +306,7 @@ export type Database = {
           quantite_ouverte: number;
           // achat Collection d'une carte : false = seulement dans le Set, absente du stock
           afficher_collection: boolean;
+          langue: Database["public"]["Enums"]["langue_article"];
         };
         Relationships: [];
       };
@@ -357,6 +365,7 @@ export type Database = {
     };
     Enums: {
       type_operation: "achat" | "vente";
+      langue_article: "fr" | "en" | "ja";
       flux_operation: "scalp" | "collection" | "random";
       statut_produit: "pending" | "approved";
       role_groupe: "createur" | "membre";
@@ -383,6 +392,7 @@ type VenteArgs = {
   p_photo_perso: string | null;
   // [{ id_operation_achat, quantite }]
   p_liens: Json;
+  p_langue: Database["public"]["Enums"]["langue_article"];
 };
 
 type PublicSchema = Database["public"];

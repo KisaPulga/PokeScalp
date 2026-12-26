@@ -60,6 +60,8 @@ async function normaliser(values: OperationValues) {
     note_gradation: gradee ? values.note_gradation : null,
     // La base vérifie que la société propose bien ce label.
     label_gradation: gradee ? values.label_gradation : null,
+    // La base vérifie que l'extension est bien de cette langue.
+    langue: random ? "fr" : values.langue,
     // Sans série choisie : celle du produit (la base fait de même).
     id_serie: random ? null : values.id_serie || produit.id_serie,
   };
@@ -83,6 +85,7 @@ function venteArgs(v: ValeursNormalisees) {
     p_image_url: v.image_url,
     p_photo_perso: v.photo_perso,
     p_liens: v.liens,
+    p_langue: v.langue,
   };
 }
 
@@ -99,6 +102,7 @@ function achatData(v: ValeursNormalisees) {
     note_gradation: v.note_gradation,
     label_gradation: v.label_gradation,
     id_serie: v.id_serie,
+    langue: v.langue,
     image_url: v.image_url,
     photo_perso: v.photo_perso,
     prix_gradation: v.prix_gradation,
@@ -225,6 +229,7 @@ export const operationService = {
       label_gradation: o.label_gradation,
       id_serie: o.id_serie,
       serie_libelle: o.serie_libelle,
+      langue: o.langue,
       // Photo de l'utilisateur en priorité, sinon celle choisie dans le catalogue ou celle du produit.
       image_url: (o.photo_perso && photos.get(o.photo_perso)) || o.image_affichee,
       image_dos: (o.photo_perso_dos && photos.get(o.photo_perso_dos)) || null,
@@ -335,7 +340,8 @@ export const operationService = {
           (a.id_gradation ?? "") === gradation &&
           (a.note_gradation === null ? null : Number(a.note_gradation)) === note &&
           a.label_gradation === label &&
-          (a.id_serie ?? "") === serie
+          (a.id_serie ?? "") === serie &&
+          a.langue === input.langue
       )
       .map((a) => ({
         id_operation: a.id_operation,

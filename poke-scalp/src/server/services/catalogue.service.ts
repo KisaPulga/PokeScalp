@@ -18,7 +18,7 @@ export type ProduitOption = {
 };
 
 // Ce que les listes du formulaire utilisent.
-export type SerieOption = Pick<Tables<"serie">, "id_serie" | "nom" | "code" | "id_bloc" | "date_sortie">;
+export type SerieOption = Pick<Tables<"serie">, "id_serie" | "nom" | "code" | "id_bloc" | "date_sortie" | "japonaise">;
 export type BlocOption = Pick<Tables<"bloc">, "id_bloc" | "nom" | "ordre" | "en_cours">;
 
 export type Catalogue = {
@@ -74,7 +74,14 @@ export const catalogueService = {
       produits: enAttente.length > 0 ? [...produits, ...enAttente].sort((a, b) => a.nom.localeCompare(b.nom, "fr")) : produits,
       types,
       sources,
-      series: series.map(({ id_serie, nom, code, id_bloc, date_sortie }) => ({ id_serie, nom, code, id_bloc, date_sortie })),
+      series: series.map(({ id_serie, nom, code, id_bloc, date_sortie, japonaise }) => ({
+        id_serie,
+        nom,
+        code,
+        id_bloc,
+        date_sortie,
+        japonaise,
+      })),
       blocs: blocs.map(({ id_bloc, nom, ordre, en_cours }) => ({ id_bloc, nom, ordre, en_cours })),
       gradations,
     };

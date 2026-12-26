@@ -109,6 +109,7 @@ export function StockDetailDialog({
                   gradation: ligne.id_gradation,
                   note: ligne.note_gradation,
                   label: ligne.label_gradation,
+                  langue: ligne.langue,
                   serie: ligne.id_serie,
                   image: ligne.image_url,
                 })}

@@ -57,6 +57,7 @@ async function EnTete({ params }: Pick<Props, "params">) {
   const serie = await lireSerie(await idSerie(params));
   if (!serie) notFound();
   const infos = [
+    serie.japonaise && "Japonais",
     serie.bloc?.nom,
     serie.nb_cartes && pluriel(serie.nb_cartes, "carte"),
     serie.date_sortie && formatMois(serie.date_sortie),

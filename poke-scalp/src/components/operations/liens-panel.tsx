@@ -10,6 +10,7 @@ import { formatDate, formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getAchatsDisponiblesAction } from "@/server/actions/operation.action";
 import type { LabelGradation } from "@/lib/gradation";
+import type { Langue } from "@/lib/langue";
 import type { Enums } from "@/types/database.types";
 
 type Criteres = {
@@ -20,6 +21,7 @@ type Criteres = {
   id_gradation: string;
   note_gradation: number | null;
   label_gradation: LabelGradation | null;
+  langue: Langue;
   // Série de la vente ("" = aucune).
   id_serie: string;
   date_operation: string;

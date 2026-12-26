@@ -21,6 +21,7 @@ import type { Lien } from "@/lib/fifo";
 import { aujourdhui, formatEuro } from "@/lib/format";
 import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation } from "@/lib/gradation";
 import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_AUTRE, TYPE_LABEL, TYPE_RANDOM } from "@/lib/labels";
+import { type Langue, memesExtensions, seriesDeLangue } from "@/lib/langue";
 import { PHOTO_AVANT, PHOTO_DOS, type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
 import { revenir } from "@/lib/parcours";
 import { avecRedirection } from "@/lib/redirection";
@@ -29,6 +30,7 @@ import { decomposerType, precisionsDe, produitCorrespond, typesPrincipaux } from
 import { createOperationAction, createProduitAction, updateOperationAction } from "@/server/actions/operation.action";
 import { FLUX, TYPES_OPERATION, operationSchema, type OperationValues } from "@/schemas/operation.schema";
 import type { Catalogue, ProduitOption } from "@/server/services/catalogue.service";
+import { LangueField } from "./langue-field";
 import { LiensPanel } from "./liens-panel";
 import { PhotoField } from "./photo-field";
 import { ProduitCombobox, produitLabel } from "./produit-combobox";
@@ -134,6 +136,7 @@ export function OperationForm({
     idGradation,
     noteGradation,
     labelGradation,
+    langue,
     idSerie,
     imageUrl,
     quantite,
@@ -153,6 +156,7 @@ export function OperationForm({
       "id_gradation",
       "note_gradation",
       "label_gradation",
+      "langue",
       "id_serie",
       "image_url",
       "quantite",
@@ -183,21 +187,29 @@ export function OperationForm({
   // Gold / Black Label : seulement pour les sociétés qui le proposent (ex. CCC).
   const avecLabel = catalogue.gradations.find((g) => g.id_gradation === idGradation)?.avec_label ?? false;
   const precisions = useMemo(() => precisionsDe(catalogue.types, typeItem), [catalogue.types, typeItem]);
-  // Produits proposés pour un type, une précision et une série.
+  // Extensions de la langue choisie : le japonais a les siennes.
+  const series = useMemo(() => seriesDeLangue(catalogue.series, langue), [catalogue.series, langue]);
+  // Produits proposés pour un type, une précision, une langue et une série (sans série : ceux des extensions de la langue).
   const candidats = useCallback(
-    (principal: string, prec: string, serie: string) =>
-      produitsPourSerie(
-        produits.filter((p) => produitCorrespond(catalogue.types, p.id_type_item, principal, prec)),
+    (principal: string, prec: string, serie: string, l: Langue) => {
+      const extensions = new Set(seriesDeLangue(catalogue.series, l).map((s) => s.id_serie));
+      return produitsPourSerie(
+        produits.filter(
+          (p) =>
+            produitCorrespond(catalogue.types, p.id_type_item, principal, prec) &&
+            (!p.id_serie || extensions.has(p.id_serie))
+        ),
         serie
-      ),
-    [produits, catalogue.types]
+      );
+    },
+    [produits, catalogue.types, catalogue.series]
   );
   const produitChoisi = produits.find((p) => p.id_produit === idProduit) ?? null;
   // Le produit déjà choisi reste proposé (ex. modification d'un ancien achat sans série).
   const produitsDuType = useMemo(() => {
-    const liste = candidats(typeItem, precision, idSerie);
+    const liste = candidats(typeItem, precision, idSerie, langue);
     return produitChoisi && !liste.includes(produitChoisi) ? [produitChoisi, ...liste] : liste;
-  }, [candidats, typeItem, precision, idSerie, produitChoisi]);
+  }, [candidats, typeItem, precision, idSerie, langue, produitChoisi]);
   // Cartes : un seul produit générique ("Carte"), choisi d'office ; le champ Produit serait redondant.
   const produitImplicite = nomLibreRequis && produitsDuType.length === 1 && produitChoisi !== null;
   // Série de l'article : celle choisie, sinon celle du produit (photos proposées dans son catalogue).
@@ -225,6 +237,12 @@ export function OperationForm({
   // Nouveau type ou nouvelle précision : on garde le produit s'il correspond encore, sinon on le retire.
   const choisirType = (principal: string, nouvellePrecision: string) => {
     setType({ principal, precision: nouvellePrecision });
+    // « Autre » n'a pas de langue : on revient au français, et une extension japonaise est retirée.
+    const autre = catalogue.types.find((t) => t.id_type_item === principal)?.libelle === TYPE_AUTRE;
+    const nouvelleLangue = autre ? "fr" : langue;
+    const serie = memesExtensions(nouvelleLangue, langue) ? idSerie : "";
+    setValue("langue", nouvelleLangue);
+    setValue("id_serie", serie);
     // Loose / gradée ne concerne que les cartes : on repart de "loose" en changeant de type.
     if (principal !== typeItem) {
       setValue("gradee", false);
@@ -234,7 +252,7 @@ export function OperationForm({
       // Une photo de carte ne convient pas à un produit scellé (et inversement).
       setValue("image_url", null);
     }
-    ajusterProduit(principal, nouvellePrecision, idSerie);
+    ajusterProduit(principal, nouvellePrecision, serie, nouvelleLangue);
   };
 
   // Entrer dans Random ou en sortir change d'article : on repart d'un article vide (quantité, prix, date gardés).
@@ -242,6 +260,7 @@ export function OperationForm({
     if ((nouveau === "random") !== estRandom) {
       choisirType(nouveau === "random" ? (produitRandom?.id_type_item ?? "") : "", "");
       setValue("id_produit", nouveau === "random" ? (produitRandom?.id_produit ?? "") : "");
+      setValue("langue", "fr");
       setValue("id_serie", "");
       setValue("nom_libre", "");
       photoDos.retirer();
@@ -253,8 +272,8 @@ export function OperationForm({
 
   // Type ou série changé : le produit est gardé s'il correspond encore ; sinon il est choisi d'office
   // quand c'est évident (ex. Scellé + ETB + 30ᵉ Anniversaire -> « ETB 30ᵉ Anniversaire »), ou retiré.
-  const ajusterProduit = (principal: string, prec: string, serie: string) => {
-    const liste = candidats(principal, prec, serie);
+  const ajusterProduit = (principal: string, prec: string, serie: string, l: Langue) => {
+    const liste = candidats(principal, prec, serie, l);
     if (produitChoisi && liste.includes(produitChoisi)) return;
     const libelleType = catalogue.types.find((t) => t.id_type_item === (prec || principal))?.libelle ?? null;
     const serieNom = catalogue.series.find((s) => s.id_serie === serie)?.nom ?? null;
@@ -264,7 +283,20 @@ export function OperationForm({
 
   const choisirSerie = (serie: string) => {
     setValue("id_serie", serie);
-    ajusterProduit(typeItem, precision, serie);
+    ajusterProduit(typeItem, precision, serie, langue);
+  };
+
+  // Vers le japonais (ou depuis) : les extensions changent, la série est à rechoisir. La photo d'une carte est celle
+  // de son ancienne langue : elle est retirée aussi (jamais la photo prise par l'utilisateur).
+  const choisirLangue = (nouvelle: Langue) => {
+    const memes = memesExtensions(nouvelle, langue);
+    setValue("langue", nouvelle);
+    if (!memes || estCarte) setValue("image_url", null);
+    if (memes) return;
+    // Nom rempli par la photo du catalogue : c'est celui de l'ancienne carte. Un nom écrit à la main est gardé.
+    if (estCarte && imageUrl) setValue("nom_libre", "");
+    setValue("id_serie", "");
+    ajusterProduit(typeItem, precision, "", nouvelle);
   };
 
   // Un produit rattaché à une série (ex. ETB Nuit Noire) pré-remplit la série de l'opération.
@@ -369,8 +401,8 @@ export function OperationForm({
 
       {verrouille && (
         <p className="text-sm text-muted-foreground">
-          Cet achat est déjà lié à des ventes : son flux, son produit, son nom, sa gradation et sa série ne peuvent plus
-          changer.
+          Cet achat est déjà lié à des ventes : son flux, son produit, son nom, sa gradation, sa langue et sa série ne
+          peuvent plus changer.
         </p>
       )}
 
@@ -403,6 +435,10 @@ export function OperationForm({
         )}
       </div>
 
+      {typeItem && !estAutre && !estRandom && (
+        <LangueField value={langue} onChange={choisirLangue} disabled={verrouille} />
+      )}
+
       <Field className={estRandom ? "hidden" : undefined}>
         <FieldLabel htmlFor="id_serie">Série (facultatif)</FieldLabel>
         <Controller
@@ -411,7 +447,7 @@ export function OperationForm({
           render={({ field }) => (
             <SerieCombobox
               id="id_serie"
-              series={catalogue.series}
+              series={series}
               blocs={catalogue.blocs}
               value={field.value}
               onChange={choisirSerie}
@@ -493,6 +529,7 @@ export function OperationForm({
           serieNom={catalogue.series.find((s) => s.id_serie === idSerieEffective)?.nom ?? null}
           sansCatalogue={estRandom}
           genre={estCarte ? "carte" : "scelle"}
+          langue={langue}
           // Le premier mot du nom de la carte (ex. « Dracaufeu ») suffit à la retrouver.
           rechercheInitiale={estCarte ? (nomLibre.trim().split(/\s+/)[0] ?? "") : ""}
           // Achat d'une carte : photo de l'avant et du dos.
@@ -686,6 +723,7 @@ export function OperationForm({
             id_gradation: carteGradee ? idGradation : "",
             note_gradation: carteGradee ? noteGradation : null,
             label_gradation: carteGradee && avecLabel ? labelGradation : null,
+            langue,
             id_serie: idSerieEffective,
             date_operation: dateOperation,
             id_vente: enModification ? mode.id : undefined,
@@ -713,7 +751,7 @@ export function OperationForm({
       <ProduitDialog
         open={dialogOuvert}
         onOpenChange={setDialogOuvert}
-        catalogue={catalogue}
+        catalogue={{ ...catalogue, series }}
         defaultNom={produitChoisi ? "" : recherche}
         defaultTypeItem={typeItem}
         defaultPrecision={precision}

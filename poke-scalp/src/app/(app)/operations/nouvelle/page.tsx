@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { NouvelleVisite } from "@/components/forms/nouvelle-visite";
 import { OperationForm } from "@/components/operations/operation-form";
 import { estNoteValide } from "@/lib/gradation";
+import { LANGUES, langueDeSerie } from "@/lib/langue";
 import { SOURCE_BOOSTER, TYPE_RANDOM } from "@/lib/labels";
 import { estPhotoValide } from "@/lib/photo";
 import { cheminRetour } from "@/lib/url";
@@ -21,6 +22,7 @@ const prefillSchema = z.object({
   gradation: z.uuid().optional().catch(undefined),
   note: z.coerce.number().refine(estNoteValide).optional().catch(undefined),
   label: z.enum(["gold", "black"]).optional().catch(undefined),
+  langue: z.enum(LANGUES).catch("fr"),
   serie: z.uuid().optional().catch(undefined),
   image: z.string().refine(estPhotoValide).optional().catch(undefined),
   // Depuis l'onglet « Set » : une carte (le produit générique « Carte » est choisi d'office).
@@ -79,6 +81,7 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
     id_gradation: gradation?.id_gradation ?? "",
     note_gradation: gradation ? (prefill.note ?? null) : null,
     label_gradation: gradation?.avec_label ? (prefill.label ?? null) : null,
+    langue: langueDeSerie(serie, prefill.langue),
     id_serie: serie?.id_serie ?? "",
     image_url: prefill.image ?? null,
     photo_perso: null,
