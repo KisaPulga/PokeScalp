@@ -20,7 +20,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           }
         />
         {/* sur mobile, le bas laisse la place à la barre d'onglets (et à la barre d'accueil de l'iPhone) */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:px-8 lg:pt-8 lg:pb-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] bas:pt-4 bas:pb-[calc(1rem+env(safe-area-inset-bottom))] lg:px-8 lg:pt-8 lg:pb-8">
           {children}
         </main>
       </div>

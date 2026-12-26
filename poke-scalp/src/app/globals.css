@@ -11,6 +11,13 @@
  */
 
 @custom-variant dark (&:is(.dark *));
+/* Écran très bas (petite fenêtre sur ordinateur, téléphone couché) : la barre d'onglets passe dans le menu du haut.
+   Seuil plus haut à la souris : un petit téléphone tenu droit garde toujours sa barre du bas. */
+@custom-variant bas {
+  @media (width < 64rem) and (((height <= 560px) and (pointer: fine)) or (height <= 450px)) {
+    @slot;
+  }
+}
 
 @theme inline {
   --color-background: var(--background);

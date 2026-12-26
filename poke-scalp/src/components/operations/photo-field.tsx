@@ -209,7 +209,7 @@ export function PhotoField({
       {/* Téléphone : dans la page, qui défile normalement. La recherche reste collée sous l'en-tête. */}
       {ouvert && !grandEcran && (
         <section ref={versCatalogue} aria-label="Choisir une photo" className="flex scroll-mt-16 flex-col gap-3 rounded-xl border border-border p-3">
-          <div className="sticky top-14 z-10 -mx-3 -mt-3 flex flex-col gap-2 rounded-t-xl bg-background px-3 pt-3 pb-2 shadow-[0_1px_0_var(--border)]">
+          <div className="sticky top-14 bas:top-12 z-10 -mx-3 -mt-3 flex flex-col gap-2 rounded-t-xl bg-background px-3 pt-3 pb-2 shadow-[0_1px_0_var(--border)]">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-medium">Choisir une photo</p>
