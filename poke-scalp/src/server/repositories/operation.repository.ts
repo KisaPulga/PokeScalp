@@ -176,6 +176,12 @@ export const operationRepository = {
     return supabase.from("operation").insert(data).select("id_operation").single();
   },
 
+  // Tous ou aucun : une seule requête.
+  async insertAchats(data: TablesInsert<"operation">[]) {
+    const supabase = await createClient();
+    return supabase.from("operation").insert(data);
+  },
+
   async updateAchat(id: string, data: TablesUpdate<"operation">) {
     const supabase = await createClient();
     return supabase.from("operation").update(data).eq("id_operation", id).select("id_operation").single();

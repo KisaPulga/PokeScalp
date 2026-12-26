@@ -6,6 +6,7 @@ import Link from "next/link";
 import { PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { SetCompletButton } from "@/components/blocs/set-complet-button";
 import { SegmentedControl } from "@/components/segmented";
 import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
 import { type PhotoCatalogue, filtrerPhotos, nomDeCarte } from "@/lib/photo";
@@ -29,6 +30,7 @@ export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; l
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<Filtre>("toutes");
   const etat = useMemo(() => etatDuSet(cartes, lots), [cartes, lots]);
+  const manquantes = useMemo(() => etat.cartes.filter((c) => c.quantite === 0).map((c) => c.id), [etat]);
   const visibles = useMemo(() => {
     const trouvees = new Set(filtrerPhotos(etat.cartes, recherche).map((c) => c.id));
     return etat.cartes.filter(
@@ -52,8 +54,9 @@ export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; l
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-xl border border-border bg-card p-4">
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
         <Progression libelle="Cartes du set en stock" possedees={etat.possedees} total={cartes.length} />
+        <SetCompletButton idSerie={idSerie} manquantes={manquantes} />
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">

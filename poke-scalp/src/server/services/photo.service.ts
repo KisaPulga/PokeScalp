@@ -156,7 +156,16 @@ type Serie = Pick<
   "nom" | "japonaise" | "tcgdex_id" | "tcgplayer_group_id" | "tcgdex_complement" | "tcgplayer_complement"
 >;
 
+// Photo à enregistrer pour une carte : celle de TCGdex, ou celle de secours si TCGdex l'annonce sans l'avoir en ligne.
+async function photoEnLigne({ url, secours }: PhotoCatalogue): Promise<string> {
+  if (!secours) return url;
+  const reponse = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(5_000) }).catch(() => null);
+  return reponse && !reponse.ok ? secours : url;
+}
+
 export const photoService = {
+  photoEnLigne,
+
   // langue : français ou anglais ; une extension japonaise n'a que des cartes japonaises.
   async catalogue(idSerie: string, genre: GenrePhoto, langue: Langue = "fr"): Promise<PhotoCatalogue[]> {
     const serie = await catalogueService.getSerie(idSerie);
