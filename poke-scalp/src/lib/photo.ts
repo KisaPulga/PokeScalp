@@ -23,6 +23,8 @@ export type PhotoCatalogue = {
   // Numéro de la carte dans l'extension (ex. 001), absent pour un produit scellé.
   numero: string | null;
   url: string;
+  // Autre nom de la carte, pour la recherche (nom français d'une carte japonaise, nom anglais d'une carte anglaise).
+  alias?: string;
   // Sous-set de l'extension (ex. « Collection Classique »), absent pour les cartes principales.
   sous_set?: string;
   // Photo TCGplayer à utiliser si celle de TCGdex ne se charge pas.
@@ -43,7 +45,7 @@ export function filtrerPhotos(photos: PhotoCatalogue[], recherche: string): Phot
   return photos.filter((p) => {
     // Le numéro est aussi cherchable sans ses zéros (001 -> 1).
     const numero = p.numero ? `${p.numero} ${p.numero.replace(/^0+(?=\d)/, "")}` : "";
-    const texte = normaliser(`${p.nom} ${numero} ${p.sous_set ?? ""}`);
+    const texte = normaliser(`${p.nom} ${p.alias ?? ""} ${numero} ${p.sous_set ?? ""}`);
     return mots.every((m) => texte.includes(m));
   });
 }

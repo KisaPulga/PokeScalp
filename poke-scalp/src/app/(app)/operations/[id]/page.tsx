@@ -82,6 +82,7 @@ export default async function OperationPage({ params, searchParams }: PageProps<
                   gradation: o.id_gradation,
                   note: o.note_gradation,
                   label: o.label_gradation,
+                  langue: o.langue,
                   serie: o.id_serie,
                   image: o.image_affichee,
                 })}

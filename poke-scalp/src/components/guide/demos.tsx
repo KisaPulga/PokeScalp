@@ -77,9 +77,9 @@ export function DemoPrincipe() {
 
 // 2. Ce que le formulaire demande selon le type d'article.
 const TYPES = [
-  { value: "scelle", label: "Scellé", champs: ["Précision (ETB, Display…)", "Série", "Produit"], note: "Choisis la série : le produit se remplit souvent tout seul." },
-  { value: "booster", label: "Booster", champs: ["Série", "Produit"], note: "Le plus rapide : la série, puis le produit." },
-  { value: "carte", label: "Carte", champs: ["Série", "Nom de la carte", "Photo", "Loose ou gradée"], note: "Choisis sa photo dans le catalogue : le nom se remplit tout seul." },
+  { value: "scelle", label: "Scellé", champs: ["Précision (ETB, Display…)", "Langue", "Série", "Produit"], note: "Choisis la série : le produit se remplit souvent tout seul." },
+  { value: "booster", label: "Booster", champs: ["Langue", "Série", "Produit"], note: "Le plus rapide : la série, puis le produit." },
+  { value: "carte", label: "Carte", champs: ["Langue", "Série", "Nom de la carte", "Photo", "Loose ou gradée"], note: "Choisis sa photo dans le catalogue : le nom se remplit tout seul." },
   { value: "autre", label: "Autre", champs: ["Article"], note: "Écris simplement le nom de ton article." },
 ] as const;
 

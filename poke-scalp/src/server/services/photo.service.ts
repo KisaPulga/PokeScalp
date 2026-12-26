@@ -1,6 +1,8 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { z } from "zod";
+import { nomFrancais } from "../noms-pokemon";
+import type { Langue } from "@/lib/langue";
 import { imagesTcgplayer } from "@/lib/images-cartes";
 import { type GenrePhoto, type PhotoCatalogue, separerCartesLettres } from "@/lib/photo";
 import { BusinessError } from "../error";
@@ -8,7 +10,8 @@ import { catalogueService } from "./catalogue.service";
 
 // Catalogues publics de photos, gardés en cache quelques jours (ils changent rarement) :
 // - TCGdex : les cartes de chaque extension, en français (en anglais si l'image française manque) ;
-// - TCGplayer (via tcgcsv.com) : les produits scellés, et les cartes des extensions absentes de TCGdex.
+// - TCGplayer (via tcgcsv.com) : les produits scellés, les cartes des extensions absentes de TCGdex,
+//   et tout le catalogue japonais (noms en anglais).
 
 const carteTcgdexSchema = z.object({ id: z.string(), localId: z.string(), name: z.string(), image: z.string().optional() });
 const setTcgdexSchema = z.object({ name: z.string().optional(), cards: z.array(carteTcgdexSchema) });
@@ -22,7 +25,8 @@ const produitTcgplayerSchema = z.object({
 const groupeTcgplayerSchema = z.object({ results: z.array(produitTcgplayerSchema) });
 
 type SetTcgdex = z.infer<typeof setTcgdexSchema>;
-type ProduitTcgplayer = { id: string; nom: string; numero: string | null; url: string };
+// carte : a des caractéristiques de carte (rareté, type...). Les vieilles cartes japonaises n'ont pas de numéro.
+type ProduitTcgplayer = { id: string; nom: string; numero: string | null; carte: boolean; url: string };
 
 async function lireJson(url: string): Promise<unknown> {
   // tcgcsv.com refuse les requêtes sans User-Agent.
@@ -37,16 +41,21 @@ async function setTcgdex(langue: "fr" | "en", idSet: string): Promise<SetTcgdex>
   return setTcgdexSchema.parse(await lireJson(`https://api.tcgdex.net/v2/${langue}/sets/${encodeURIComponent(idSet)}`));
 }
 
-async function produitsTcgplayer(idGroupe: number): Promise<ProduitTcgplayer[]> {
+// Catalogues TCGplayer : Pokémon, et Pokémon Japon.
+const TCGPLAYER_MONDE = 3;
+const TCGPLAYER_JAPON = 85;
+
+async function produitsTcgplayer(idGroupe: number, categorie = TCGPLAYER_MONDE): Promise<ProduitTcgplayer[]> {
   "use cache";
   cacheLife("days");
-  const data = groupeTcgplayerSchema.parse(await lireJson(`https://tcgcsv.com/tcgplayer/3/${idGroupe}/products`));
+  const data = groupeTcgplayerSchema.parse(await lireJson(`https://tcgcsv.com/tcgplayer/${categorie}/${idGroupe}/products`));
   return data.results
     .filter((p) => p.imageUrl)
     .map((p) => ({
       id: String(p.productId),
       nom: p.name,
       numero: p.extendedData?.find((e) => e.name === "Number")?.value ?? null,
+      carte: (p.extendedData ?? []).some((e) => e.name !== "Description"),
       url: `https://tcgplayer-cdn.tcgplayer.com/product/${p.productId}_400w.jpg`,
     }));
 }
@@ -66,9 +75,14 @@ const SET_VIDE: SetTcgdex = { cards: [] };
 // Les codes à gratter et les cartons de revendeur ne sont pas des articles qu'on achète en boutique.
 const SCELLE_EXCLU = /^Code Card|\bCase\b/i;
 
-// Cartes d'un set : TCGdex (noms français, image française sinon anglaise), et pour les cartes sans image
+// Cartes d'un set : TCGdex (noms français, image française sinon anglaise ; pour un article anglais, image anglaise
+// et nom anglais en plus dans la recherche), et pour les cartes sans image
 // la photo TCGplayer de même nom. Sans TCGdex : les cartes TCGplayer.
-async function cartesDuSet(idTcgdex: string | null, idGroupe: number | null): Promise<{ nom?: string; cartes: PhotoCatalogue[] }> {
+async function cartesDuSet(
+  idTcgdex: string | null,
+  idGroupe: number | null,
+  langue: Langue
+): Promise<{ nom?: string; cartes: PhotoCatalogue[] }> {
   const produits = async () => (idGroupe ? await ouVide(produitsTcgplayer(idGroupe), []) : []);
   let nom: string | undefined;
   if (idTcgdex) {
@@ -83,11 +97,13 @@ async function cartesDuSet(idTcgdex: string | null, idGroupe: number | null): Pr
       (await produits()).filter((p) => p.numero !== null)
     );
     const photos = cartes.flatMap((c, i): PhotoCatalogue[] => {
-      const image = c.image ?? anglaises.get(c.localId)?.image;
+      const anglaise = anglaises.get(c.localId);
       const secours = tcgplayer[i];
+      const image = langue === "en" ? (anglaise?.image ?? (secours ? undefined : c.image)) : (c.image ?? anglaise?.image);
       const url = image ? `${image}/low.webp` : secours;
       if (!url) return [];
-      return [{ id: c.id, nom: c.name, numero: c.localId, url, ...(image && secours ? { secours } : {}) }];
+      const alias = langue === "en" && anglaise && anglaise.name !== c.name ? { alias: anglaise.name } : {};
+      return [{ id: c.id, nom: c.name, numero: c.localId, url, ...alias, ...(image && secours ? { secours } : {}) }];
     });
     if (photos.length > 0) return { nom, cartes: photos };
   }
@@ -98,11 +114,11 @@ async function cartesDuSet(idTcgdex: string | null, idGroupe: number | null): Pr
 }
 
 // Cartes de l'extension, puis celles de son sous-set (Collection Classique, Galerie de Dresseurs...).
-async function photosCartes(serie: Serie): Promise<PhotoCatalogue[]> {
+async function photosCartes(serie: Serie, langue: Langue): Promise<PhotoCatalogue[]> {
   const [principal, complement] = await Promise.all([
-    cartesDuSet(serie.tcgdex_id, serie.tcgplayer_group_id),
+    cartesDuSet(serie.tcgdex_id, serie.tcgplayer_group_id, langue),
     serie.tcgdex_complement || serie.tcgplayer_complement
-      ? cartesDuSet(serie.tcgdex_complement, serie.tcgplayer_complement)
+      ? cartesDuSet(serie.tcgdex_complement, serie.tcgplayer_complement, langue)
       : { nom: undefined, cartes: [] },
   ]);
   // « Collection Classique 30ᵉ Anniversaire » -> « Collection Classique ».
@@ -112,22 +128,46 @@ async function photosCartes(serie: Serie): Promise<PhotoCatalogue[]> {
   return [...numerotees, ...complement.cartes.map((c) => ({ ...c, sous_set: sousSet })), ...lettres];
 }
 
-async function photosScelles(idGroupe: number | null): Promise<PhotoCatalogue[]> {
+// « Charizard ex - 201/165 » -> « Charizard ex » (le numéro est affiché à part).
+const NUMERO_DANS_NOM = /\s+-\s+[A-Z]*\d[\w-]*(\/[\w-]+)?(?=\s|$)/;
+const rangNumero = (numero: string | null) => Number(numero?.match(/\d+/)?.[0] ?? Infinity);
+
+// Cartes d'une extension japonaise, dans l'ordre des numéros. Leur nom est en anglais : le nom français du Pokémon
+// sert aussi à la recherche.
+async function photosCartesJaponaises(idGroupe: number | null): Promise<PhotoCatalogue[]> {
   if (!idGroupe) return [];
-  return (await ouVide(produitsTcgplayer(idGroupe), [])).filter((p) => p.numero === null && !SCELLE_EXCLU.test(p.nom));
+  return (await ouVide(produitsTcgplayer(idGroupe, TCGPLAYER_JAPON), []))
+    .filter((p) => p.carte)
+    .sort((a, b) => rangNumero(a.numero) - rangNumero(b.numero) || a.nom.localeCompare(b.nom))
+    .map((p) => {
+      const nom = p.nom.replace(NUMERO_DANS_NOM, "");
+      const alias = nomFrancais(nom);
+      return { id: p.id, nom, numero: p.numero, url: p.url, ...(alias ? { alias } : {}) };
+    });
+}
+
+async function photosScelles(idGroupe: number | null, categorie = TCGPLAYER_MONDE): Promise<PhotoCatalogue[]> {
+  if (!idGroupe) return [];
+  return (await ouVide(produitsTcgplayer(idGroupe, categorie), [])).filter((p) => (categorie === TCGPLAYER_JAPON ? !p.carte : p.numero === null) && !SCELLE_EXCLU.test(p.nom));
 }
 
 type Serie = Pick<
   NonNullable<Awaited<ReturnType<typeof catalogueService.getSerie>>>,
-  "nom" | "tcgdex_id" | "tcgplayer_group_id" | "tcgdex_complement" | "tcgplayer_complement"
+  "nom" | "japonaise" | "tcgdex_id" | "tcgplayer_group_id" | "tcgdex_complement" | "tcgplayer_complement"
 >;
 
 export const photoService = {
-  async catalogue(idSerie: string, genre: GenrePhoto): Promise<PhotoCatalogue[]> {
+  // langue : français ou anglais ; une extension japonaise n'a que des cartes japonaises.
+  async catalogue(idSerie: string, genre: GenrePhoto, langue: Langue = "fr"): Promise<PhotoCatalogue[]> {
     const serie = await catalogueService.getSerie(idSerie);
     if (!serie) throw new BusinessError("Série introuvable");
+    if (serie.japonaise) {
+      return genre === "carte"
+        ? photosCartesJaponaises(serie.tcgplayer_group_id)
+        : photosScelles(serie.tcgplayer_group_id, TCGPLAYER_JAPON);
+    }
     return genre === "carte"
-      ? photosCartes(serie)
+      ? photosCartes(serie, langue)
       : photosScelles(serie.tcgplayer_group_id);
   },
 };

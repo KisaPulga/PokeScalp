@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ChevronDownIcon, PackageIcon, PackageOpenIcon, SearchIcon, XIcon } from "lucide-react";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { Drapeau } from "@/components/drapeau";
 import { ArticlePhoto } from "@/components/article-photo";
 import { EmptyState } from "@/components/empty-state";
 import { SegmentedControl } from "@/components/segmented";
@@ -274,7 +275,10 @@ function LigneTuile({ ligne, avecFlux, onClick }: { ligne: LigneStock; avecFlux:
             {/* Random : le badge du flux suffit. */}
             {ligne.flux !== "random" && [ligne.type_libelle, ligne.sous_type_libelle, libelleGradation(ligne)].filter(Boolean).join(" · ")}
           </span>
-          {avecFlux && <FluxBadge flux={ligne.flux} />}
+          <span className="flex shrink-0 items-center gap-1.5">
+            {ligne.langue !== "fr" && <Drapeau langue={ligne.langue} />}
+            {avecFlux && <FluxBadge flux={ligne.flux} />}
+          </span>
         </span>
         <span className="mt-1 line-clamp-2 text-sm font-medium">{ligne.nom}</span>
         {/* Bas de la card : prix à gauche, photo à droite dans tout l'espace libre (sans agrandir la card). */}

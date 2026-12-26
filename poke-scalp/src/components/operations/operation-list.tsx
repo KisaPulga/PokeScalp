@@ -2,6 +2,7 @@ import { ChevronRightIcon } from "lucide-react";
 import { LienPrepare } from "@/components/lien-prepare";
 import { formatDate, formatEuro, formatEuroSigne } from "@/lib/format";
 import { TYPE_AUTRE } from "@/lib/labels";
+import { Drapeau } from "@/components/drapeau";
 import { beneficeOperation, nomOperation, sousTitre } from "@/lib/operation";
 import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -43,6 +44,7 @@ export function OperationList({ operations, retour }: { operations: Detail[]; re
               <div className="flex flex-wrap items-center gap-1.5">
                 <TypeBadge type={o.type_operation} />
                 <FluxBadge flux={o.flux} />
+                {o.langue !== "fr" && <Drapeau langue={o.langue} />}
                 {o.produit_statut === "pending" && o.type_libelle !== TYPE_AUTRE && <PendingBadge />}
               </div>
               <p className="mt-1.5 truncate font-medium">{nomOperation(o)}</p>
