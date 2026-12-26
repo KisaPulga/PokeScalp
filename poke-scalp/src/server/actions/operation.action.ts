@@ -6,7 +6,7 @@ import type { ActionResult } from "@/lib/action-result";
 import type { AchatDisponible } from "@/lib/fifo";
 import { PHOTO_AVANT, PHOTO_DOS } from "@/lib/photo";
 import { cheminRetour } from "@/lib/url";
-import { achatsDisponiblesSchema, operationSchema, ouvertureSchema, produitSchema } from "@/schemas/operation.schema";
+import { achatsDisponiblesSchema, operationSchema, ouvertureSchema, produitSchema, setCompletSchema } from "@/schemas/operation.schema";
 import { idSchema } from "@/schemas/serie.schema";
 import { catalogueService, type ProduitOption } from "../services/catalogue.service";
 import { type NouvellesPhotos, operationService } from "../services/operation.service";
@@ -71,6 +71,14 @@ export async function deleteOperationAction(id: unknown, retour?: unknown): Prom
 export async function ouvrirAchatAction(input: unknown): Promise<ActionResult<number>> {
   await requireUser();
   const result = await validated(ouvertureSchema, input, (data) => operationService.ouvrir(data));
+  if (result.ok) rafraichir();
+  return result;
+}
+
+// Ajoute d'un coup les cartes manquantes d'une extension. Renvoie le nombre de cartes ajoutées.
+export async function completerSetAction(input: unknown): Promise<ActionResult<number>> {
+  await requireUser();
+  const result = await validated(setCompletSchema, input, (data) => operationService.completerSet(data));
   if (result.ok) rafraichir();
   return result;
 }

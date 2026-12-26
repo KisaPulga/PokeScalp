@@ -3,13 +3,17 @@ import { after } from "next/server";
 import { operationRepository } from "../repositories/operation.repository";
 import { catalogueService } from "./catalogue.service";
 import { photoPersoService } from "./photo-perso.service";
+import { photoService } from "./photo.service";
 import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
 import { type AchatDisponible, arrondi } from "@/lib/fifo";
+import { SOURCE_BOOSTER, TYPE_RANDOM } from "@/lib/labels";
 import { bornesPeriode, periodeChoisie, selectsPeriode } from "@/lib/periode";
 import { aujourdhuiParis } from "@/lib/stats";
 import { stockParSerie } from "@/lib/blocs";
+import { nomDeCarte } from "@/lib/photo";
+import { etatDuSet } from "@/lib/set";
 import { type LotStock, peutOuvrir } from "@/lib/stock";
-import type { AchatsDisponiblesInput, ListeFiltres, OperationValues, OuvertureInput } from "@/schemas/operation.schema";
+import type { AchatsDisponiblesInput, ListeFiltres, OperationValues, OuvertureInput, SetCompletInput } from "@/schemas/operation.schema";
 import type { Views } from "@/types/database.types";
 
 export type OperationDetail = Views<"operation_detail">;
@@ -367,6 +371,52 @@ export const operationService = {
       throwIfDbError(error);
       return data!;
     });
+  },
+
+  // « J'ai tout le set » : ajoute les cartes manquantes d'une extension, à 0 € (tirées de boosters) et gardées seulement
+  // pour le Set. Ce qui manque est recalculé ici, et seules les cartes montrées à l'utilisateur sont ajoutées : ni
+  // doublon, ni surprise si le catalogue a changé entre-temps.
+  async completerSet({ id_serie, cartes: demandees }: SetCompletInput): Promise<number> {
+    const [serie, cartes, stock, { types, produits, sources }] = await Promise.all([
+      catalogueService.getSerie(id_serie),
+      photoService.catalogue(id_serie, "carte"),
+      operationRepository.listStock(id_serie),
+      catalogueService.getCatalogue(),
+    ]);
+    throwIfDbError(stock.error);
+    const type = types.find((t) => t.nom_libre_requis && t.libelle !== TYPE_RANDOM);
+    const produit = produits.find((p) => p.id_type_item === type?.id_type_item);
+    const source = sources.find((s) => s.libelle === SOURCE_BOOSTER);
+    if (!serie || !produit || !source) throw new BusinessError("Ajout impossible pour cette extension");
+
+    const lots = (stock.data ?? []).map((o) => ({
+      nom_libre: o.nom_libre,
+      image_catalogue: o.image_url,
+      quantite_restante: o.quantite_restante ?? 0,
+    }));
+    const voulues = new Set(demandees);
+    const manquantes = etatDuSet(cartes, lots).cartes.filter((c) => c.quantite === 0 && voulues.has(c.id));
+    if (manquantes.length === 0) throw new BusinessError("Aucune carte à ajouter : recharge la page");
+
+    const photos = await Promise.all(manquantes.map(photoService.photoEnLigne));
+    const { error } = await operationRepository.insertAchats(
+      manquantes.map((carte, i) => ({
+        type_operation: "achat",
+        flux: "collection",
+        id_produit: produit.id_produit,
+        id_source: source.id_source,
+        id_serie,
+        langue: serie.japonaise ? "ja" : "fr",
+        nom_libre: nomDeCarte(carte).slice(0, 120),
+        image_url: photos[i],
+        quantite: 1,
+        prix_unitaire: 0,
+        date_operation: aujourdhuiParis(),
+        afficher_collection: false,
+      }))
+    );
+    throwIfDbError(error);
+    return manquantes.length;
   },
 
   async modifier(idUser: string, id: string, values: OperationValues, photos: NouvellesPhotos): Promise<string> {

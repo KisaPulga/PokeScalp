@@ -120,6 +120,14 @@ export const ouvertureSchema = z.object({
 
 export type OuvertureInput = z.input<typeof ouvertureSchema>;
 
+// « J'ai tout le set » : les cartes que l'utilisateur voyait comme manquantes (identifiants du catalogue).
+export const setCompletSchema = z.object({
+  id_serie: z.uuid(),
+  cartes: z.array(z.string().min(1).max(100)).min(1, "Aucune carte à ajouter").max(2000),
+});
+
+export type SetCompletInput = z.input<typeof setCompletSchema>;
+
 // Produit proposé par un utilisateur (créé "en attente").
 export const produitSchema = z.object({
   nom: z.string().trim().min(1, "Nom obligatoire").max(120, "120 caractères maximum"),
