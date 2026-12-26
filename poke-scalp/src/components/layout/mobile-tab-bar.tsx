@@ -8,7 +8,7 @@ import { LienEnCours } from "@/components/lien-en-cours";
 import { cn } from "@/lib/utils";
 import { NEW_OPERATION_HREF, TAB_ITEMS, type NavItem, isActivePath } from "@/lib/navigation";
 
-// Barre d'onglets du bas (mobile uniquement) : 2 onglets, le « + » d'ajout au milieu, 2 onglets.
+// Barre d'onglets du bas (mobile uniquement, cachée sur un écran très bas) : 2 onglets, le « + » d'ajout au milieu, 2 onglets.
 // Suspense : l'adresse courante n'est connue qu'à l'exécution sur les pages dynamiques.
 export function MobileTabBar() {
   return (
@@ -27,7 +27,7 @@ function Barre({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Navigation principale"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur bas:hidden lg:hidden"
     >
       <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
         {TAB_ITEMS.slice(0, 2).map((item) => (
