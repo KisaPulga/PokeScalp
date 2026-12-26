@@ -43,8 +43,8 @@ export function SetCompletButton({ idSerie, manquantes }: { idSerie: string; man
           <AlertDialogTitle>Ajouter {nombre} à ton set ?</AlertDialogTitle>
           <AlertDialogDescription>
             Ce sont les cartes encore manquantes. Elles sont ajoutées à 0 €, seulement dans le set : ni dans ton stock
-            Collection, ni dans tes dépenses. Celles que tu as déjà ne changent pas. Pour en retirer une ensuite, il faudra
-            la supprimer dans l&apos;historique.
+            Collection, ni dans tes dépenses. Celles que tu as déjà ne changent pas. Pour en retirer une ensuite, appuie
+            sur son bouton « − ».
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

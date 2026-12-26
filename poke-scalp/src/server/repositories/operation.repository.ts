@@ -51,6 +51,8 @@ export const operationRepository = {
     return query
       .order("date_operation", { ascending: false })
       .order("created_at", { ascending: false })
+      // Cartes ajoutées ensemble (« J'ai tout le set ») : par nom, pour s'y retrouver.
+      .order("nom_libre")
       // Départage final : sans lui, des opérations créées au même instant (import) pourraient
       // apparaître sur deux pages ou sur aucune.
       .order("id_operation", { ascending: false })
