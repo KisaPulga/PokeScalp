@@ -2,9 +2,11 @@
 import type { PhotoCatalogue } from "./photo";
 import type { LotStock } from "./stock";
 
-export type CarteDuSet = PhotoCatalogue & {
+export type CarteDuSet<L extends LotCarte = LotCarte> = PhotoCatalogue & {
   // Articles en stock (Scalp + Collection) ; 0 = carte manquante.
   quantite: number;
+  // Achats d'où viennent ces articles.
+  lots: L[];
 };
 
 type LotCarte = Pick<LotStock, "nom_libre" | "image_catalogue" | "quantite_restante">;
@@ -40,13 +42,33 @@ function correspond(lot: LotCarte, carte: PhotoCatalogue): boolean {
 }
 
 // Chaque lot de carte en stock est compté pour une seule carte (la première qui correspond).
-export function etatDuSet(cartes: PhotoCatalogue[], lots: LotCarte[]): { cartes: CarteDuSet[]; possedees: number } {
-  const quantites = new Map<string, number>();
+export function etatDuSet<L extends LotCarte>(
+  cartes: PhotoCatalogue[],
+  lots: L[]
+): { cartes: CarteDuSet<L>[]; possedees: number } {
+  const parCarte = new Map<string, L[]>();
   for (const lot of lots) {
     if (lot.nom_libre === null || lot.quantite_restante <= 0) continue;
     const carte = cartes.find((c) => correspond(lot, c));
-    if (carte) quantites.set(carte.id, (quantites.get(carte.id) ?? 0) + lot.quantite_restante);
+    if (carte) parCarte.set(carte.id, [...(parCarte.get(carte.id) ?? []), lot]);
   }
-  const resultat = cartes.map((c) => ({ ...c, quantite: quantites.get(c.id) ?? 0 }));
+  const resultat = cartes.map((c) => {
+    const siens = parCarte.get(c.id) ?? [];
+    return { ...c, lots: siens, quantite: siens.reduce((total, l) => total + l.quantite_restante, 0) };
+  });
   return { cartes: resultat, possedees: resultat.filter((c) => c.quantite > 0).length };
+}
+
+// Achat qui ne contient que cette carte, ajoutée à 0 € pour le Set (« + » ou « J'ai tout le set ») et jamais modifiée :
+// il peut être supprimé d'un geste, sans toucher aux dépenses ni perdre une photo.
+export function estAjoutSimple(lot: LotStock): boolean {
+  return (
+    lot.prix_unitaire === 0 &&
+    !lot.afficher &&
+    lot.quantite_restante === 1 &&
+    lot.quantite_vendue === 0 &&
+    lot.id_gradation === null &&
+    lot.image_dos === null &&
+    lot.image_url === lot.image_catalogue
+  );
 }

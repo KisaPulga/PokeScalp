@@ -1,20 +1,32 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { PlusIcon, SearchIcon, XIcon } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { Loader2Icon, MinusIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { SetCompletButton } from "@/components/blocs/set-complet-button";
 import { SegmentedControl } from "@/components/segmented";
 import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
 import { type PhotoCatalogue, filtrerPhotos, nomDeCarte } from "@/lib/photo";
-import { type CarteDuSet, etatDuSet } from "@/lib/set";
+import { type CarteDuSet, estAjoutSimple, etatDuSet } from "@/lib/set";
+import { formatDate, formatEuro } from "@/lib/format";
 import type { LotStock } from "@/lib/stock";
 import { SOURCE_BOOSTER } from "@/lib/labels";
 import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
+import { completerSetAction, deleteOperationAction } from "@/server/actions/operation.action";
 
 type Filtre = "toutes" | "possedees" | "manquantes";
 const FILTRES = [
@@ -26,9 +38,12 @@ const FILTRES = [
 // Toutes les cartes de l'extension : en gris celles qu'on n'a pas, en couleur celles en stock (Scalp ou Collection).
 // Le bouton « + » d'une carte mène au formulaire d'ajout, pré-rempli avec son nom, sa série et sa photo
 // (on y saisit le prix et la date, ou on indique qu'elle sort d'un booster).
+// Le bouton « − » d'une carte en stock la retire du set.
 export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; lots: LotStock[]; idSerie: string }) {
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<Filtre>("toutes");
+  // Carte achetée qu'on veut retirer : son achat s'ouvre à part.
+  const [achetee, setAchetee] = useState<CarteDuSet<LotStock> | null>(null);
   const etat = useMemo(() => etatDuSet(cartes, lots), [cartes, lots]);
   const manquantes = useMemo(() => etat.cartes.filter((c) => c.quantite === 0).map((c) => c.id), [etat]);
   const visibles = useMemo(() => {
@@ -41,7 +56,7 @@ export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; l
   }, [etat, recherche, filtre]);
   // Cartes principales d'abord, puis chaque sous-set sous son titre, avec sa progression.
   const groupes = useMemo(() => {
-    const parSousSet = new Map<string, { cartes: CarteDuSet[]; total: number; possedees: number }>();
+    const parSousSet = new Map<string, { cartes: CarteDuSet<LotStock>[]; total: number; possedees: number }>();
     for (const c of etat.cartes) {
       const groupe = parSousSet.get(c.sous_set ?? "") ?? { cartes: [], total: 0, possedees: 0 };
       groupe.total++;
@@ -94,13 +109,14 @@ export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; l
               )}
               <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
                 {groupe.cartes.map((carte) => (
-                  <CarteSet key={carte.id} carte={carte} idSerie={idSerie} />
+                  <CarteSet key={carte.id} carte={carte} idSerie={idSerie} onAchetee={() => setAchetee(carte)} />
                 ))}
               </ul>
             </section>
           ))}
         </div>
       )}
+      <AchatDialog carte={achetee} idSerie={idSerie} onClose={() => setAchetee(null)} />
     </div>
   );
 }
@@ -140,10 +156,70 @@ function Progression({
   );
 }
 
-function CarteSet({ carte, idSerie }: { carte: CarteDuSet; idSerie: string }) {
+// Carte qui vient d'un vrai achat (prix payé, plusieurs articles, photo...) : on ne le supprime pas d'ici.
+function AchatDialog({ carte, idSerie, onClose }: { carte: CarteDuSet<LotStock> | null; idSerie: string; onClose: () => void }) {
+  const achat = carte?.lots[0];
+  return (
+    <AlertDialog open={carte !== null} onOpenChange={(o) => !o && onClose()}>
+      {carte && achat && (
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Retirer {nomDeCarte(carte)} ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cette carte vient d&apos;un achat du {formatDate(achat.date_operation)} à {formatEuro(achat.prix_unitaire)}.
+              Ouvre cet achat pour le modifier ou le supprimer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <Link
+              href={hrefAvec(`/operations/${achat.id_operation}`, {}, { retour: `/blocs/${idSerie}?flux=set` })}
+              className={buttonVariants()}
+            >
+              Voir l&apos;achat
+            </Link>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      )}
+    </AlertDialog>
+  );
+}
+
+function CarteSet({
+  carte,
+  idSerie,
+  onAchetee,
+}: {
+  carte: CarteDuSet<LotStock>;
+  idSerie: string;
+  onAchetee: () => void;
+}) {
+  const [pending, startTransition] = useTransition();
   const possedee = carte.quantite > 0;
   const titre = `${carte.nom}${carte.numero ? ` n° ${carte.numero}` : ""}`;
   const photo = usePhotoCatalogue(carte);
+
+  const retirer = () => {
+    const ajout = carte.lots.find(estAjoutSimple);
+    if (!ajout) return onAchetee();
+    startTransition(async () => {
+      const result = await deleteOperationAction(ajout.id_operation);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(`${nomDeCarte(carte)} retirée du set`, {
+        // Remet la carte comme avant : à 0 €, seulement dans le set.
+        action: carte.quantite === 1 && {
+          label: "Annuler",
+          onClick: async () => {
+            const remise = await completerSetAction({ id_serie: idSerie, cartes: [carte.id] });
+            if (!remise.ok) toast.error(remise.error);
+          },
+        },
+      });
+    });
+  };
   return (
     <li className="flex flex-col gap-1 p-1">
       <span className="relative flex aspect-[245/337] items-center justify-center">
@@ -191,6 +267,18 @@ function CarteSet({ carte, idSerie }: { carte: CarteDuSet; idSerie: string }) {
         >
           <PlusIcon />
         </Link>
+        {possedee && (
+          <Button
+            size="icon"
+            variant="secondary"
+            onClick={retirer}
+            disabled={pending}
+            aria-label={`Retirer ${titre}`}
+            className="absolute bottom-1 left-1 rounded-full border-border shadow-md"
+          >
+            {pending ? <Loader2Icon className="animate-spin" /> : <MinusIcon />}
+          </Button>
+        )}
       </span>
       <span className={cn("truncate text-xs", possedee ? "text-foreground" : "text-muted-foreground")}>
         {carte.numero && <span className="tabular-nums">{carte.numero} · </span>}
