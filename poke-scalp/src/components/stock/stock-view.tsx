@@ -79,6 +79,11 @@ export function StockView({
   );
   const groupe = useMemo(() => grouperStock(visibles), [visibles]);
   const { quantite, valeur } = groupe;
+  // Page d'une extension : les cartes gardées seulement pour le Set comptent dans le total, sans être dans la liste.
+  const setSeul = useMemo(
+    () => (set === undefined ? 0 : visibles.reduce((n, l) => n + (l.afficher ? 0 : l.quantite_restante), 0)),
+    [set, visibles]
+  );
   const lignes = useMemo(() => trierLignes(groupe.lignes, tri), [groupe, tri]);
   const ouverts = useMemo(() => recapOuverts(visibles), [visibles]);
   const detail = lignes.find((l) => l.cle === detailCle) ?? null;
@@ -162,10 +167,12 @@ export function StockView({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Valeur du stock" value={formatEuro(valeur)} hint="Au prix d'achat" />
-        <StatCard label="Articles en stock" value={String(quantite)} />
+        <StatCard label="Articles en stock" value={String(quantite + setSeul)} hint={setSeul > 0 ? `dont ${setSeul} dans le set` : undefined} />
       </div>
 
-      {rien ? (
+      {rien && setSeul > 0 ? (
+        <EmptyState icon={PackageIcon} title="Tes cartes sont dans le set" description="Ouvre l'onglet « Set » pour les voir." />
+      ) : rien ? (
         <EmptyState icon={PackageIcon} title="Aucun article ne correspond" description="Change de flux, de type ou de recherche." />
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
