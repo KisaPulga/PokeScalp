@@ -14,7 +14,7 @@ const OPTIONS = [
 // Paramètres d'URL de la période précise (vidés quand on change d'onglet : on repart d'aujourd'hui).
 const SANS_CHOIX: Record<NiveauPeriode, null> = { semaine: null, mois: null, annee: null };
 
-// Onglets Semaine / Mois / Année / Tout, puis en dessous les listes en cascade :
+// Onglets Semaine / Mois / Année / Tout, puis les listes en cascade (en dessous sur téléphone, à côté sur ordinateur) :
 // Semaine → semaine (du mois choisi) + mois + année ; Mois → mois + année ; Année → année.
 // href(changes) : lien vers la page avec ces paramètres changés (les autres filtres gardés) ;
 // onChange(changes) : à la place, quand la page se met à jour sans le serveur (dashboard).
@@ -31,7 +31,7 @@ export function PeriodeFiltre({
   | { href?: undefined; onChange: (changes: Record<string, string | null>) => void }
 )) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
       {onChange ? (
         <SegmentedControl
           label="Période"

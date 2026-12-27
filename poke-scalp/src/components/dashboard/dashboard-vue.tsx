@@ -75,7 +75,8 @@ export function DashboardVue({
   const t = d.totaux;
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
+      {/* Grand écran : tous les filtres sur une ligne, dès qu'elle peut contenir aussi les trois listes de « Semaine ». */}
+      <div className="flex flex-col gap-2 min-[1400px]:flex-row min-[1400px]:flex-wrap min-[1400px]:items-center min-[1400px]:gap-x-4">
         <SegmentedControl label="Flux" options={optionsFlux(randomActif, "Total")} value={filtres.flux} onChange={(flux) => changer({ flux })} />
         <PeriodeFiltre periode={filtres.periode} selects={d.selects} onChange={changer} />
       </div>
