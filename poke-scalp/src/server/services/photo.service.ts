@@ -41,6 +41,19 @@ async function setTcgdex(langue: "fr" | "en", idSet: string): Promise<SetTcgdex>
   return setTcgdexSchema.parse(await lireJson(`https://api.tcgdex.net/v2/${langue}/sets/${encodeURIComponent(idSet)}`));
 }
 
+const setsTcgdexSchema = z.array(z.object({ id: z.string(), cardCount: z.object({ official: z.number() }) }));
+
+async function listeTcgdex(): Promise<[string, number][]> {
+  "use cache";
+  cacheLife("days");
+  return setsTcgdexSchema.parse(await lireJson("https://api.tcgdex.net/v2/fr/sets")).map((s) => [s.id, s.cardCount.official]);
+}
+
+// Nombre de cartes imprimé sur les cartes de chaque extension (le 128 de 117/128), sans les cartes secrètes.
+export async function totauxTcgdex(): Promise<Map<string, number>> {
+  return new Map(await ouVide(listeTcgdex(), []));
+}
+
 // Catalogues TCGplayer : Pokémon, et Pokémon Japon.
 const TCGPLAYER_MONDE = 3;
 const TCGPLAYER_JAPON = 85;

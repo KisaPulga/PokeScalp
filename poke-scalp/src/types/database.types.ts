@@ -404,6 +404,8 @@ export type Database = {
       enregistrer_cotes: { Args: { p_jeton: string; p_cotes: Json }; Returns: number };
       enregistrer_appareil: { Args: { p_endpoint: string; p_p256dh: string; p_auth: string }; Returns: undefined };
       retirer_appareil: { Args: { p_endpoint: string }; Returns: undefined };
+      scans_restants: { Args: never; Returns: number };
+      utiliser_scan: { Args: never; Returns: number };
       cles_notifications: { Args: { p_jeton: string; p_publique?: string; p_privee?: string }; Returns: Json };
       prix_atteints: { Args: { p_jeton: string }; Returns: Json };
       notifications_envoyees: { Args: { p_jeton: string; p_ids: string[]; p_perimes: string[] }; Returns: undefined };

@@ -14,6 +14,7 @@ import { NumberField } from "@/components/forms/number-field";
 import { SelectField, SimpleSelect } from "@/components/forms/select-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { TextField } from "@/components/forms/text-field";
+import { Scanner } from "@/components/scan/scanner";
 import { SegmentedControl } from "@/components/segmented";
 import { useActionForm } from "@/hooks/use-action-form";
 import { usePhotoPerso } from "@/hooks/use-photo-perso";
@@ -25,6 +26,7 @@ import { type Langue, memesExtensions, seriesDeLangue } from "@/lib/langue";
 import { PHOTO_AVANT, PHOTO_DOS, type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
 import { revenir } from "@/lib/parcours";
 import { avecRedirection } from "@/lib/redirection";
+import type { CarteScannee } from "@/lib/scan";
 import { produitParDefaut, produitsPourSerie } from "@/lib/produit";
 import { decomposerType, precisionsDe, produitCorrespond, typesPrincipaux } from "@/lib/type-item";
 import { createOperationAction, createProduitAction, updateOperationAction } from "@/server/actions/operation.action";
@@ -61,6 +63,7 @@ export function OperationForm({
   photoPersoUrl = null,
   photoPersoDosUrl = null,
   retour = null,
+  scan = false,
 }: {
   catalogue: Catalogue;
   // Option du profil : la catégorie Random est proposée.
@@ -72,6 +75,8 @@ export function OperationForm({
   photoPersoDosUrl?: string | null;
   // Page d'où l'on vient (stock, extension) : on y revient après l'enregistrement.
   retour?: string | null;
+  // Formulaire vide, et scan par IA disponible : le bouton « Scanner la carte » est proposé en haut.
+  scan?: boolean;
 }) {
   const router = useRouter();
   const enModification = mode.kind === "modification";
@@ -319,6 +324,25 @@ export function OperationForm({
     choisirProduit(produit);
   };
 
+  // Carte scannée : type, langue, extension, nom et photo. La photo scannée devient celle de l'article ; celle du
+  // catalogue reste derrière, si on la retire. Il ne reste que l'état, le prix et la source.
+  const carteGenerique = useMemo(() => {
+    const typesCarte = new Set(typesPrincipaux(catalogue.types).filter((t) => t.nom_libre_requis).map((t) => t.id_type_item));
+    return catalogue.produits.find((p) => typesCarte.has(p.id_type_item) && p.statut === "approved") ?? null;
+  }, [catalogue]);
+  const remplirCarte = (carte: CarteScannee, url: string, scannee: Blob) => {
+    if (!carteGenerique) return;
+    if (carteGenerique.id_type_item !== typeItem) choisirType(carteGenerique.id_type_item, "");
+    setValue("langue", carte.langue);
+    setValue("id_serie", carte.id_serie);
+    setValue("id_produit", carteGenerique.id_produit, { shouldValidate: true });
+    setValue("nom_libre", nomDeCarte(carte.photo), { shouldValidate: true });
+    setValue("image_url", url);
+    photo.utiliser(scannee);
+    photoDos.retirer();
+    toast.success(`${nomDeCarte(carte.photo)} · ${carte.serie_nom}`);
+  };
+
   const produitCree = (produit: ProduitOption, libre = false) => {
     setProduits((liste) => [...liste, produit].sort((a, b) => a.nom.localeCompare(b.nom, "fr")));
     setType(decomposerType(catalogue.types, produit.id_type_item));
@@ -361,6 +385,8 @@ export function OperationForm({
   return (
     <form noValidate onSubmit={envoyer} className="flex max-w-2xl flex-col gap-5">
       {formError && <FormAlert>{formError}</FormAlert>}
+
+      {scan && !estRandom && carteGenerique && <Scanner onCarte={remplirCarte} />}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field>

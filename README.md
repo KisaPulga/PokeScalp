@@ -33,6 +33,8 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 
 - Scellés (ETB, display, coffret), boosters, cartes, et « Autre » pour le reste (un classeur, par exemple).
 - Versions française, anglaise et japonaise.
+- Scan d'une carte avec l'appareil photo : une IA lit son nom et son numéro, et la fiche se remplit toute seule. 30 scans
+  par personne et par jour.
 - Cartes brutes ou gradées : PSA, PCA, CCC ou CollectAura, avec la note. Le prix de la gradation s'ajoute au prix de la carte.
 - Cartes tirées d'un booster, comptées à 0 € puisque le booster est déjà payé.
 

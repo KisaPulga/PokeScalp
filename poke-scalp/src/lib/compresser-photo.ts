@@ -11,7 +11,7 @@ function encoder(canvas: HTMLCanvasElement, type: string, qualite: number): Prom
 }
 
 // Redimensionne et encode en WebP (ou JPEG si WebP n'est pas disponible) sous la taille maximale.
-export async function compresserPhoto(fichier: File): Promise<Blob> {
+export async function compresserPhoto(fichier: Blob): Promise<Blob> {
   const image = await createImageBitmap(fichier, { imageOrientation: "from-image" });
   try {
     for (const cote of COTES) {

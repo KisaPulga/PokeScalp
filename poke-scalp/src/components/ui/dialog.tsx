@@ -43,13 +43,15 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  voile,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  voile?: string
 }) {
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay className={voile} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
@@ -72,7 +74,7 @@ function DialogContent({
           >
             <XIcon
             />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">Fermer</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

@@ -11,6 +11,7 @@ import { estPhotoValide } from "@/lib/photo";
 import { cheminRetour } from "@/lib/url";
 import { FLUX, TYPES_OPERATION, type OperationValues } from "@/schemas/operation.schema";
 import { lireCatalogue, lireProfil } from "@/server/lectures";
+import { scanService } from "@/server/services/scan.service";
 import { requireUser } from "@/server/services/user.service";
 
 // Pré-remplissage facultatif depuis l'URL (ex. bouton "Vendre" du stock).
@@ -107,6 +108,7 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
         mode={{ kind: "creation" }}
         defaultValues={defaultValues}
         retour={cheminRetour(prefill.retour)}
+        scan={!produit && scanService.actif()}
       />
     </NouvelleVisite>
   );
