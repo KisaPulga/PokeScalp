@@ -13,6 +13,7 @@ import {
   PaletteIcon,
   PlusIcon,
   RocketIcon,
+  ScanLineIcon,
   SearchIcon,
   ShapesIcon,
   ShoppingCartIcon,
@@ -65,6 +66,20 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
             Touche l&apos;article dans <Nom>Stock</Nom>, puis <Nom>Vendre</Nom>. Ton bénéfice se calcule tout seul.
           </Point>
         </Points>
+        <div className="flex flex-col gap-2 rounded-lg border border-primary/40 p-3">
+          <p className="flex items-center gap-2 font-medium text-primary">
+            <ScanLineIcon aria-hidden className="size-4" />
+            Plus rapide : scanner une carte
+          </p>
+          <ol className="flex list-decimal flex-col gap-1 pl-5">
+            <li>
+              Appuie sur <Nom>+</Nom>, puis <Nom>Scanner la carte</Nom>.
+            </li>
+            <li>Remplis le cadre avec la carte, le numéro du bas bien net.</li>
+            <li>Choisis ta carte : son nom, sa série et sa photo se remplissent. Il te reste à mettre le prix.</li>
+          </ol>
+          <p className="text-xs">30 scans par jour. Seulement pour les cartes, pas les boosters ni les scellés.</p>
+        </div>
         <Questions>
           <Question titre="J'ai tiré la carte d'un booster">
             Choisis <Nom>Ouverte d&apos;un booster</Nom> : elle compte à 0 €, car tu as déjà payé le booster.

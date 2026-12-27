@@ -33,8 +33,9 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 
 - Scellés (ETB, display, coffret), boosters, cartes, et « Autre » pour le reste (un classeur, par exemple).
 - Versions française, anglaise et japonaise.
-- Scan d'une carte avec l'appareil photo : une IA lit son nom et son numéro, et la fiche se remplit toute seule. 30 scans
-  par personne et par jour.
+- Scan d'une carte avec l'appareil photo, ou depuis une photo de la galerie : une IA lit son nom et son numéro, l'app la
+  retrouve dans le catalogue et remplit la fiche. La photo scannée devient celle de l'article.
+- 30 scans par personne et par jour. Si l'IA est débordée, un minuteur indique quand réessayer.
 - Cartes brutes ou gradées : PSA, PCA, CCC ou CollectAura, avec la note. Le prix de la gradation s'ajoute au prix de la carte.
 - Cartes tirées d'un booster, comptées à 0 € puisque le booster est déjà payé.
 
@@ -56,6 +57,8 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 - Filtres par flux et par type, recherche par nom, carte ou extension. Taper « gradée » affiche les cartes gradées.
 - Tri par date ou par prix. L'ordre choisi est conservé sur l'appareil.
 - Fiche d'un article : chacun de ses achats avec sa date et son prix, et les raccourcis pour vendre ou modifier.
+- Point d'exclamation sur les articles dont le prix ne peut pas être cherché (série absente, carte non reconnue), avec
+  l'explication dans la fiche.
 - Ouverture d'un scellé ou d'un booster de la Collection : il quitte le stock, et les cartes tirées peuvent être ajoutées
   dans la foulée. Une ouverture peut être annulée.
 
@@ -163,6 +166,7 @@ Une page réservée aux administrateurs permet de :
 | Interface | Tailwind CSS 4, shadcn/ui, Recharts |
 | Données | Supabase : PostgreSQL, authentification et stockage des photos |
 | Validation | Zod, côté navigateur et côté serveur |
+| Scan des cartes | Modèle Qwen chez Groq, ou Cloudflare Workers AI en secours |
 | Hébergement | Vercel |
 
 Le code est dans [`poke-scalp/`](poke-scalp). Pour le lancer en local, il faut [pnpm](https://pnpm.io) et un projet Supabase :
