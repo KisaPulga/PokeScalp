@@ -24,17 +24,17 @@ async function confirmUrl(next: string) {
   return `${await getOrigin()}/auth/confirm?next=${encodeURIComponent(next)}`;
 }
 
-export async function signInAction(input: SignInInput): Promise<ActionResult> {
+export async function signInAction(input: SignInInput): Promise<ActionResult<boolean>> {
   const result = await validated(signInSchema, input, ({ email, password }) => authService.signIn(email, password));
   if (!result.ok) return result;
 
   rafraichir();
-  redirect("/main");
+  redirect(result.data ? "/bienvenue" : "/main");
 }
 
 export async function signUpAction(input: SignUpInput): Promise<ActionResult> {
-  return validated(signUpSchema, input, async ({ email, password, pseudo }) =>
-    authService.signUp(email, password, pseudo, await confirmUrl("/main"))
+  return validated(signUpSchema, input, async ({ email, password }) =>
+    authService.signUp(email, password, await confirmUrl("/main"))
   );
 }
 

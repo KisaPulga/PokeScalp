@@ -5,6 +5,7 @@ import { MobileHeader } from "@/components/layout/mobile-header";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { RafraichirAuRetour } from "@/components/layout/rafraichir-au-retour";
 import { SuiviParcours } from "@/components/layout/suivi-parcours";
+import { Visite } from "@/components/visite/visite";
 
 // Coquille de l'application connectée (l'accès est protégé par src/proxy.ts).
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -28,6 +29,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <Suspense fallback={null}>
         <RafraichirAuRetour />
         <SuiviParcours />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Visite />
       </Suspense>
     </div>
   );

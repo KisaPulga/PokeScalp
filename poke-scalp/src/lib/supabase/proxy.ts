@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database.types";
 
 // Rafraîchit la session Supabase à chaque requête et renvoie la réponse
-// (avec les cookies à jour) ainsi que l'utilisateur connecté, s'il y en a un.
+// (avec les cookies à jour), si l'utilisateur est connecté, et s'il doit encore passer par la page de bienvenue.
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -34,5 +34,10 @@ export async function updateSession(request: NextRequest) {
   // getClaims vérifie le JWT et déclenche setAll si le jeton doit être rafraîchi.
   const { data } = await supabase.auth.getClaims();
 
-  return { response, isAuthenticated: Boolean(data?.claims) };
+  return {
+    response,
+    isAuthenticated: Boolean(data?.claims),
+    // Posé à l'inscription, enlevé à la fin de la page. Absent des comptes créés avant elle.
+    nouveau: data?.claims.user_metadata?.bienvenue === true,
+  };
 }
