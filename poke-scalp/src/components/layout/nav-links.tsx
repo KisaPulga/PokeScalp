@@ -63,6 +63,7 @@ function NavItemLink({
       prefetch
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
+      data-visite={href === "/guide" ? "guide" : undefined}
       className={cn(
         "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors has-data-en-cours:bg-sidebar-accent has-data-en-cours:text-sidebar-accent-foreground",
         active

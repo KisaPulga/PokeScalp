@@ -23,7 +23,6 @@ export const signInSchema = z.object({
 });
 
 export const signUpSchema = z.object({
-  pseudo: pseudoSchema,
   email,
   password: newPassword,
 });
@@ -46,6 +45,9 @@ export const updatePseudoSchema = z.object({ pseudo: pseudoSchema });
 // Profil : activer ou désactiver la catégorie Random.
 export const optionRandomSchema = z.object({ actif: z.boolean() });
 
+// Page de bienvenue (première visite) : pseudo et catégorie Random.
+export const bienvenueSchema = z.object({ pseudo: pseudoSchema, random: z.boolean() });
+
 // Profil : changer de mot de passe (l'ancien est vérifié avant).
 export const changePasswordSchema = z
   .object({
@@ -64,6 +66,7 @@ export const changePasswordSchema = z
 
 export type SignInInput = z.input<typeof signInSchema>;
 export type SignUpInput = z.input<typeof signUpSchema>;
+export type BienvenueInput = z.input<typeof bienvenueSchema>;
 export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.input<typeof resetPasswordSchema>;
 export type UpdatePseudoInput = z.input<typeof updatePseudoSchema>;

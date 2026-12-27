@@ -22,6 +22,7 @@ export function MobileHeader({ adminLink }: { adminLink?: ReactNode }) {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger
           aria-label="Ouvrir le menu"
+          data-visite="menu"
           className="flex size-11 items-center justify-center rounded-lg text-foreground hover:bg-accent"
         >
           <Barres croix={open} />

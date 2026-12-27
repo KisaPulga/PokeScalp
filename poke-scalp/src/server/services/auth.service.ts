@@ -6,9 +6,10 @@ import { BusinessError, throwIfDbError } from "../error";
 const RATE_LIMIT = "Trop de tentatives, réessaie dans quelques minutes.";
 
 export const authService = {
+  // Retourne true si le compte n'est pas encore passé par la page de bienvenue.
   async signIn(email: string, password: string) {
-    const { error } = await authRepository.signIn(email, password);
-    if (!error) return;
+    const { data, error } = await authRepository.signIn(email, password);
+    if (!error) return data.user.user_metadata?.bienvenue === true;
     switch (error.code) {
       case "email_not_confirmed":
         throw new BusinessError("Confirme ton email avant de te connecter (lien reçu à l'inscription).");
@@ -24,12 +25,8 @@ export const authService = {
     return data === true;
   },
 
-  async signUp(email: string, password: string, pseudo: string, emailRedirectTo: string) {
-    if (!(await this.isPseudoAvailable(pseudo))) {
-      throw new BusinessError("Ce pseudo est déjà pris.", "pseudo");
-    }
-
-    const { data, error } = await authRepository.signUp(email, password, pseudo, emailRedirectTo);
+  async signUp(email: string, password: string, emailRedirectTo: string) {
+    const { data, error } = await authRepository.signUp(email, password, emailRedirectTo);
     if (error) {
       switch (error.code) {
         case "user_already_exists":
@@ -49,6 +46,14 @@ export const authService = {
     if (data.user && data.user.identities?.length === 0) {
       throw new BusinessError("Cet email est déjà utilisé.", "email");
     }
+  },
+
+  // Fin de la page de bienvenue ou de la visite du guide : elle ne sera plus proposée.
+  async terminerEtape(etape: "bienvenue" | "visite") {
+    const { error } = await authRepository.terminerEtape(etape);
+    if (!error) return;
+    console.error("Supabase terminerEtape error:", error.code, error.message);
+    throw new BusinessError("Impossible d'enregistrer pour le moment, réessaie dans un instant.");
   },
 
   async signOut() {

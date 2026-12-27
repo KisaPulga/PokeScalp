@@ -40,14 +40,17 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  voile,
   size = "default",
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
+  // Classes du fond derrière la fenêtre.
+  voile?: string
   size?: "default" | "sm"
 }) {
   return (
     <AlertDialogPortal>
-      <AlertDialogOverlay />
+      <AlertDialogOverlay className={voile} />
       <AlertDialogPrimitive.Popup
         data-slot="alert-dialog-content"
         data-size={size}

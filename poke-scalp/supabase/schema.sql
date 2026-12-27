@@ -259,6 +259,7 @@ $$;
 -- =====================================================================
 -- 4. Création automatique du profil à l'inscription
 -- =====================================================================
+-- L'app ne demande plus le pseudo à l'inscription : il est provisoire (joueur_xxxxxx) jusqu'à la page de bienvenue.
 create function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
 as $$

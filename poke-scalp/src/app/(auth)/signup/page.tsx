@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MailCheckIcon } from "lucide-react";
 import { FieldGroup } from "@/components/ui/field";
 import { AuthCard } from "@/components/auth/auth-card";
-import { PseudoStatus } from "@/components/auth/pseudo-status";
 import { TextLink } from "@/components/auth/text-link";
 import { FormAlert } from "@/components/forms/form-alert";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -19,7 +18,7 @@ export default function SignUpPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const form = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { pseudo: "", email: "", password: "" },
+    defaultValues: { email: "", password: "" },
     mode: "onTouched",
   });
   const { onSubmit, pending, formError } = useActionForm(form, signUpAction, () =>
@@ -52,13 +51,6 @@ export default function SignUpPage() {
     >
       <form onSubmit={onSubmit} noValidate>
         <FieldGroup className="gap-4">
-          <TextField
-            control={form.control}
-            name="pseudo"
-            label="Pseudo"
-            autoComplete="username"
-            description={<PseudoField control={form.control} />}
-          />
           <TextField control={form.control} name="email" label="Email" type="email" autoComplete="email" />
           <TextField
             control={form.control}
@@ -74,8 +66,4 @@ export default function SignUpPage() {
       </form>
     </AuthCard>
   );
-}
-
-function PseudoField({ control }: { control: ReturnType<typeof useForm<SignUpInput>>["control"] }) {
-  return <PseudoStatus pseudo={useWatch({ control, name: "pseudo" })} />;
 }

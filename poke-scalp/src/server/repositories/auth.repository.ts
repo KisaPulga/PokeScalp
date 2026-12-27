@@ -7,11 +7,20 @@ export const authRepository = {
     const supabase = await createClient();
     return supabase.auth.signInWithPassword({ email, password });
   },
-  async signUp(email: string, password: string, pseudo: string, emailRedirectTo: string) {
+  async signUp(email: string, password: string, emailRedirectTo: string) {
     const supabase = await createClient();
-    // Le pseudo est stocké dans les métadonnées : le trigger SQL
-    // handle_new_user s'en sert pour créer la ligne de "profil".
-    return supabase.auth.signUp({ email, password, options: { data: { pseudo }, emailRedirectTo } });
+    // bienvenue : le compte passera par la page de bienvenue (src/proxy.ts). En attendant qu'il y choisisse son
+    // pseudo, le trigger SQL handle_new_user lui en donne un provisoire (joueur_xxxxxx).
+    // visite : à sa première arrivée sur l'accueil, il sera emmené au guide (components/visite).
+    return supabase.auth.signUp({ email, password, options: { data: { bienvenue: true, visite: true }, emailRedirectTo } });
+  },
+  // Enlève une des marques posées à l'inscription.
+  async terminerEtape(etape: "bienvenue" | "visite") {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.updateUser({ data: { [etape]: false } });
+    if (error) return { error };
+    // La marque est aussi dans le jeton de session : il faut en demander un nouveau.
+    return supabase.auth.refreshSession();
   },
   async signOut() {
     const supabase = await createClient();
