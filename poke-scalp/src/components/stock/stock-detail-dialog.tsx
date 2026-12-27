@@ -22,10 +22,13 @@ export function StockDetailDialog({
   ligne,
   onClose,
   retour,
+  choix,
 }: {
   ligne: LigneStock | null;
   onClose: () => void;
   retour: string;
+  // Au-dessus du détail : passer d'une version de la carte à l'autre (onglet Set).
+  choix?: React.ReactNode;
 }) {
   const photo = ligne?.image_url ?? null;
   return (
@@ -39,6 +42,7 @@ export function StockDetailDialog({
                 {[sousTitre(ligne), FLUX_LABEL[ligne.flux]].filter(Boolean).join(" · ")}
               </DialogDescription>
             </DialogHeader>
+            {choix}
             <div className={cn("flex items-end justify-between gap-4", ligne.image_dos && "flex-wrap")}>
               <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <PrixMarche ligne={ligne} />

@@ -17,14 +17,17 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { SetCompletButton } from "@/components/blocs/set-complet-button";
+import { StockDetailDialog } from "@/components/stock/stock-detail-dialog";
 import { SegmentedControl } from "@/components/segmented";
 import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
 import { type PhotoCatalogue, filtrerPhotos, nomDeCarte } from "@/lib/photo";
 import { couleurCote, prixCarteDuSet } from "@/lib/cote";
 import { type CarteDuSet, estAjoutSimple, etatDuSet } from "@/lib/set";
 import { formatDate, formatEuro } from "@/lib/format";
-import type { LotStock } from "@/lib/stock";
-import { SOURCE_BOOSTER } from "@/lib/labels";
+import { libelleGradation } from "@/lib/gradation";
+import { LANGUE_LABEL } from "@/lib/langue";
+import { grouperStock, type LigneStock, type LotStock } from "@/lib/stock";
+import { FLUX_LABEL, SOURCE_BOOSTER } from "@/lib/labels";
 import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { completerSetAction, deleteOperationAction } from "@/server/actions/operation.action";
@@ -39,12 +42,14 @@ const FILTRES = [
 // Toutes les cartes de l'extension : en gris celles qu'on n'a pas, en couleur celles en stock (Scalp ou Collection).
 // Le bouton « + » d'une carte mène au formulaire d'ajout, pré-rempli avec son nom, sa série et sa photo
 // (on y saisit le prix et la date, ou on indique qu'elle sort d'un booster).
-// Le bouton « − » d'une carte en stock la retire du set.
+// Le bouton « − » d'une carte en stock la retire du set ; toucher la carte ouvre son détail (prix, achats, vente).
 export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; lots: LotStock[]; idSerie: string }) {
   const [recherche, setRecherche] = useState("");
   const [filtre, setFiltre] = useState<Filtre>("toutes");
   // Carte achetée qu'on veut retirer : son achat s'ouvre à part.
   const [achetee, setAchetee] = useState<CarteDuSet<LotStock> | null>(null);
+  // Carte dont le détail est ouvert : son identifiant, pour suivre le stock à jour (après une vente, une suppression...).
+  const [detailId, setDetailId] = useState<string | null>(null);
   const etat = useMemo(() => etatDuSet(cartes, lots), [cartes, lots]);
   const manquantes = useMemo(() => etat.cartes.filter((c) => c.quantite === 0).map((c) => c.id), [etat]);
   const visibles = useMemo(() => {
@@ -110,13 +115,18 @@ export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; l
               )}
               <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
                 {groupe.cartes.map((carte) => (
-                  <CarteSet key={carte.id} carte={carte} idSerie={idSerie} onAchetee={() => setAchetee(carte)} />
+                  <CarteSet key={carte.id} carte={carte} idSerie={idSerie} onAchetee={() => setAchetee(carte)} onDetail={() => setDetailId(carte.id)} />
                 ))}
               </ul>
             </section>
           ))}
         </div>
       )}
+      <DetailCarte
+        carte={etat.cartes.find((c) => c.id === detailId) ?? null}
+        idSerie={idSerie}
+        onClose={() => setDetailId(null)}
+      />
       <AchatDialog carte={achetee} idSerie={idSerie} onClose={() => setAchetee(null)} />
     </div>
   );
@@ -154,6 +164,45 @@ function Progression({
         <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pourcentage}%` }} />
       </div>
     </div>
+  );
+}
+
+// Ce qui distingue une version de la carte d'une autre : flux, langue (sauf français), gradation.
+const versionDe = (ligne: LigneStock) =>
+  [FLUX_LABEL[ligne.flux], ligne.langue !== "fr" && LANGUE_LABEL[ligne.langue], libelleGradation(ligne)].filter(Boolean).join(" · ");
+
+// Détail d'une carte du set, comme dans le stock. Elle peut y être en plusieurs versions (Scalp et Collection, gradée,
+// autre langue) : on choisit alors laquelle regarder.
+function DetailCarte({ carte, idSerie, onClose }: { carte: CarteDuSet<LotStock> | null; idSerie: string; onClose: () => void }) {
+  const [version, setVersion] = useState<string | null>(null);
+  // Les cartes gardées seulement pour le Set ont aussi leur détail ici.
+  const { lignes } = grouperStock((carte?.lots ?? []).map((l) => ({ ...l, afficher: true })));
+  const ligne = lignes.find((l) => l.cle === version) ?? lignes[0] ?? null;
+  return (
+    <StockDetailDialog
+      ligne={ligne}
+      onClose={onClose}
+      retour={`/blocs/${idSerie}?flux=set`}
+      choix={
+        lignes.length > 1 && (
+          <div role="group" aria-label="Version de la carte" className="flex flex-wrap gap-2">
+            {lignes.map((l) => (
+              <Button
+                key={l.cle}
+                size="sm"
+                variant={l === ligne ? "default" : "outline"}
+                aria-pressed={l === ligne}
+                onClick={() => setVersion(l.cle)}
+              >
+                {versionDe(l)}
+                {/* Même version saisie sous deux noms : le nom les distingue. */}
+                {lignes.some((x) => x !== l && versionDe(x) === versionDe(l)) && ` · ${l.nom}`}
+              </Button>
+            ))}
+          </div>
+        )
+      }
+    />
   );
 }
 
@@ -206,10 +255,12 @@ function CarteSet({
   carte,
   idSerie,
   onAchetee,
+  onDetail,
 }: {
   carte: CarteDuSet<LotStock>;
   idSerie: string;
   onAchetee: () => void;
+  onDetail: () => void;
 }) {
   const [pending, startTransition] = useTransition();
   const possedee = carte.quantite > 0;
@@ -263,8 +314,16 @@ function CarteSet({
             </span>
           )}
           {possedee && (
+            <button
+              type="button"
+              onClick={onDetail}
+              aria-label={`Voir ${titre}`}
+              className="absolute inset-0 cursor-pointer rounded-[4%] outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            />
+          )}
+          {possedee && (
             // Le nombre d'exemplaires passe sous le prix s'il manque de place.
-            <span className="absolute inset-x-1 top-1 flex flex-wrap items-start justify-between gap-1">
+            <span className="pointer-events-none absolute inset-x-1 top-1 flex flex-wrap items-start justify-between gap-1">
               <BadgePrix lots={carte.lots} />
               {carte.quantite > 1 && (
                 <span className="rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums">

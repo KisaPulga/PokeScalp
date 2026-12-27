@@ -164,6 +164,9 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
           <Etape titre="Appuie sur le + d'une carte">Puis enregistre : elle rejoint ton set.</Etape>
         </Etapes>
         <Questions>
+          <Question titre="Voir le prix et l'achat d'une carte">
+            Touche une carte que tu as : ses prix du marché, ses achats, et les boutons pour la modifier ou la vendre.
+          </Question>
           <Question titre="J'ai déjà tout le set">
             Dans l&apos;onglet <Nom>Set</Nom>, appuie sur <Nom>J&apos;ai tout le set</Nom> : les cartes manquantes
             s&apos;ajoutent d&apos;un coup, à 0 €. Celles que tu avais déjà ne changent pas.
