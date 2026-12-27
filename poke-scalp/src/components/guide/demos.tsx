@@ -317,7 +317,7 @@ export function DemoHistorique() {
 const PARTS = [
   { cle: "vendu", label: "Vendu", montant: 40, couleur: "var(--vente)", aide: "Ce que t'avaient coûté les articles déjà vendus." },
   { cle: "ouvert", label: "Ouvert", montant: 25, couleur: "var(--ouvert)", aide: "Tes scellés et boosters ouverts : l'argent est dépensé, ils ne sont plus en stock." },
-  { cle: "restant", label: "Restant", montant: 35, couleur: "var(--primary)", aide: "Ce qui est encore dans ton stock ou ton classeur." },
+  { cle: "restant", label: "Restant", montant: 35, couleur: "var(--restant)", aide: "Ce qui est encore dans ton stock ou ton classeur." },
 ];
 
 export function DemoDashboard() {

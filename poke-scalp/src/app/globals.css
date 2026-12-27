@@ -7,7 +7,8 @@
  * primary (or #D4AF37) = éléments interactifs et actifs ; or-vif (#FFD700) = survol et dégradés dorés ;
  * platine (#E5E5E5) = sous-titres ; muted-foreground (gris bleuté) = infos discrètes ;
  * success (vert) = bénéfices uniquement ; vente (jaune pâle) = ventes ; loss (brique) = achats / dépenses et pertes ;
- * ouvert (gris ardoise) = articles ouverts ; collection (crème) et random (lilas) = badges des flux, scalp prend l'or.
+ * ouvert (gris ardoise) = articles ouverts ; collection (crème) et random (lilas) = badges des flux ;
+ * scalp (jaune vif) = badge Scalp ; restant (orange) = ce qui reste en stock, sur le dashboard.
  * Texte sur l'or : toujours primary-foreground (bleu nuit), jamais blanc.
  */
 
@@ -30,6 +31,8 @@
   --color-vente: var(--vente);
   --color-vente-foreground: var(--vente-foreground);
   --color-ouvert: var(--ouvert);
+  --color-restant: var(--restant);
+  --color-scalp: var(--scalp);
   --color-collection: var(--collection);
   --color-random: var(--random);
   --color-foreground: var(--foreground);
@@ -104,6 +107,8 @@
   --vente: #f6e3a1;
   --vente-foreground: #0b0f1e;
   --ouvert: #6b7a99;
+  --restant: #f56d40;
+  --scalp: #e9c21c;
   --collection: #e3c9a0;
   --random: #c3a6ff;
   --destructive: #d8604c;

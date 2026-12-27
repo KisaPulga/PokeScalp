@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import type { Enums } from "@/types/database.types";
 
 const FLUX_COULEUR: Record<Enums<"flux_operation">, string> = {
-  scalp: "border-primary/40 text-primary",
+  scalp: "border-scalp/40 text-scalp",
   collection: "border-collection/50 text-collection",
   random: "border-random/40 text-random",
 };

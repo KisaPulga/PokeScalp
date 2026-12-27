@@ -26,8 +26,8 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
       <>
         <DemoPrincipe />
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-lg border border-primary/40 p-3">
-            <p className="font-medium text-primary">Scalp</p>
+          <div className="rounded-lg border border-scalp/40 p-3">
+            <p className="font-medium text-scalp">Scalp</p>
             <p>Tu achètes pour revendre.</p>
           </div>
           <div className="rounded-lg border border-collection/40 p-3">
