@@ -1,5 +1,6 @@
 import "server-only";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { type Etape, etapeAFaire } from "@/lib/etapes";
 import { authRepository } from "../repositories/auth.repository";
 import { BusinessError, throwIfDbError } from "../error";
 
@@ -9,7 +10,7 @@ export const authService = {
   // Retourne true si le compte n'est pas encore passé par la page de bienvenue.
   async signIn(email: string, password: string) {
     const { data, error } = await authRepository.signIn(email, password);
-    if (!error) return data.user.user_metadata?.bienvenue === true;
+    if (!error) return etapeAFaire(data.user.user_metadata, "bienvenue");
     switch (error.code) {
       case "email_not_confirmed":
         throw new BusinessError("Confirme ton email avant de te connecter (lien reçu à l'inscription).");
@@ -49,7 +50,7 @@ export const authService = {
   },
 
   // Fin de la page de bienvenue ou de la visite du guide : elle ne sera plus proposée.
-  async terminerEtape(etape: "bienvenue" | "visite") {
+  async terminerEtape(etape: Etape) {
     const { error } = await authRepository.terminerEtape(etape);
     if (!error) return;
     console.error("Supabase terminerEtape error:", error.code, error.message);

@@ -6,11 +6,11 @@ const GUEST_ONLY_PATHS = ["/signin", "/signup", "/forgot-password"];
 // Pages accessibles sans être connecté. /reset-password n'en fait pas partie :
 // on y arrive connecté grâce au lien reçu par email.
 const PUBLIC_PATHS = ["/", ...GUEST_ONLY_PATHS];
-// Première visite d'un nouveau compte : pseudo, couleur du fond, catégorie Random.
+// Par où chaque compte passe une fois (anciens compris) : pseudo, couleur du fond, catégorie Random.
 const BIENVENUE_PATH = "/bienvenue";
 
 export async function proxy(request: NextRequest) {
-  const { response, isAuthenticated, nouveau } = await updateSession(request);
+  const { response, isAuthenticated, bienvenue } = await updateSession(request);
   const { pathname } = request.nextUrl;
 
   const isPublic = PUBLIC_PATHS.includes(pathname) || pathname.startsWith("/auth/");
@@ -19,12 +19,14 @@ export async function proxy(request: NextRequest) {
     return redirectKeepingCookies(request, response, "/signin");
   }
   if (isAuthenticated && GUEST_ONLY_PATHS.includes(pathname)) {
-    return redirectKeepingCookies(request, response, nouveau ? BIENVENUE_PATH : "/main");
+    return redirectKeepingCookies(request, response, bienvenue ? BIENVENUE_PATH : "/main");
   }
-  if (isAuthenticated && nouveau && !isPublic && pathname !== BIENVENUE_PATH && pathname !== "/reset-password") {
+  // GET seulement : un enregistrement déjà en cours dans une page ouverte (POST) ne doit pas être perdu.
+  const versBienvenue = bienvenue && request.method === "GET" && pathname !== "/reset-password";
+  if (isAuthenticated && versBienvenue && !isPublic && pathname !== BIENVENUE_PATH) {
     return redirectKeepingCookies(request, response, BIENVENUE_PATH);
   }
-  if (isAuthenticated && !nouveau && pathname === BIENVENUE_PATH) {
+  if (isAuthenticated && !bienvenue && pathname === BIENVENUE_PATH) {
     return redirectKeepingCookies(request, response, "/main");
   }
   return response;

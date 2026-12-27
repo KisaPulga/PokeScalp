@@ -23,7 +23,7 @@ export async function changerRandomAction(input: unknown): Promise<ActionResult<
   return result;
 }
 
-// Page de bienvenue d'un nouveau compte. En cas d'échec en route, elle peut être renvoyée telle quelle.
+// Page de bienvenue. En cas d'échec en route, elle peut être renvoyée telle quelle.
 export async function terminerBienvenueAction(input: unknown): Promise<ActionResult> {
   const user = await requireUser();
   const result = await validated(bienvenueSchema, input, async ({ pseudo, random }) => {
@@ -37,7 +37,7 @@ export async function terminerBienvenueAction(input: unknown): Promise<ActionRes
   redirect("/main");
 }
 
-// Le nouveau est arrivé dans le guide : la visite ne reviendra plus.
+// Arrivé dans le guide : la visite ne reviendra plus.
 export async function terminerVisiteAction(): Promise<void> {
   await requireUser();
   await authService.terminerEtape("visite");

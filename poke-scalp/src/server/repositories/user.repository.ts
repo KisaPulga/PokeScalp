@@ -1,7 +1,8 @@
 import "server-only";
+import { etapeAFaire } from "@/lib/etapes";
 import { createClient } from "@/lib/supabase/server";
 
-// visite : nouveau compte qui n'a pas encore été emmené au guide.
+// visite : ce compte n'a pas encore été emmené au guide.
 export type CurrentUser = { id: string; email: string | null; visite: boolean };
 
 export const userRepository = {
@@ -10,7 +11,7 @@ export const userRepository = {
     // getClaims vérifie la signature du jeton de session (jamais getSession côté serveur).
     const { data, error } = await supabase.auth.getClaims();
     if (error || !data) return null;
-    return { id: data.claims.sub, email: data.claims.email ?? null, visite: data.claims.user_metadata?.visite === true };
+    return { id: data.claims.sub, email: data.claims.email ?? null, visite: etapeAFaire(data.claims.user_metadata, "visite") };
   },
   async getProfil(idUser: string) {
     const supabase = await createClient();
