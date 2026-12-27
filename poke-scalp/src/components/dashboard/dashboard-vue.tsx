@@ -130,7 +130,7 @@ export function DashboardVue({
         option={
           randomActif && filtres.flux === "tout" ? (
             <label className="flex w-fit cursor-pointer items-center gap-2 text-sm">
-              <Switch checked={avecRandom} onCheckedChange={setAvecRandom} className="data-checked:bg-violet-400" />
+              <Switch checked={avecRandom} onCheckedChange={setAvecRandom} className="data-checked:bg-random" />
               {avecRandom ? "Avec Random" : "Sans Random"}
             </label>
           ) : null

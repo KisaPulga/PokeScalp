@@ -18,7 +18,7 @@ const FLUX = {
   random: { titre: "Random", url: `${APP}/dashboard?flux=random` },
 };
 
-// Couleurs de l'app : dégradé bleu nuit, or du logo, émeraude pour le bénéfice.
+// Couleurs de l'app : dégradé bleu nuit, or du logo, vert pour le bénéfice.
 const FOND = new Color("#0b0f1e");
 const FOND_HAUT = new Color("#1a2442");
 const OR = new Color("#d4af37");
@@ -27,8 +27,8 @@ const BLANC = new Color("#ffffff");
 // Les textes secondaires et le fond des jauges sont donc du blanc transparent, pas du gris.
 const GRIS_TEXTE = new Color("#ffffff", 0.62);
 const GRIS = new Color("#ffffff", 0.22);
-const VERT = new Color("#10b981");
-const ROUGE = new Color("#f0524f");
+const VERT = new Color("#4ade80");
+const ROUGE = new Color("#d8604c");
 
 class JetonRefuse extends Error {}
 

@@ -30,8 +30,8 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
             <p className="font-medium text-primary">Scalp</p>
             <p>Tu achètes pour revendre.</p>
           </div>
-          <div className="rounded-lg border border-sky-400/40 p-3">
-            <p className="font-medium text-sky-300">Collection</p>
+          <div className="rounded-lg border border-collection/40 p-3">
+            <p className="font-medium text-collection">Collection</p>
             <p>Tu gardes pour toi.</p>
           </div>
         </div>
@@ -40,7 +40,7 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
             Non, les deux restent séparés : une vente Scalp ne peut pas utiliser un achat Collection.
           </Question>
           <Question titre="Et pour vendre autre chose que du Pokémon ?">
-            Oui, avec la catégorie <span className="font-medium text-violet-300">Random</span> : elle a sa propre partie dans
+            Oui, avec la catégorie <span className="font-medium text-random">Random</span> : elle a sa propre partie dans
             ce guide.
           </Question>
           <Question titre="Où sont les onglets sur téléphone ?">
@@ -279,7 +279,7 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
     contenu: (
       <>
         <p>
-          <span className="font-medium text-violet-300">Random</span> sert à suivre l&apos;achat-revente d&apos;objets sans
+          <span className="font-medium text-random">Random</span> sert à suivre l&apos;achat-revente d&apos;objets sans
           rapport avec Pokémon : un vélo, une console, des vêtements… C&apos;est facultatif, et éteint au départ.
         </p>
         <DemoRandom />
