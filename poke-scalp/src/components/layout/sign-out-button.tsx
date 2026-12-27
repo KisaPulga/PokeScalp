@@ -3,12 +3,16 @@
 import { useFormStatus } from "react-dom";
 import { Loader2Icon, LogOutIcon } from "lucide-react";
 import { oublierParcours } from "@/lib/parcours";
-import { abonnementActuel } from "@/lib/notifications";
+import { abonnementActuel, oublierPlusTard } from "@/lib/notifications";
 import { signOutAction } from "@/server/actions/auth.action";
 
 export function SignOutButton() {
+  const oublier = () => {
+    oublierParcours();
+    oublierPlusTard();
+  };
   return (
-    <form action={async () => signOutAction((await abonnementActuel())?.endpoint ?? null)} onSubmit={oublierParcours}>
+    <form action={async () => signOutAction((await abonnementActuel())?.endpoint ?? null)} onSubmit={oublier}>
       <Bouton />
     </form>
   );

@@ -18,8 +18,8 @@ import { abonnementActuel, messageVu, noterPlusTard, plusTard, versAppareil } fr
 import { activerNotificationsAction } from "@/server/actions/notification.action";
 
 // Appareil déjà activé : redonné au serveur à l'ouverture de l'app (reconnexion, adresse changée par le navigateur).
-// Sinon, propose une fois d'activer les notifications, si un article a un prix visé.
-export function Notifications({ proposer }: { proposer: boolean }) {
+// Sinon, propose d'activer les notifications quand la personne arrive dans l'app, une fois par connexion.
+export function Notifications() {
   const pathname = usePathname();
   const { etat, enCours, activer } = useNotifications();
   const [fermee, setFermee] = useState(false);
@@ -33,7 +33,7 @@ export function Notifications({ proposer }: { proposer: boolean }) {
   }, []);
 
   const installer = etat === "a-installer";
-  if (!proposer || fermee || (etat !== "coupees" && !installer) || (pathname !== "/main" && pathname !== "/stock")) return null;
+  if (fermee || (etat !== "coupees" && !installer) || (pathname !== "/main" && pathname !== "/stock")) return null;
   if (plusTard() || messageVu()) return null;
 
   const fermer = () => {
@@ -48,11 +48,11 @@ export function Notifications({ proposer }: { proposer: boolean }) {
           <RocketIcon aria-hidden className="size-7" />
         </span>
         <AlertDialogHeader>
-          <AlertDialogTitle>Sois prévenu quand ton prix est atteint</AlertDialogTitle>
+          <AlertDialogTitle>Active les notifications</AlertDialogTitle>
           <AlertDialogDescription>
             {installer
               ? "Sur iPhone, ajoute d'abord PokeScalp à ton écran d'accueil : touche Partager, puis « Sur l'écran d'accueil ». Ouvre ensuite l'app avec cette icône."
-              : "Tu reçois une notification le matin, même quand l'app est fermée. Une seule par article."}
+              : "Mets un prix visé sur un article : tu es prévenu le matin où le marché l'atteint, même quand l'app est fermée."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
