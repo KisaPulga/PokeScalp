@@ -12,20 +12,31 @@ import type { LigneStock } from "@/lib/stock";
 import { cn } from "@/lib/utils";
 import { viserAction } from "@/server/actions/cote.action";
 
-// Ligne du prix visé sur une tuile du stock : grise, puis foncée sur la tuile dorée quand le prix est atteint.
-export function LignePrixVise({ ligne }: { ligne: LigneStock }) {
-  const { vise, atteint } = prixVise(ligne);
+// Ligne du prix visé sur une tuile du stock, seulement s'il est défini : grise, puis foncée sur la tuile dorée quand le prix est atteint.
+// avecReste : ajoute ce qu'il manque pour l'atteindre.
+export function LignePrixVise({ ligne, avecReste = false }: { ligne: LigneStock; avecReste?: boolean }) {
+  const { vise, marche, atteint } = prixVise(ligne);
+  if (vise === null) return null;
   return (
-    <span
-      className={cn(
-        "flex w-fit items-center gap-1 text-xs whitespace-nowrap tabular-nums",
-        atteint ? "font-bold" : "font-medium text-muted-foreground"
+    <>
+      <span
+        className={cn(
+          "flex w-fit items-center gap-1 text-xs whitespace-nowrap tabular-nums",
+          atteint ? "font-bold" : "font-medium text-muted-foreground"
+        )}
+      >
+        <RocketIcon aria-hidden className="size-3.5 shrink-0" />
+        <span className="sr-only">{atteint ? "Prix visé atteint : " : "Prix visé : "}</span>
+        {formatEuro(vise)}
+        {/* La tuile affiche des totaux : le prix visé, lui, est celui d'un seul article. */}
+        {ligne.quantite > 1 && "/u"}
+      </span>
+      {avecReste && !atteint && (
+        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+          {marche === null ? "sans prix marché" : `encore ${formatEuro(arrondi(vise - marche))}`}
+        </span>
       )}
-    >
-      <RocketIcon aria-hidden className="size-3.5 shrink-0" />
-      <span className="sr-only">{atteint ? "Prix visé atteint : " : "Prix visé : "}</span>
-      {vise === null ? "— €" : formatEuro(vise)}
-    </span>
+    </>
   );
 }
 

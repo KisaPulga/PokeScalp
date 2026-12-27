@@ -25,7 +25,7 @@ import {
   trierLignes,
   typesPresents,
 } from "@/lib/stock";
-import { lignesAtteintes, prixVise } from "@/lib/prix-vise";
+import { atteintsDAbord, lignesVisees, prixVise } from "@/lib/prix-vise";
 import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { SetView } from "@/components/blocs/set-view";
@@ -62,7 +62,7 @@ export function StockView({
   chemin?: string;
   // Arrivée depuis la carte « Ouvert » du dashboard : la liste des articles ouverts est déjà affichée.
   ouvertsInitial?: boolean;
-  // Arrivée depuis l'accueil : seulement les articles dont le prix visé est atteint.
+  // Arrivée depuis l'accueil : seulement les articles qui ont un prix visé.
   viseInitial?: boolean;
   set?: { idSerie: string; cartes: PhotoCatalogue[] };
 }) {
@@ -84,26 +84,29 @@ export function StockView({
     () => filtrerLots(lots, { flux, typesMasques: flux === "random" ? [] : typesMasques, recherche }),
     [lots, flux, typesMasques, recherche]
   );
-  // Prix visés atteints : le bouton n'existe que s'il y en a. Les cartes gardées seulement dans le Set y sont aussi.
-  const atteintes = useMemo(() => lignesAtteintes(visibles), [visibles]);
-  const seulementAtteints = viseActif && atteintes.length > 0;
+  // Prix visés : le bouton n'existe que s'il y en a. Les cartes gardées seulement dans le Set y sont aussi.
+  const visees = useMemo(() => lignesVisees(visibles), [visibles]);
+  const seulementVises = viseActif && visees.length > 0;
   const groupe = useMemo(() => {
-    if (!seulementAtteints) return grouperStock(visibles);
-    return grouperStock(atteintes.flatMap((l) => l.lots));
-  }, [visibles, atteintes, seulementAtteints]);
+    if (!seulementVises) return grouperStock(visibles);
+    return grouperStock(visees.flatMap((l) => l.lots));
+  }, [visibles, visees, seulementVises]);
   const { quantite, valeur } = groupe;
   // Page d'une extension : les cartes gardées seulement pour le Set comptent dans le total, sans être dans la liste.
   const setSeul = useMemo(
     () => (set === undefined ? 0 : visibles.reduce((n, l) => n + (l.afficher ? 0 : l.quantite_restante), 0)),
     [set, visibles]
   );
-  const lignes = useMemo(() => trierLignes(groupe.lignes, tri), [groupe, tri]);
+  const lignes = useMemo(() => {
+    const triees = trierLignes(groupe.lignes, tri);
+    return seulementVises ? atteintsDAbord(triees) : triees;
+  }, [groupe, tri, seulementVises]);
   const ouverts = useMemo(() => recapOuverts(visibles), [visibles]);
   const detail = lignes.find((l) => l.cle === detailCle) ?? null;
   // Une recherche montre directement les cartes trouvées.
   const regroupees = useMemo(
-    () => (set !== undefined && !recherche.trim() && !seulementAtteints ? separerCartes(lignes) : null),
-    [set, recherche, seulementAtteints, lignes]
+    () => (set !== undefined && !recherche.trim() && !seulementVises ? separerCartes(lignes) : null),
+    [set, recherche, seulementVises, lignes]
   );
 
   const changerFlux = (value: OngletStock) => {
@@ -145,7 +148,7 @@ export function StockView({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
         {onglets}
-        {(flux !== "random" || atteintes.length > 0) && (
+        {(flux !== "random" || visees.length > 0) && (
           <div className="flex items-center gap-3">
             {flux !== "random" && (
               <div className="min-w-0 flex-1">
@@ -157,17 +160,17 @@ export function StockView({
                 />
               </div>
             )}
-            {atteintes.length > 0 && (
+            {visees.length > 0 && (
               <button
                 type="button"
-                aria-pressed={seulementAtteints}
-                aria-label={pluriel(atteintes.length, "prix atteint", "prix atteints")}
-                onClick={() => setViseActif(!seulementAtteints)}
+                aria-pressed={seulementVises}
+                aria-label={pluriel(visees.length, "prix visé", "prix visés")}
+                onClick={() => setViseActif(!seulementVises)}
                 className="ml-auto flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-primary/60 px-3 text-sm font-medium whitespace-nowrap text-primary transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
               >
                 <RocketIcon aria-hidden className="size-4" />
-                {atteintes.length}
-                <span className="hidden sm:inline">{atteintes.length > 1 ? "prix atteints" : "prix atteint"}</span>
+                {visees.length}
+                <span className="hidden sm:inline">{visees.length > 1 ? "prix visés" : "prix visé"}</span>
               </button>
             )}
           </div>
@@ -199,7 +202,7 @@ export function StockView({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Valeur du stock" value={formatEuro(valeur)} hint="Au prix d'achat" />
-        <StatCard label="Articles en stock" value={String(quantite + (seulementAtteints ? 0 : setSeul))} hint={setSeul > 0 && !seulementAtteints ? `dont ${setSeul} dans le set` : undefined} />
+        <StatCard label="Articles en stock" value={String(quantite + (seulementVises ? 0 : setSeul))} hint={setSeul > 0 && !seulementVises ? `dont ${setSeul} dans le set` : undefined} />
       </div>
 
       {rien && setSeul > 0 ? (
@@ -208,7 +211,7 @@ export function StockView({
         <EmptyState icon={PackageIcon} title="Aucun article ne correspond" description="Change de flux, de type ou de recherche." />
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {ouverts.quantite > 0 && !seulementAtteints && (
+          {ouverts.quantite > 0 && !seulementVises && (
             <li>
               <button
                 type="button"
@@ -262,7 +265,7 @@ export function StockView({
             </li>
           )}
           {(regroupees ? regroupees.autres : lignes).map((ligne) => (
-            <LigneTuile key={ligne.cle} ligne={ligne} avecFlux={flux === "tout"} onClick={() => setDetailCle(ligne.cle)} />
+            <LigneTuile key={ligne.cle} ligne={ligne} avecReste={seulementVises} avecFlux={flux === "tout"} onClick={() => setDetailCle(ligne.cle)} />
           ))}
         </ul>
       )}
@@ -301,7 +304,18 @@ export function StockView({
   );
 }
 
-function LigneTuile({ ligne, avecFlux, onClick }: { ligne: LigneStock; avecFlux: boolean; onClick: () => void }) {
+function LigneTuile({
+  ligne,
+  avecFlux,
+  avecReste = false,
+  onClick,
+}: {
+  ligne: LigneStock;
+  avecFlux: boolean;
+  // Ce qu'il manque pour atteindre le prix visé.
+  avecReste?: boolean;
+  onClick: () => void;
+}) {
   const marche = valeurMarche(ligne);
   const { atteint } = prixVise(ligne);
   // Prix visé atteint : tuile dorée, textes foncés pour rester lisibles.
@@ -346,7 +360,7 @@ function LigneTuile({ ligne, avecFlux, onClick }: { ligne: LigneStock; avecFlux:
                 {marche === null ? "— €" : formatEuro(marche)}
               </span>
             )}
-            <LignePrixVise ligne={ligne} />
+            <LignePrixVise ligne={ligne} avecReste={avecReste} />
             <span className={cn("text-xs", discret)}>{pluriel(ligne.quantite, "article")}</span>
           </span>
           {ligne.image_url && (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { PackageIcon, PackageOpenIcon, PlusIcon, RotateCcwIcon, ShoppingCartIcon, Trash2Icon, Undo2Icon } from "lucide-react";
+import { PackageIcon, PackageOpenIcon, PlusIcon, RocketIcon, RotateCcwIcon, ShoppingCartIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { FluxBadge, TypeBadge } from "@/components/operations/operation-badges";
 import { NumberInput } from "@/components/forms/number-field";
 import { SegmentedControl } from "@/components/segmented";
@@ -176,6 +176,46 @@ export function DemoPrix() {
         >
           {formatEuro(prix)}
         </span>
+      </div>
+    </Demo>
+  );
+}
+
+// Prix visé : le marché bouge, la tuile devient dorée quand il atteint le prix voulu.
+const MARCHES = [60, 70, 80, 90].map((prix) => ({ value: String(prix), label: `${prix} €` }));
+export function DemoPrixVise() {
+  const [marche, setMarche] = useState(MARCHES[0].value);
+  const [vise, setVise] = useState(80);
+  const defini = vise > 0;
+  const atteint = defini && Number(marche) >= vise;
+  return (
+    <Demo consigne="Fais monter le prix du marché.">
+      <SegmentedControl label="Prix du marché" options={MARCHES} value={marche} onChange={setMarche} className="sm:w-full" />
+      <label htmlFor="demo-vise" className="flex flex-col gap-1.5 text-sm">
+        <span className="flex items-center gap-2">
+          <RocketIcon aria-hidden className="size-4 text-primary" />
+          Prix visé
+        </span>
+        <NumberInput id="demo-vise" value={vise} onChange={setVise} decimal suffix="€" placeholder="0,00" />
+      </label>
+      <div
+        aria-live="polite"
+        className={cn(
+          "flex flex-col rounded-xl border p-3",
+          atteint ? "tuile-or border-or-vif text-primary-foreground" : "border-border bg-card"
+        )}
+      >
+        <span className="text-sm font-medium">ETB acheté 50 €</span>
+        <span className={cn("mt-1 text-sm font-medium tabular-nums", atteint ? "text-[#0b4a24]" : "text-success")}>
+          Marché : {formatEuro(Number(marche))}
+        </span>
+        {defini && (
+          <span className={cn("flex items-center gap-1 text-xs tabular-nums", atteint ? "font-bold" : "text-muted-foreground")}>
+            <RocketIcon aria-hidden className="size-3.5" />
+            {formatEuro(vise)}
+            {atteint && " · Prix atteint !"}
+          </span>
+        )}
       </div>
     </Demo>
   );
