@@ -44,6 +44,13 @@ export async function terminerVisiteAction(): Promise<void> {
   rafraichir();
 }
 
+// Raccourci refait avec le nouveau logo : le message ne reviendra plus.
+export async function terminerLogoAction(): Promise<void> {
+  await requireUser();
+  await authService.terminerEtape("logo");
+  rafraichir();
+}
+
 export async function changePasswordAction(input: unknown): Promise<ActionResult> {
   const user = await requireUser();
   return validated(changePasswordSchema, input, async ({ current, password }) => {
