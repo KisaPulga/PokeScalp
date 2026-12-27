@@ -1653,7 +1653,54 @@ grant execute on function
 to anon;
 
 -- =====================================================================
--- 16. Données de référence
+-- 16. Scan d'une carte par IA
+--     30 scans par personne et par jour : le quota gratuit de l'IA est partagé par toute l'application. Table fermée :
+--     tout passe par les fonctions ci-dessous. Une seule ligne par personne, rien sur les photos ni sur les cartes.
+-- =====================================================================
+create table public.scan_du_jour (
+  id_user uuid primary key references public.profil (id_user) on delete cascade,
+  jour    date not null,
+  nombre  integer not null check (nombre between 1 and 30)
+);
+alter table public.scan_du_jour enable row level security;
+revoke all on public.scan_du_jour from public, anon, authenticated;
+
+create function public.scans_restants()
+returns integer language sql stable security definer set search_path = ''
+as $$
+  select 30 - coalesce((select s.nombre from public.scan_du_jour s
+    where s.id_user = (select auth.uid()) and s.jour = (now() at time zone 'Europe/Paris')::date), 0);
+$$;
+
+-- Compte un scan, et renvoie le nombre de scans qui restent aujourd'hui.
+create function public.utiliser_scan()
+returns integer language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_user   uuid := auth.uid();
+  v_jour   date := (now() at time zone 'Europe/Paris')::date;
+  v_nombre integer;
+begin
+  if v_user is null then
+    raise exception 'Connexion requise' using errcode = '42501';
+  end if;
+  insert into public.scan_du_jour as s (id_user, jour, nombre) values (v_user, v_jour, 1)
+  on conflict (id_user) do update
+    set nombre = case when s.jour = v_jour then s.nombre + 1 else 1 end, jour = v_jour
+    where s.jour <> v_jour or s.nombre < 30
+  returning s.nombre into v_nombre;
+  if v_nombre is null then
+    raise exception 'Tu as utilisé tes 30 scans du jour. Reviens demain, ou ajoute la carte à la main.';
+  end if;
+  return 30 - v_nombre;
+end;
+$$;
+
+revoke execute on function public.scans_restants(), public.utiliser_scan() from public, anon, authenticated;
+grant execute on function public.scans_restants(), public.utiliser_scan() to authenticated;
+
+-- =====================================================================
+-- 17. Données de référence
 -- =====================================================================
 -- Types principaux.
 insert into public.type_item (libelle, nom_libre_requis) values

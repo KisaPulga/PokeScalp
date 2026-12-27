@@ -12,6 +12,8 @@ export type PhotoPerso = {
   nouvelle: Blob | null;
   preparation: boolean;
   retirer: () => void;
+  // Photo déjà prise ailleurs (scan de la carte).
+  utiliser: (photo: Blob) => void;
   choisirFichier: () => void;
   input: ReactNode;
 };
@@ -28,10 +30,7 @@ export function usePhotoPerso(
   const [preparation, startPreparation] = useTransition();
   const fichierRef = useRef<HTMLInputElement>(null);
 
-  const choisir = (e: ChangeEvent<HTMLInputElement>) => {
-    const fichier = e.target.files?.[0];
-    e.target.value = "";
-    if (!fichier) return;
+  const utiliser = (fichier: Blob) =>
     startPreparation(async () => {
       try {
         const photo = await compresserPhoto(fichier);
@@ -42,6 +41,11 @@ export function usePhotoPerso(
         toast.error("Cette photo ne peut pas être lue. Essaie avec une autre (JPEG ou PNG).");
       }
     });
+
+  const choisir = (e: ChangeEvent<HTMLInputElement>) => {
+    const fichier = e.target.files?.[0];
+    e.target.value = "";
+    if (fichier) utiliser(fichier);
   };
 
   return {
@@ -53,6 +57,7 @@ export function usePhotoPerso(
       setNouvelle(null);
       retirerChemin();
     },
+    utiliser,
     choisirFichier: () => fichierRef.current?.click(),
     // Sur téléphone : appareil photo ou galerie, au choix.
     input: <input ref={fichierRef} type="file" accept="image/*" hidden onChange={choisir} />,
