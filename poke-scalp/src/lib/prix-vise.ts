@@ -13,7 +13,14 @@ export function prixVise(ligne: Pick<LigneStock, "lots">): PrixVise {
   return { vise, marche, atteint: vise !== null && marche !== null && marche >= vise };
 }
 
-// Articles en stock dont le prix visé est atteint, y compris les cartes gardées seulement dans le Set.
-export function lignesAtteintes(lots: LotStock[]): LigneStock[] {
-  return grouperStock(lots.map((l) => ({ ...l, afficher: true }))).lignes.filter((l) => prixVise(l).atteint);
+// Articles en stock qui ont un prix visé, y compris les cartes gardées seulement dans le Set.
+export function lignesVisees(lots: LotStock[]): LigneStock[] {
+  return grouperStock(lots.map((l) => ({ ...l, afficher: true }))).lignes.filter((l) => prixVise(l).vise !== null);
+}
+
+export const lignesAtteintes = (lots: LotStock[]): LigneStock[] => lignesVisees(lots).filter((l) => prixVise(l).atteint);
+
+// Prix atteints en premier, sans changer l'ordre du reste.
+export function atteintsDAbord(lignes: LigneStock[]): LigneStock[] {
+  return [...lignes].sort((a, b) => Number(prixVise(b).atteint) - Number(prixVise(a).atteint));
 }

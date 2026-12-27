@@ -5,6 +5,7 @@ import {
   DemoOuverture,
   DemoPrincipe,
   DemoPrix,
+  DemoPrixVise,
   DemoRandom,
   DemoSet,
   DemoTypes,
@@ -216,11 +217,6 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
             Tu écris sa valeur toi-même : touche la carte, regarde <Nom>Voir les ventes eBay</Nom>, note le montant, puis{" "}
             <Nom>OK</Nom>. Pense à la mettre à jour de temps en temps.
           </Question>
-          <Question titre="Comment être prévenu quand ça monte ?">
-            Touche un article du stock et règle son <Nom>Prix visé</Nom>, à côté de la fusée. Quand le prix du marché l&apos;atteint,
-            un encadré apparaît sur l&apos;accueil et sa tuile devient dorée dans <Nom>Stock</Nom>. Les prix changent une fois
-            par jour, le matin.
-          </Question>
           <Question titre="C'est quoi, « Valeur de ma collection » ?">
             Sur l&apos;accueil, la courbe suit tes articles Collection encore en stock : au prix d&apos;achat au début, puis au prix
             du marché. Un article sans prix compte à son prix d&apos;achat. Le Scalp et les articles ouverts n&apos;y sont pas.
@@ -231,6 +227,41 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
           </Question>
         </Questions>
         <Ouvrir href="/stock">Voir mes prix</Ouvrir>
+      </>
+    ),
+  },
+  {
+    titre: "Prix visé",
+    resume: "Savoir quand vendre",
+    contenu: (
+      <>
+        <DemoPrixVise />
+        <p>Dis à l&apos;app à combien tu veux vendre un article. Elle te le montre quand le prix du marché y arrive.</p>
+        <Etapes>
+          <Etape titre="Touche un article dans Stock" />
+          <Etape titre="Écris ton prix à côté de la fusée">Puis <Nom>OK</Nom>. C&apos;est le prix d&apos;un seul article.</Etape>
+          <Etape titre="Attends que ça monte">Ton prix visé s&apos;affiche en gris sur la tuile de l&apos;article.</Etape>
+          <Etape titre="Prix atteint !">
+            La tuile devient dorée et un encadré apparaît sur l&apos;accueil. À toi de voir si tu vends.
+          </Etape>
+        </Etapes>
+        <Questions>
+          <Question titre="Voir où en sont mes prix visés">
+            Dans <Nom>Stock</Nom>, appuie sur la fusée à droite, au-dessus de la recherche. Elle apparaît dès que tu as mis un prix
+            visé. Tu vois ce qu&apos;il manque à chaque article, et les prix atteints sont en premier.
+          </Question>
+          <Question titre="Changer ou enlever mon prix visé">
+            Touche l&apos;article, puis écris un autre prix ou appuie sur <Nom>Effacer</Nom>.
+          </Question>
+          <Question titre="Je reçois une notification ?">
+            Non, regarde l&apos;accueil. Les prix du marché changent une fois par jour, le matin.
+          </Question>
+          <Question titre="Et si mon article n'a pas de prix du marché ?">
+            Tu peux noter ton prix visé, mais l&apos;app ne pourra pas te prévenir. Pour une carte gradée, elle compare avec la
+            valeur que tu as écrite toi-même.
+          </Question>
+        </Questions>
+        <Ouvrir href="/stock">Choisir un article</Ouvrir>
       </>
     ),
   },
