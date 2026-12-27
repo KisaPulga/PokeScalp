@@ -14,11 +14,19 @@ import { useActionForm } from "@/hooks/use-action-form";
 import { bienvenueSchema, type BienvenueInput } from "@/schemas/auth.schema";
 import { terminerBienvenueAction } from "@/server/actions/user.action";
 
-// Les trois choix d'un nouveau compte. La couleur s'applique au toucher ; le reste est enregistré avec le bouton.
-export function BienvenueForm() {
+type BienvenueFormProps = {
+  // Pseudo déjà choisi (ancien compte).
+  pseudo?: string;
+  random: boolean;
+  // Il reste des opérations Random : l'option ne peut pas être désactivée (la base le vérifie aussi).
+  randomBloque: boolean;
+};
+
+// Les trois choix de la page de bienvenue. La couleur s'applique au toucher ; le reste est enregistré avec le bouton.
+export function BienvenueForm({ pseudo: actuel, random, randomBloque }: BienvenueFormProps) {
   const form = useForm<BienvenueInput>({
     resolver: zodResolver(bienvenueSchema),
-    defaultValues: { pseudo: "", random: false },
+    defaultValues: { pseudo: actuel ?? "", random },
     mode: "onTouched",
   });
   const { onSubmit, pending, formError } = useActionForm(form, terminerBienvenueAction);
@@ -32,7 +40,7 @@ export function BienvenueForm() {
           name="pseudo"
           label="Pseudo"
           autoComplete="username"
-          description={<PseudoStatus pseudo={pseudo} />}
+          description={<PseudoStatus pseudo={pseudo} actuel={actuel} />}
         />
       </Choix>
 
@@ -56,6 +64,7 @@ export function BienvenueForm() {
               <Switch
                 checked={field.value}
                 onCheckedChange={field.onChange}
+                disabled={randomBloque}
                 aria-labelledby="choix-random"
                 aria-describedby="choix-random-aide"
                 className="data-checked:bg-random"
@@ -65,7 +74,9 @@ export function BienvenueForm() {
         }
       >
         <p id="choix-random-aide" className="text-sm text-muted-foreground">
-          Une catégorie en plus pour acheter et revendre d&apos;autres objets, sans rapport avec Pokémon.
+          {randomBloque
+            ? "Déjà activée : tu as des achats ou des ventes Random dans ton historique."
+            : "Une catégorie en plus pour acheter et revendre d'autres objets, sans rapport avec Pokémon."}
         </p>
       </Choix>
 

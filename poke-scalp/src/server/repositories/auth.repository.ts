@@ -1,5 +1,6 @@
 import "server-only";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import type { Etape } from "@/lib/etapes";
 import { createClient } from "@/lib/supabase/server";
 
 export const authRepository = {
@@ -9,13 +10,11 @@ export const authRepository = {
   },
   async signUp(email: string, password: string, emailRedirectTo: string) {
     const supabase = await createClient();
-    // bienvenue : le compte passera par la page de bienvenue (src/proxy.ts). En attendant qu'il y choisisse son
-    // pseudo, le trigger SQL handle_new_user lui en donne un provisoire (joueur_xxxxxx).
-    // visite : à sa première arrivée sur l'accueil, il sera emmené au guide (components/visite).
-    return supabase.auth.signUp({ email, password, options: { data: { bienvenue: true, visite: true }, emailRedirectTo } });
+    // Pas de pseudo ici : il est choisi sur la page de bienvenue. En attendant, le trigger SQL handle_new_user lui en donne un provisoire (joueur_xxxxxx).
+    return supabase.auth.signUp({ email, password, options: { emailRedirectTo } });
   },
-  // Enlève une des marques posées à l'inscription.
-  async terminerEtape(etape: "bienvenue" | "visite") {
+  // Marque une étape comme faite (src/lib/etapes.ts).
+  async terminerEtape(etape: Etape) {
     const supabase = await createClient();
     const { error } = await supabase.auth.updateUser({ data: { [etape]: false } });
     if (error) return { error };

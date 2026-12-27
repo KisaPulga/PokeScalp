@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { etapeAFaire } from "@/lib/etapes";
 import type { Database } from "@/types/database.types";
 
 // Rafraîchit la session Supabase à chaque requête et renvoie la réponse
@@ -37,7 +38,6 @@ export async function updateSession(request: NextRequest) {
   return {
     response,
     isAuthenticated: Boolean(data?.claims),
-    // Posé à l'inscription, enlevé à la fin de la page. Absent des comptes créés avant elle.
-    nouveau: data?.claims.user_metadata?.bienvenue === true,
+    bienvenue: etapeAFaire(data?.claims.user_metadata, "bienvenue"),
   };
 }

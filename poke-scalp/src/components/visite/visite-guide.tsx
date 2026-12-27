@@ -15,7 +15,7 @@ import {
 import { terminerVisiteAction } from "@/server/actions/user.action";
 import { Projecteur } from "./projecteur";
 
-// Sur l'accueil, le nouveau est emmené au guide ; dans le guide, une fenêtre termine la visite.
+// Sur l'accueil, la personne est emmenée au guide ; dans le guide, une fenêtre termine la visite.
 // Tant qu'il n'a pas touché « J'ai compris », la visite reprend à son prochain passage sur l'accueil.
 export function VisiteGuide() {
   const pathname = usePathname();
