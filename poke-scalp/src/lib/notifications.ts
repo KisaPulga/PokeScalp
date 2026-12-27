@@ -20,8 +20,13 @@ function noter(stockage: "localStorage" | "sessionStorage", cle: string) {
   } catch {}
 }
 
-// « Plus tard » : la fenêtre ne revient plus sur cet appareil, l'interrupteur du profil reste.
+// « Plus tard » : la fenêtre ne revient qu'à la prochaine connexion, l'interrupteur du profil reste.
 export const noterPlusTard = () => noter("localStorage", CLE_PLUS_TARD);
+export function oublierPlusTard() {
+  try {
+    localStorage.removeItem(CLE_PLUS_TARD);
+  } catch {}
+}
 export const plusTard = () => lire("localStorage", CLE_PLUS_TARD);
 // Un seul message par visite : pas de fenêtre des notifications juste après celle du nouveau logo.
 export const noterMessageVu = () => noter("sessionStorage", CLE_MESSAGE_VU);
