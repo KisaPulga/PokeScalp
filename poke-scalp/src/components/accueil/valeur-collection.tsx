@@ -30,7 +30,10 @@ export function ValeurCollection({ points }: { points: PointValeur[] }) {
             </span>
           )}
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">
+        {premierPrix && (
+          <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">Prix d&apos;achat : {formatEuro(achat)}</p>
+        )}
+        <p className="mt-2 text-xs text-muted-foreground">
           {premierPrix
             ? `Au prix du marché depuis le ${formatDate(premierPrix)}, au prix d'achat avant. Un article sans prix compte à son prix d'achat.`
             : "Au prix d'achat, en attendant les premiers prix du marché."}
