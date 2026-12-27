@@ -315,9 +315,9 @@ export function DemoHistorique() {
 
 // 7. Lire la barre des dépenses du dashboard.
 const PARTS = [
-  { cle: "vendu", label: "Vendu", montant: 40, couleur: "#ff3db8", aide: "Ce que t'avaient coûté les articles déjà vendus." },
-  { cle: "ouvert", label: "Ouvert", montant: 25, couleur: "#3b93ee", aide: "Tes scellés et boosters ouverts : l'argent est dépensé, ils ne sont plus en stock." },
-  { cle: "restant", label: "Restant", montant: 35, couleur: "#d4af37", aide: "Ce qui est encore dans ton stock ou ton classeur." },
+  { cle: "vendu", label: "Vendu", montant: 40, couleur: "var(--vente)", aide: "Ce que t'avaient coûté les articles déjà vendus." },
+  { cle: "ouvert", label: "Ouvert", montant: 25, couleur: "var(--ouvert)", aide: "Tes scellés et boosters ouverts : l'argent est dépensé, ils ne sont plus en stock." },
+  { cle: "restant", label: "Restant", montant: 35, couleur: "var(--primary)", aide: "Ce qui est encore dans ton stock ou ton classeur." },
 ];
 
 export function DemoDashboard() {
@@ -369,11 +369,11 @@ export function DemoRandom() {
       : "Random est allumé. Rien dans l'historique : tu peux encore l'éteindre.";
   return (
     <Demo consigne="Active Random, puis ajoute un objet.">
-      <label className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-violet-400/25 bg-violet-400/10 px-3 py-2 text-sm font-medium">
+      <label className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-random/25 bg-random/10 px-3 py-2 text-sm font-medium">
         <span>
-          Catégorie <span className="text-violet-300">Random</span>
+          Catégorie <span className="text-random">Random</span>
         </span>
-        <Switch checked={actif} onCheckedChange={setActif} disabled={achat} className="data-checked:bg-violet-400" />
+        <Switch checked={actif} onCheckedChange={setActif} disabled={achat} className="data-checked:bg-random" />
       </label>
       <div className="flex min-h-12 items-center">
         {achat ? (

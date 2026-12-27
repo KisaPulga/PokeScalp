@@ -5,8 +5,8 @@ import type { Enums } from "@/types/database.types";
 
 const FLUX_COULEUR: Record<Enums<"flux_operation">, string> = {
   scalp: "border-primary/40 text-primary",
-  collection: "border-sky-400/40 text-sky-300",
-  random: "border-violet-400/40 text-violet-300",
+  collection: "border-collection/40 text-collection",
+  random: "border-random/40 text-random",
 };
 
 export function FluxBadge({ flux }: { flux: Enums<"flux_operation"> }) {

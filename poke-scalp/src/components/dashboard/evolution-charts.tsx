@@ -8,9 +8,8 @@ import { formatEuro, formatEuroCompact, formatEuroSigne } from "@/lib/format";
 import type { PointStat } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
-// Couleurs en dur : les attributs SVG (fill) ne lisent pas toujours les variables CSS.
-// Dépenses en rouge, ventes en rose, bénéfice en vert (palette vérifiée sur le fond sombre, daltonisme compris).
-export const COULEURS = { depenses: "#f0524e", ventes: "#ff3db8", benefice: "#10b981" } as const;
+// Dépenses en brique, ventes en jaune pâle, bénéfice en vert (palette vérifiée sur le fond sombre, daltonisme compris).
+export const COULEURS = { depenses: "var(--loss)", ventes: "var(--vente)", benefice: "var(--success)" } as const;
 
 const SERIES = [
   { key: "depenses", label: "Dépenses", color: COULEURS.depenses },
@@ -27,7 +26,7 @@ type TooltipProps = {
   payload?: readonly { dataKey?: unknown; value?: unknown; color?: string; name?: unknown }[];
 };
 
-// Texte d'un montant : blanc à 0 ; sinon rouge (dépenses), rose (ventes), vert ou rouge (bénéfice).
+// Texte d'un montant : blanc à 0 ; sinon rouge (dépenses), jaune pâle (ventes), vert ou rouge (bénéfice).
 function couleurMontant(cle: string, valeur: number): string | false {
   if (valeur === 0) return false;
   if (cle === "depenses") return "text-loss";

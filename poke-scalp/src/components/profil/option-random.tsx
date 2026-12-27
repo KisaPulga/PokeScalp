@@ -19,11 +19,11 @@ export function OptionRandom({ actif, bloquee }: { actif: boolean; bloquee: bool
     });
 
   return (
-    // Même halo que la carte du niveau, en violet et deux fois moins lumineux.
-    <Card className="flex-row items-center justify-between gap-4 rounded-2xl border border-violet-400/25 bg-linear-to-br from-violet-400/12 via-violet-400/3 to-transparent p-5 shadow-[0_0_28px_-10px_--alpha(var(--color-violet-400)/50%)] ring-0">
+    // Même halo que la carte du niveau, en lilas et deux fois moins lumineux.
+    <Card className="flex-row items-center justify-between gap-4 rounded-2xl border border-random/25 bg-linear-to-br from-random/12 via-random/3 to-transparent p-5 shadow-[0_0_28px_-10px_--alpha(var(--color-random)/50%)] ring-0">
       <div className="min-w-0">
         <h2 id="option-random" className="font-medium">
-          Catégorie <span className="text-violet-300">Random</span>
+          Catégorie <span className="text-random">Random</span>
         </h2>
         <p id="option-random-aide" className="mt-1 text-sm text-muted-foreground">
           {bloquee
@@ -38,7 +38,7 @@ export function OptionRandom({ actif, bloquee }: { actif: boolean; bloquee: bool
         disabled={bloquee || pending}
         aria-labelledby="option-random"
         aria-describedby="option-random-aide"
-        className="data-checked:bg-violet-400"
+        className="data-checked:bg-random"
       />
     </Card>
   );

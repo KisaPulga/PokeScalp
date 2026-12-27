@@ -6,7 +6,8 @@
  * Charte PokeScalp « Or divin » — thème sombre uniquement, inspiré du logo (bouclier doré, Arceus, bleu nuit).
  * primary (or #D4AF37) = éléments interactifs et actifs ; or-vif (#FFD700) = survol et dégradés dorés ;
  * platine (#E5E5E5) = sous-titres ; muted-foreground (gris bleuté) = infos discrètes ;
- * success (émeraude) = bénéfices uniquement ; vente (rose) = ventes ; loss (rouge) = achats / dépenses et pertes.
+ * success (vert) = bénéfices uniquement ; vente (jaune pâle) = ventes ; loss (brique) = achats / dépenses et pertes ;
+ * ouvert (gris ardoise) = articles ouverts ; collection (ivoire) et random (lilas) = badges des flux, scalp prend l'or.
  * Texte sur l'or : toujours primary-foreground (bleu nuit), jamais blanc.
  */
 
@@ -28,6 +29,9 @@
   --color-loss: var(--loss);
   --color-vente: var(--vente);
   --color-vente-foreground: var(--vente-foreground);
+  --color-ouvert: var(--ouvert);
+  --color-collection: var(--collection);
+  --color-random: var(--random);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -93,23 +97,26 @@
   --accent: #1f2a44;
   --accent-foreground: #ffffff;
 
-  --success: #10b981;
+  /* Couleurs du sens : tout passe par ces variables (graphiques compris), pour pouvoir changer de thème. */
+  --success: #4ade80;
   --success-foreground: #0b0f1e;
-  --loss: oklch(0.67 0.21 25);
-  /* Rose des ventes, à côté du rouge des dépenses et du vert du bénéfice. */
-  --vente: #ff3db8;
+  --loss: #d8604c;
+  --vente: #f6e3a1;
   --vente-foreground: #0b0f1e;
-  --destructive: oklch(0.64 0.22 25);
+  --ouvert: #6b7a99;
+  --collection: #e9e2d0;
+  --random: #c3a6ff;
+  --destructive: #d8604c;
 
   --border: #1f2a44;
   --input: #2c3a5c;
   --ring: #d4af37;
 
   --chart-1: #d4af37;
-  --chart-2: #10b981;
-  --chart-3: #3b93ee;
-  --chart-4: oklch(0.62 0.2 285);
-  --chart-5: #ff3db8;
+  --chart-2: var(--success);
+  --chart-3: var(--ouvert);
+  --chart-4: var(--random);
+  --chart-5: var(--vente);
 
   --sidebar: #0e1325;
   --sidebar-foreground: #ffffff;
