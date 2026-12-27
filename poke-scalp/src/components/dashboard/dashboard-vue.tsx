@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChartColumnIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -38,12 +38,15 @@ export function DashboardVue({
   aujourdhui,
   filtresInitiaux,
   randomActif,
+  collection,
 }: {
   lignes: LigneStats[];
   aujourdhui: string;
   filtresInitiaux: DashboardFiltres;
   // Option du profil : onglet Random, et graphique du total avec ou sans Random.
   randomActif: boolean;
+  // Courbe de la valeur de la collection, depuis le début (elle ne suit pas la période).
+  collection: ReactNode;
 }) {
   const [filtres, setFiltres] = useState(filtresInitiaux);
   const [avecRandom, setAvecRandom] = useState(true);
@@ -136,6 +139,7 @@ export function DashboardVue({
           ) : null
         }
       />
+      {(filtres.flux === "tout" || filtres.flux === "collection") && collection}
       <StockCategories categories={d.stock.categories} />
     </div>
   );

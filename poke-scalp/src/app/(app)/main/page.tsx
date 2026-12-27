@@ -3,14 +3,14 @@ import Link from "next/link";
 import { BookOpenIcon, LayoutDashboardIcon, PlusIcon } from "lucide-react";
 import { BilanCarte } from "@/components/accueil/bilan-carte";
 import { PrixAtteints } from "@/components/accueil/prix-atteints";
-import { ValeurCollection } from "@/components/accueil/valeur-collection";
+import { CarteCollection } from "@/components/carte-collection";
 import { RankCard } from "@/components/ranks/rank-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
 import { lignesAtteintes } from "@/lib/prix-vise";
 import { cn } from "@/lib/utils";
-import { lireBilan, lireProfil, lireStock, lireValeurCollection } from "@/server/lectures";
+import { lireBilan, lireProfil, lireStock } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 // Page d'accueil : la carte de bienvenue et ses raccourcis, le niveau, puis le bilan (dashboard simplifié). Les explications sont dans le guide (/guide).
@@ -52,7 +52,7 @@ export default function MainPage() {
         <Bilan />
       </Suspense>
       <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl" />}>
-        <Collection />
+        <CarteCollection />
       </Suspense>
     </div>
   );
@@ -69,13 +69,6 @@ async function Atteints() {
   await requireUser();
   const lignes = lignesAtteintes(await lireStock());
   return lignes.length > 0 ? <PrixAtteints lignes={lignes} /> : null;
-}
-
-// Rien tant que la collection est vide.
-async function Collection() {
-  await requireUser();
-  const points = await lireValeurCollection();
-  return points.length > 0 ? <ValeurCollection points={points} /> : null;
 }
 
 async function Bilan() {

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CarteCollection } from "@/components/carte-collection";
 import { DashboardVue } from "@/components/dashboard/dashboard-vue";
 import { PageHeader } from "@/components/layout/page-header";
 import { fluxAutorise } from "@/lib/labels";
@@ -49,6 +50,11 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
       aujourdhui={aujourdhui}
       filtresInitiaux={filtres}
       randomActif={randomActif}
+      collection={
+        <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl" />}>
+          <CarteCollection />
+        </Suspense>
+      }
     />
   );
 }

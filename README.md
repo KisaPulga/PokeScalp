@@ -96,6 +96,7 @@ ou Random n'en ont jamais.
 - Ventes, bénéfice et stock actuel, avec le détail du stock par catégorie.
 - ROI des ventes (bénéfice par rapport au coût des articles vendus) et ROI global (par rapport à toutes les dépenses).
 - Graphique des dépenses, des ventes et du bénéfice dans le temps.
+- Courbe de la valeur de la collection, la même que sur l'accueil.
 
 ## Historique
 
