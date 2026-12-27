@@ -47,6 +47,16 @@ export const etatCotesSchema = z.object({
 });
 export type EtatCotes = z.output<typeof etatCotesSchema>;
 
+// Prix visé d'un article, à l'unité : sur tous ses achats en stock. null = effacé.
+export const prixViseSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(1000),
+  valeur: z
+    .number({ error: "Montant invalide" })
+    .min(0.01, "Le prix visé doit être supérieur à 0")
+    .max(999_999, "Montant trop grand")
+    .nullable(),
+});
+
 // Valeur d'une carte gradée, saisie à la main.
 export const estimationSchema = z.object({
   id_operation: z.uuid(),

@@ -217,7 +217,11 @@ export const operationService = {
   // Tout le stock de l'utilisateur (les filtres s'appliquent ensuite dans le navigateur).
   // idSerie : seulement celui d'une extension.
   async stock(idSerie?: string): Promise<LotStock[]> {
-    const [{ data, error }, cotes] = await Promise.all([operationRepository.listStock(idSerie), coteService.mesCotes()]);
+    const [{ data, error }, cotes, vises] = await Promise.all([
+      operationRepository.listStock(idSerie),
+      coteService.mesCotes(),
+      coteService.prixVises(),
+    ]);
     throwIfDbError(error);
     const photos = await photoPersoService.liens((data ?? []).flatMap((o) => [o.photo_perso, o.photo_perso_dos]));
     return (data ?? []).map((o) => ({
@@ -248,6 +252,7 @@ export const operationService = {
       ouvrable: peutOuvrir(o),
       prix_unitaire: Number(o.prix_unitaire),
       cote: cotes.get(o.id_operation) ?? null,
+      prix_vise: vises.get(o.id_operation) ?? null,
     }));
   },
 

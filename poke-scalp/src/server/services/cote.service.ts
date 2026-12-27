@@ -47,6 +47,18 @@ export const coteService = {
     throwIfDbError(error, { [DB_ERROR.INSUFFICIENT_PRIVILEGE]: "Seule une de tes cartes gradées peut être estimée." });
   },
 
+  // Prix visés (id de l'achat -> prix à l'unité). Comme les prix du marché, leur panne ne bloque pas le stock.
+  async prixVises(): Promise<Map<string, number>> {
+    const { data, error } = await coteRepository.prixVises();
+    if (error) console.error(`Prix visés illisibles (${error.code}) : ${error.message}`);
+    return new Map((data ?? []).map((p) => [p.id_operation, Number(p.valeur)]));
+  },
+
+  async viser(ids: string[], valeur: number | null): Promise<void> {
+    const { error } = await coteRepository.viser(ids, valeur);
+    throwIfDbError(error, { [DB_ERROR.INSUFFICIENT_PRIVILEGE]: "Seul un de tes achats peut avoir un prix visé." });
+  },
+
   // null : les tables des prix ne sont pas encore installées.
   async etat(): Promise<EtatCotes | null> {
     const { data, error } = await coteRepository.etat();
