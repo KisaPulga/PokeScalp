@@ -1,6 +1,7 @@
 // Règles d'affichage du stock (fonctions pures, utilisables côté serveur et navigateur).
 import { arrondi } from "./fifo";
 import { type LabelGradation, libelleGradation } from "./gradation";
+import type { Cote } from "./cote";
 import type { Langue } from "./langue";
 import type { Enums } from "@/types/database.types";
 
@@ -42,6 +43,8 @@ export type LotStock = {
   // Scellé / booster de la Collection : peut être ouvert.
   ouvrable: boolean;
   prix_unitaire: number;
+  // Prix du marché (null : pas encore de prix, ou article sans prix automatique).
+  cote: Cote | null;
 };
 
 // Seuls les scellés et boosters (pas les cartes) achetés pour la Collection peuvent être ouverts :

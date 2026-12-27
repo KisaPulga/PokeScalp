@@ -2,12 +2,13 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { BookOpenIcon, LayoutDashboardIcon, PlusIcon } from "lucide-react";
 import { BilanCarte } from "@/components/accueil/bilan-carte";
+import { ValeurCollection } from "@/components/accueil/valeur-collection";
 import { RankCard } from "@/components/ranks/rank-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { lireBilan, lireProfil } from "@/server/lectures";
+import { lireBilan, lireProfil, lireValeurCollection } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 // Page d'accueil : la carte de bienvenue et ses raccourcis, le niveau, puis le bilan (dashboard simplifié). Les explications sont dans le guide (/guide).
@@ -45,6 +46,9 @@ export default function MainPage() {
       <Suspense fallback={<Skeleton className="h-40 w-full rounded-2xl" />}>
         <Bilan />
       </Suspense>
+      <Suspense fallback={<Skeleton className="h-72 w-full rounded-2xl" />}>
+        <Collection />
+      </Suspense>
     </div>
   );
 }
@@ -53,6 +57,13 @@ async function Salutation() {
   const user = await requireUser();
   const { pseudo } = await lireProfil(user.id);
   return <p className="text-sm font-medium text-primary">Salut {pseudo} 👋</p>;
+}
+
+// Rien tant que la collection est vide.
+async function Collection() {
+  await requireUser();
+  const points = await lireValeurCollection();
+  return points.length > 0 ? <ValeurCollection points={points} /> : null;
 }
 
 async function Bilan() {

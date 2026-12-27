@@ -114,7 +114,7 @@ async function cartesDuSet(
 }
 
 // Cartes de l'extension, puis celles de son sous-set (Collection Classique, Galerie de Dresseurs...).
-async function photosCartes(serie: Serie, langue: Langue): Promise<PhotoCatalogue[]> {
+async function photosCartes(serie: SerieCatalogue, langue: Langue): Promise<PhotoCatalogue[]> {
   const [principal, complement] = await Promise.all([
     cartesDuSet(serie.tcgdex_id, serie.tcgplayer_group_id, langue),
     serie.tcgdex_complement || serie.tcgplayer_complement
@@ -151,7 +151,7 @@ async function photosScelles(idGroupe: number | null, categorie = TCGPLAYER_MOND
   return (await ouVide(produitsTcgplayer(idGroupe, categorie), [])).filter((p) => (categorie === TCGPLAYER_JAPON ? !p.carte : p.numero === null) && !SCELLE_EXCLU.test(p.nom));
 }
 
-type Serie = Pick<
+export type SerieCatalogue = Pick<
   NonNullable<Awaited<ReturnType<typeof catalogueService.getSerie>>>,
   "nom" | "japonaise" | "tcgdex_id" | "tcgplayer_group_id" | "tcgdex_complement" | "tcgplayer_complement"
 >;
@@ -163,6 +163,11 @@ async function photoEnLigne({ url, secours }: PhotoCatalogue): Promise<string> {
   return reponse && !reponse.ok ? secours : url;
 }
 
+// Cartes d'une extension, sans lire la base (le relevé des prix n'a pas de session).
+export function cartesDeSerie(serie: SerieCatalogue, langue: Langue): Promise<PhotoCatalogue[]> {
+  return serie.japonaise ? photosCartesJaponaises(serie.tcgplayer_group_id) : photosCartes(serie, langue);
+}
+
 export const photoService = {
   photoEnLigne,
 
@@ -170,13 +175,9 @@ export const photoService = {
   async catalogue(idSerie: string, genre: GenrePhoto, langue: Langue = "fr"): Promise<PhotoCatalogue[]> {
     const serie = await catalogueService.getSerie(idSerie);
     if (!serie) throw new BusinessError("Série introuvable");
-    if (serie.japonaise) {
-      return genre === "carte"
-        ? photosCartesJaponaises(serie.tcgplayer_group_id)
-        : photosScelles(serie.tcgplayer_group_id, TCGPLAYER_JAPON);
-    }
-    return genre === "carte"
-      ? photosCartes(serie, langue)
+    if (genre === "carte") return cartesDeSerie(serie, langue);
+    return serie.japonaise
+      ? photosScelles(serie.tcgplayer_group_id, TCGPLAYER_JAPON)
       : photosScelles(serie.tcgplayer_group_id);
   },
 };

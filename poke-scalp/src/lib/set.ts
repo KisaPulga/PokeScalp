@@ -10,6 +10,8 @@ export type CarteDuSet<L extends LotCarte = LotCarte> = PhotoCatalogue & {
 };
 
 type LotCarte = Pick<LotStock, "nom_libre" | "image_catalogue" | "quantite_restante">;
+// Ce qui suffit à reconnaître une carte.
+type CarteSaisie = Pick<LotStock, "nom_libre" | "image_catalogue">;
 
 function normaliser(texte: string): string {
   return texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
@@ -32,13 +34,22 @@ function mots(texte: string): Set<string> {
 
 // Un lot correspond à une carte : même photo du catalogue (exact, ou sa photo de secours TCGplayer), sinon son nom contient
 // le nom de la carte et son numéro (ex. « Dracaufeu ex 199/165 » pour Dracaufeu ex n° 199).
-function correspond(lot: LotCarte, carte: PhotoCatalogue): boolean {
+function correspond(lot: CarteSaisie, carte: PhotoCatalogue): boolean {
   if (lot.image_catalogue) {
     const image = sansLangue(lot.image_catalogue);
     return image === sansLangue(carte.url) || (carte.secours !== undefined && image === carte.secours);
   }
   if (!lot.nom_libre || !carte.numero) return false;
   return normaliser(lot.nom_libre).includes(normaliser(carte.nom)) && mots(lot.nom_libre).has(numeroCourt(carte.numero));
+}
+
+// Carte du catalogue saisie par l'utilisateur. Sans photo ni numéro : seulement si une seule carte porte ce nom.
+export function trouverCarte(lot: CarteSaisie, cartes: PhotoCatalogue[]): PhotoCatalogue | null {
+  const trouvee = cartes.find((c) => correspond(lot, c));
+  if (trouvee || lot.image_catalogue || !lot.nom_libre) return trouvee ?? null;
+  const nom = [...mots(lot.nom_libre)].join(" ");
+  const memeNom = cartes.filter((c) => [...mots(c.nom)].join(" ") === nom);
+  return memeNom.length === 1 ? memeNom[0] : null;
 }
 
 // Chaque lot de carte en stock est compté pour une seule carte (la première qui correspond).

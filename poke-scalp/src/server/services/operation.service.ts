@@ -1,5 +1,6 @@
 import "server-only";
 import { after } from "next/server";
+import { coteService } from "./cote.service";
 import { operationRepository } from "../repositories/operation.repository";
 import { catalogueService } from "./catalogue.service";
 import { photoPersoService } from "./photo-perso.service";
@@ -216,7 +217,7 @@ export const operationService = {
   // Tout le stock de l'utilisateur (les filtres s'appliquent ensuite dans le navigateur).
   // idSerie : seulement celui d'une extension.
   async stock(idSerie?: string): Promise<LotStock[]> {
-    const { data, error } = await operationRepository.listStock(idSerie);
+    const [{ data, error }, cotes] = await Promise.all([operationRepository.listStock(idSerie), coteService.mesCotes()]);
     throwIfDbError(error);
     const photos = await photoPersoService.liens((data ?? []).flatMap((o) => [o.photo_perso, o.photo_perso_dos]));
     return (data ?? []).map((o) => ({
@@ -246,6 +247,7 @@ export const operationService = {
       quantite_ouverte: o.quantite_ouverte,
       ouvrable: peutOuvrir(o),
       prix_unitaire: Number(o.prix_unitaire),
+      cote: cotes.get(o.id_operation) ?? null,
     }));
   },
 

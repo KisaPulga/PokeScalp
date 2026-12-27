@@ -10,6 +10,7 @@ import { SegmentedControl } from "@/components/segmented";
 import { StatCard } from "@/components/stat-card";
 import { ToggleChips } from "@/components/toggle-chips";
 import { FluxBadge } from "@/components/operations/operation-badges";
+import { couleurCote, valeurMarche } from "@/lib/cote";
 import { formatEuro, pluriel } from "@/lib/format";
 import { libelleGradation } from "@/lib/gradation";
 import { TYPE_RANDOM, optionsFlux } from "@/lib/labels";
@@ -270,6 +271,7 @@ export function StockView({
 }
 
 function LigneTuile({ ligne, avecFlux, onClick }: { ligne: LigneStock; avecFlux: boolean; onClick: () => void }) {
+  const marche = valeurMarche(ligne);
   return (
     <li>
       <button
@@ -290,12 +292,21 @@ function LigneTuile({ ligne, avecFlux, onClick }: { ligne: LigneStock; avecFlux:
         <span className="mt-1 line-clamp-2 text-sm font-medium">{ligne.nom}</span>
         {/* Bas de la card : prix à gauche, photo à droite dans tout l'espace libre (sans agrandir la card). */}
         <span className="flex flex-1 items-end gap-2">
-          <span className="flex shrink-0 flex-col pt-3">
-            <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
+          <span className="flex min-w-0 shrink flex-col pt-3">
+            {/* Prix du marché en petit, à côté du prix d'achat (dessous s'il manque de place). */}
+            <span className="flex flex-wrap items-baseline gap-x-1.5">
+              <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
+              {marche !== null && (
+                <span className={cn("text-xs font-medium tabular-nums", couleurCote(marche, ligne.valeur))}>
+                  <span className="sr-only">Prix du marché : </span>
+                  {formatEuro(marche)}
+                </span>
+              )}
+            </span>
             <span className="text-xs text-muted-foreground">{pluriel(ligne.quantite, "article")}</span>
           </span>
           {ligne.image_url && (
-            <span className="relative -mr-1 -mb-1 flex-1 self-stretch">
+            <span className="relative -mr-1 -mb-1 min-w-11 flex-1 self-stretch">
               <ArticlePhoto url={ligne.image_url} />
             </span>
           )}

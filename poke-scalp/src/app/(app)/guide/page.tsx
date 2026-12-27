@@ -129,6 +129,18 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
           <Question titre="Voir combien je l'ai payé">
             Touche l&apos;article : tu vois chacun de ses achats, avec la date et le prix.
           </Question>
+          <Question titre="Le petit prix en vert ou en rouge">
+            C&apos;est le prix du marché : vert au-dessus de ton prix d&apos;achat, rouge en dessous. Pour un article français,
+            c&apos;est l&apos;annonce française la moins chère ; pour une carte anglaise ou japonaise, la tendance toutes
+            langues. Touche l&apos;article pour voir le détail et la date du prix.
+          </Question>
+          <Question titre="Mon article n'a pas de prix">
+            Les nouveaux articles sont cherchés chaque matin. Pour une carte, choisis bien son extension et sa photo dans le
+            catalogue. Un lot de cartes n&apos;a jamais de prix.
+          </Question>
+          <Question titre="Et pour une carte gradée ?">
+            Écris toi-même sa valeur : touche la carte, regarde les ventes eBay, puis note le montant.
+          </Question>
           <Question titre="Je ne vois pas le bouton Ouvrir">
             Il existe seulement pour les scellés et les boosters achetés en Collection.
           </Question>
