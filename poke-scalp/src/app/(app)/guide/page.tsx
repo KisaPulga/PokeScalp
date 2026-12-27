@@ -73,6 +73,7 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
           </Question>
           <Question titre="Ma carte est gradée">
             Choisis <Nom>Gradée</Nom>, puis la société et la note. Le prix de la gradation s&apos;ajoute au prix de la carte.
+            Pour retrouver toutes tes cartes gradées, tape « gradée » dans la recherche du stock.
           </Question>
           <Question titre="Mon article est anglais ou japonais">
             Change la <Nom>Langue</Nom>. En japonais, la liste montre les extensions japonaises ; leurs cartes ont un nom
