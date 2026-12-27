@@ -20,6 +20,7 @@ import { SetCompletButton } from "@/components/blocs/set-complet-button";
 import { SegmentedControl } from "@/components/segmented";
 import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
 import { type PhotoCatalogue, filtrerPhotos, nomDeCarte } from "@/lib/photo";
+import { couleurCote, prixCarteDuSet } from "@/lib/cote";
 import { type CarteDuSet, estAjoutSimple, etatDuSet } from "@/lib/set";
 import { formatDate, formatEuro } from "@/lib/format";
 import type { LotStock } from "@/lib/stock";
@@ -198,6 +199,7 @@ function CarteSet({
   const possedee = carte.quantite > 0;
   const titre = `${carte.nom}${carte.numero ? ` n° ${carte.numero}` : ""}`;
   const photo = usePhotoCatalogue(carte);
+  const prix = prixCarteDuSet(carte.lots);
 
   const retirer = () => {
     const ajout = carte.lots.find(estAjoutSimple);
@@ -284,6 +286,23 @@ function CarteSet({
         {carte.numero && <span className="tabular-nums">{carte.numero} · </span>}
         {carte.nom}
       </span>
+      {possedee && (
+        <span
+          className={cn(
+            "text-xs tabular-nums",
+            prix ? cn("font-medium", couleurCote(prix.marche, prix.achat)) : "text-muted-foreground"
+          )}
+        >
+          {prix ? (
+            <>
+              <span className="sr-only">Prix du marché : </span>
+              {formatEuro(prix.marche)}
+            </>
+          ) : (
+            "Pas de prix"
+          )}
+        </span>
+      )}
     </li>
   );
 }
