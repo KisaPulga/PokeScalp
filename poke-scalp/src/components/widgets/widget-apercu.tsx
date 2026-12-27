@@ -26,7 +26,7 @@ function Apercu({ vue, benefice, nonVendu }: (typeof EXEMPLES)[number]) {
   const part = benefice / nonVendu;
   const { actuel } = rankDe(benefice);
   return (
-    <li className="relative flex aspect-square w-full max-w-28 flex-col rounded-2xl border border-border bg-linear-to-b from-[#1a2442] to-background p-2.5 leading-tight text-foreground">
+    <li className="relative flex aspect-square w-full max-w-28 flex-col rounded-2xl border border-border bg-linear-to-b from-[#1a2442] to-[#0b0f1e] p-2.5 leading-tight text-foreground">
       <NomApp className="text-[10px] font-semibold" />
       <span className="text-[9px] text-muted-foreground">{vue}</span>
       <span className="my-auto text-2xl leading-none font-bold tabular-nums">{formatPart(part)}</span>

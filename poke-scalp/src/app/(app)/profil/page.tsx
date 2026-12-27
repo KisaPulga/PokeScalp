@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { PasswordForm } from "@/components/profil/password-form";
 import { OptionRandom } from "@/components/profil/option-random";
+import { OptionTheme } from "@/components/profil/option-theme";
 import { PseudoForm } from "@/components/profil/pseudo-form";
 import { RankCard } from "@/components/ranks/rank-card";
 import { WidgetContenu } from "@/components/widgets/widget-contenu";
@@ -44,6 +45,8 @@ async function ProfilContent() {
       </Suspense>
 
       <OptionRandom actif={profil.random_actif} bloquee={profil.random_actif && aDuRandom} />
+
+      <OptionTheme />
 
       <Card className="gap-4 p-5">
         <h2 className="font-medium">Modifier le pseudo</h2>

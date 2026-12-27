@@ -325,7 +325,7 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
     contenu: (
       <>
         <Questions>
-          <Question titre="Que faire dans Profil ?">Changer ton pseudo ou ton mot de passe, activer la catégorie Random, installer le widget iPhone, et te déconnecter.</Question>
+          <Question titre="Que faire dans Profil ?">Changer ton pseudo ou ton mot de passe, activer la catégorie Random, choisir la couleur du fond, installer le widget iPhone, et te déconnecter.</Question>
           <Question titre="Comment monter de niveau ?">
             Avec ton bénéfice total, toutes catégories ensemble : 10 € pour Magicarpe, jusqu&apos;à 5 000 € pour Arceus.
             Touche l&apos;encadré de ton niveau pour voir les {RANKS.length}.
