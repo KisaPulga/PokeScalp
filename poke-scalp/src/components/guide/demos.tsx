@@ -8,7 +8,7 @@ import { SegmentedControl } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { couleurCote } from "@/lib/cote";
-import { formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
+import { formatEuro, pluriel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // Petites démos du guide : des exemples à toucher, sans aucun lien avec les vraies données de l'utilisateur.
@@ -33,7 +33,7 @@ function Chiffre({ label, valeur, className }: { label: string; valeur: string; 
   );
 }
 
-// 1. Le principe : acheter 5 boosters, en vendre 2, voir le stock et le bénéfice bouger.
+// Le principe : acheter 5 boosters, en vendre 2, voir le stock et le bénéfice bouger.
 const PRINCIPE = [
   { stock: 0, depense: 0, benefice: 0, bouton: "Acheter 5 boosters à 10 €" },
   { stock: 5, depense: 50, benefice: 0, bouton: "En vendre 2 à 15 €" },
@@ -72,75 +72,6 @@ export function DemoPrincipe() {
         <Icone />
         {bouton}
       </Button>
-    </Demo>
-  );
-}
-
-// 2. Ce que le formulaire demande selon le type d'article.
-const TYPES = [
-  { value: "scelle", label: "Scellé", champs: ["Précision (ETB, Display…)", "Langue", "Série", "Produit"], note: "Choisis la série : le produit se remplit souvent tout seul." },
-  { value: "booster", label: "Booster", champs: ["Langue", "Série", "Produit"], note: "Le plus rapide : la série, puis le produit." },
-  { value: "carte", label: "Carte", champs: ["Langue", "Série", "Nom de la carte", "Photo", "Loose ou gradée"], note: "Choisis sa photo dans le catalogue : le nom se remplit tout seul." },
-  { value: "autre", label: "Autre", champs: ["Article"], note: "Écris simplement le nom de ton article." },
-] as const;
-
-export function DemoTypes() {
-  const [type, setType] = useState<(typeof TYPES)[number]["value"]>("scelle");
-  const { champs, note } = TYPES.find((t) => t.value === type) ?? TYPES[0];
-  return (
-    <Demo consigne="Qu'est-ce que tu as acheté ?">
-      <SegmentedControl label="Type d'article" options={TYPES} value={type} onChange={setType} className="[&>button]:px-1 sm:w-full" />
-      <div key={type} aria-live="polite" className="flex animate-in flex-col gap-2 fade-in slide-in-from-bottom-1 motion-reduce:animate-none">
-        <ul className="flex flex-wrap gap-1.5">
-          {champs.map((c) => (
-            <li key={c} className="rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-xs">
-              {c}
-            </li>
-          ))}
-          <li className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">Quantité, prix, date, source</li>
-        </ul>
-        <p className="text-xs text-muted-foreground">{note}</p>
-      </div>
-    </Demo>
-  );
-}
-
-// 3. Le bénéfice selon le prix de vente, avec les mêmes champs que le formulaire.
-const PRIX_ACHAT = 10;
-export function DemoVente() {
-  const [quantite, setQuantite] = useState(2);
-  const [prix, setPrix] = useState(15);
-  const valide = Number.isInteger(quantite) && quantite > 0 && prix >= 0;
-  const benefice = valide ? (prix - PRIX_ACHAT) * quantite : 0;
-  return (
-    <Demo consigne="Boosters achetés 10 € pièce : change le prix.">
-      <div className="grid grid-cols-2 gap-3 text-sm">
-        <label htmlFor="demo-quantite" className="flex flex-col gap-1.5">
-          Quantité
-          <NumberInput id="demo-quantite" value={quantite} onChange={setQuantite} placeholder="1" />
-        </label>
-        <label htmlFor="demo-prix" className="flex flex-col gap-1.5">
-          Prix unitaire
-          <NumberInput id="demo-prix" value={prix} onChange={setPrix} decimal suffix="€" placeholder="0,00" />
-        </label>
-      </div>
-      <div aria-live="polite" className="flex items-center justify-between gap-3 rounded-lg bg-card px-3 py-2.5">
-        <span className="text-sm">
-          Bénéfice
-          <span className="block text-xs text-muted-foreground tabular-nums">
-            {valide ? `${quantite} × (${formatEuro(prix)} − ${formatEuro(PRIX_ACHAT)})` : "Indique une quantité et un prix."}
-          </span>
-        </span>
-        <span
-          className={cn(
-            "text-xl font-bold whitespace-nowrap tabular-nums transition-colors",
-            benefice > 0 && "text-success",
-            benefice < 0 && "text-loss"
-          )}
-        >
-          {valide ? formatEuroSigne(benefice) : "—"}
-        </span>
-      </div>
     </Demo>
   );
 }
@@ -221,7 +152,7 @@ export function DemoPrixVise() {
   );
 }
 
-// 4. Ouvrir un booster : il quitte le stock, mais reste dans les dépenses.
+// Ouvrir un booster : il quitte le stock, mais reste dans les dépenses.
 const BOOSTERS = 3;
 export function DemoOuverture() {
   const [ouverts, setOuverts] = useState(0);
@@ -262,7 +193,7 @@ function Tuile({ titre, quantite, icone, className }: { titre: string; quantite:
   );
 }
 
-// 5. Compléter un set : une carte grise prend sa couleur quand on l'ajoute.
+// Compléter un set : une carte grise prend sa couleur quand on l'ajoute.
 const CARTES = [
   { nom: "Plante", couleur: "from-emerald-400 to-emerald-700" },
   { nom: "Feu", couleur: "from-orange-400 to-red-600" },
@@ -319,41 +250,7 @@ export function DemoSet() {
   );
 }
 
-// 6. Filtrer l'historique.
-const OPERATIONS = [
-  { nom: "Booster", type: "vente", flux: "scalp", montant: 30 },
-  { nom: "ETB", type: "achat", flux: "collection", montant: 55 },
-  { nom: "Booster", type: "achat", flux: "scalp", montant: 50 },
-] as const;
-const FILTRES = [
-  { value: "tout", label: "Tout" },
-  { value: "achat", label: "Achats" },
-  { value: "vente", label: "Ventes" },
-] as const;
-
-export function DemoHistorique() {
-  const [filtre, setFiltre] = useState<(typeof FILTRES)[number]["value"]>("tout");
-  return (
-    <Demo consigne="Filtre tes opérations.">
-      <SegmentedControl label="Type d'opération" options={FILTRES} value={filtre} onChange={setFiltre} className="sm:w-full" />
-      <ul aria-live="polite" className="flex min-h-36 flex-col gap-2">
-        {OPERATIONS.filter((o) => filtre === "tout" || o.type === filtre).map((o) => (
-          <li
-            key={`${o.type}-${o.nom}`}
-            className="flex animate-in items-center gap-2 rounded-lg bg-card px-3 py-2.5 text-sm fade-in slide-in-from-left-2 motion-reduce:animate-none"
-          >
-            <span className="min-w-0 flex-1 truncate font-medium">{o.nom}</span>
-            <TypeBadge type={o.type} />
-            <FluxBadge flux={o.flux} />
-            <span className="w-16 text-right tabular-nums">{formatEuro(o.montant)}</span>
-          </li>
-        ))}
-      </ul>
-    </Demo>
-  );
-}
-
-// 7. Lire la barre des dépenses du dashboard.
+// Lire la barre des dépenses du dashboard.
 const PARTS = [
   { cle: "vendu", label: "Vendu", montant: 40, couleur: "var(--vente)", aide: "Ce que t'avaient coûté les articles déjà vendus." },
   { cle: "ouvert", label: "Ouvert", montant: 25, couleur: "var(--ouvert)", aide: "Tes scellés et boosters ouverts : l'argent est dépensé, ils ne sont plus en stock." },
@@ -398,7 +295,7 @@ export function DemoDashboard() {
   );
 }
 
-// 8. Random : activer l'option, ajouter un objet, et voir pourquoi l'interrupteur se bloque.
+// Random : activer l'option, ajouter un objet, et voir pourquoi l'interrupteur se bloque.
 export function DemoRandom() {
   const [actif, setActif] = useState(false);
   const [achat, setAchat] = useState(false);
