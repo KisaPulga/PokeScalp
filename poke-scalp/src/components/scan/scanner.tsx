@@ -2,9 +2,10 @@
 
 import { type ChangeEvent, useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
-import { ImageIcon, Loader2Icon, ScanLineIcon } from "lucide-react";
+import { ImageIcon, Loader2Icon, ScanLineIcon, TimerIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { formatAttente, lancerAttenteScan, useAttenteScan } from "@/hooks/use-attente-scan";
 import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
 import { LANGUE_LABEL } from "@/lib/langue";
 import { photographier, preparerFichier } from "@/lib/photo-scan";
@@ -18,11 +19,13 @@ type OnCarte = (carte: CarteScannee, url: string, photo: Blob) => void;
 // Rien n'est ajouté sans ce choix.
 export function Scanner({ onCarte }: { onCarte: OnCarte }) {
   const [ouvert, setOuvert] = useState(false);
+  // Les IA sont débordées : le bouton attend, plutôt que de laisser prendre une photo pour rien.
+  const attente = useAttenteScan();
   return (
     <>
-      <Button type="button" variant="or" size="lg" className="h-12 w-full" onClick={() => setOuvert(true)}>
-        <ScanLineIcon />
-        Scanner la carte
+      <Button type="button" variant="or" size="lg" className="h-12 w-full" onClick={() => setOuvert(true)} disabled={attente > 0}>
+        {attente > 0 ? <TimerIcon /> : <ScanLineIcon />}
+        {attente > 0 ? `Scan disponible dans ${formatAttente(attente)}` : "Scanner la carte"}
       </Button>
       <Dialog open={ouvert} onOpenChange={setOuvert}>
         <DialogContent
@@ -46,6 +49,7 @@ type Etat = { vue: "cadre"; erreur?: string } | { vue: "resultat"; resultat: Res
 
 function Scan({ onCarte }: { onCarte: OnCarte }) {
   const [etat, setEtat] = useState<Etat>({ vue: "cadre" });
+  const attente = useAttenteScan();
   const [restants, setRestants] = useState<number | null>(null);
   const [lecture, startLecture] = useTransition();
   const fichierRef = useRef<HTMLInputElement>(null);
@@ -71,8 +75,14 @@ function Scan({ onCarte }: { onCarte: OnCarte }) {
       try {
         const res = await scannerCarteAction(donnees);
         if (res.ok) {
-          setRestants(res.data.restants);
-          setEtat({ vue: "resultat", resultat: res.data, photo });
+          const reponse = res.data;
+          if ("attente" in reponse) {
+            lancerAttenteScan(reponse.attente);
+            setEtat({ vue: "cadre" });
+          } else {
+            setRestants(reponse.restants);
+            setEtat({ vue: "resultat", resultat: reponse, photo });
+          }
           return;
         }
         setEtat({ vue: "cadre", erreur: res.error });
@@ -89,6 +99,7 @@ function Scan({ onCarte }: { onCarte: OnCarte }) {
   };
 
   const epuise = restants === 0;
+  const bloque = epuise || attente > 0;
   const compteur =
     restants === null ? null : (
       <p className="text-center text-xs text-muted-foreground" aria-live="polite">
@@ -118,7 +129,7 @@ function Scan({ onCarte }: { onCarte: OnCarte }) {
             ))}
           </ul>
         )}
-        <Button type="button" variant="outline" size="lg" className="h-11" onClick={() => setEtat({ vue: "cadre" })} disabled={epuise}>
+        <Button type="button" variant="outline" size="lg" className="h-11" onClick={() => setEtat({ vue: "cadre" })} disabled={bloque}>
           <ScanLineIcon />
           {cartes.length > 0 ? "Ce n'est pas ça, recommencer" : "Recommencer"}
         </Button>
@@ -133,14 +144,20 @@ function Scan({ onCarte }: { onCarte: OnCarte }) {
         <DialogTitle>Scanner une carte</DialogTitle>
         <DialogDescription>Remplis le cadre avec la carte, le numéro du bas bien net.</DialogDescription>
       </DialogHeader>
-      <Cadre lecture={lecture} bloque={epuise} onPhoto={(video) => analyser(() => photographier(video))} />
+      <Cadre lecture={lecture} bloque={bloque} onPhoto={(video) => analyser(() => photographier(video))} />
+      {attente > 0 && (
+        <p role="alert" className="text-center text-sm">
+          Trop de scans en ce moment. Tu pourras réessayer dans <b className="tabular-nums">{formatAttente(attente)}</b>. Cette photo
+          n&apos;a pas été comptée.
+        </p>
+      )}
       {etat.erreur && (
         <p role="alert" className="text-center text-sm text-destructive">
           {etat.erreur}
         </p>
       )}
       <input ref={fichierRef} type="file" accept="image/*" hidden onChange={choisirFichier} />
-      <Button type="button" variant="ghost" onClick={() => fichierRef.current?.click()} disabled={lecture || epuise}>
+      <Button type="button" variant="ghost" onClick={() => fichierRef.current?.click()} disabled={lecture || bloque}>
         <ImageIcon />
         Choisir une photo
       </Button>

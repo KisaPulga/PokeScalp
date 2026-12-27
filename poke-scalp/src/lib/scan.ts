@@ -12,6 +12,8 @@ export type LectureCarte = { nom: string | null; numero: string | null; code: st
 
 // Carte proposée après un scan : la photo du catalogue et son extension.
 export type CarteScannee = { photo: PhotoCatalogue; id_serie: string; serie_nom: string; langue: Langue };
+// attente : les IA sont débordées, secondes avant de pouvoir réessayer (rien n'est compté).
+export type ReponseScan = { attente: number } | ResultatScan;
 export type ResultatScan = { cartes: CarteScannee[]; lue: string | null; restants: number };
 
 export type SerieScan = {
