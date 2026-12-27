@@ -54,6 +54,13 @@ export async function lireStock(idSerie?: string) {
   return operationService.stock(idSerie);
 }
 
+// Ce qu'il manque aux articles du stock pour chercher leur prix. À ne pas attendre : la page s'affiche avant.
+export async function lireInfosManquantes(idSerie?: string) {
+  "use cache: private";
+  cacheLife("session");
+  return operationService.infosManquantes(await lireStock(idSerie));
+}
+
 export async function lireHistorique(filtres: ListeFiltres) {
   "use cache: private";
   cacheLife("session");

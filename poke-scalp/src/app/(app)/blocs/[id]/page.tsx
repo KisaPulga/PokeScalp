@@ -14,7 +14,7 @@ import { fluxAutorise } from "@/lib/labels";
 import { hrefAvec } from "@/lib/url";
 import { listeFiltresSchema } from "@/schemas/operation.schema";
 import { idSchema } from "@/schemas/serie.schema";
-import { lireCartesDeSerie, lireOperationsDeSerie, lireSerie, lireStock } from "@/server/lectures";
+import { lireCartesDeSerie, lireInfosManquantes, lireOperationsDeSerie, lireSerie, lireStock } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 type Props = PageProps<"/blocs/[id]">;
@@ -99,6 +99,7 @@ async function Stock({ params, searchParams }: Props) {
     <StockView
       key={onglet}
       lots={lots}
+      infos={lireInfosManquantes(id)}
       fluxInitial={onglet}
       chemin={`/blocs/${id}`}
       set={{ idSerie: id, cartes }}
