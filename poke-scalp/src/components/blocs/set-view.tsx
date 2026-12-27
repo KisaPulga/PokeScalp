@@ -186,6 +186,22 @@ function AchatDialog({ carte, idSerie, onClose }: { carte: CarteDuSet<LotStock> 
   );
 }
 
+// Prix du marché d'une carte possédée : vert au-dessus du prix payé, rouge en dessous, gris à égalité ou sans prix.
+function BadgePrix({ lots }: { lots: LotStock[] }) {
+  const prix = prixCarteDuSet(lots);
+  return (
+    <span
+      className={cn(
+        "rounded-full border border-border bg-background/90 px-1.5 text-[11px] leading-4 font-semibold tabular-nums shadow-md",
+        prix ? couleurCote(prix.marche, prix.achat) : "text-muted-foreground"
+      )}
+    >
+      <span className="sr-only">{prix ? "Prix du marché : " : "Pas encore de prix"}</span>
+      {prix ? formatEuro(prix.marche) : <span aria-hidden>— €</span>}
+    </span>
+  );
+}
+
 function CarteSet({
   carte,
   idSerie,
@@ -199,7 +215,6 @@ function CarteSet({
   const possedee = carte.quantite > 0;
   const titre = `${carte.nom}${carte.numero ? ` n° ${carte.numero}` : ""}`;
   const photo = usePhotoCatalogue(carte);
-  const prix = prixCarteDuSet(carte.lots);
 
   const retirer = () => {
     const ajout = carte.lots.find(estAjoutSimple);
@@ -225,31 +240,40 @@ function CarteSet({
   return (
     <li className="flex flex-col gap-1 p-1">
       <span className="relative flex aspect-[245/337] items-center justify-center">
-        {photo.url ? (
-          <Image
-            key={photo.url}
-            src={photo.url}
-            alt={`${titre} : ${possedee ? `${carte.quantite} en stock` : "manquante"}`}
-            width={245}
-            height={337}
-            unoptimized
-            loading="lazy"
-            onError={photo.onError}
-            className={cn(
-              "h-auto max-h-full w-auto max-w-full rounded-[4%] transition duration-200",
-              possedee ? "drop-shadow-md" : "opacity-40 grayscale"
-            )}
-          />
-        ) : (
-          <span className="flex size-full items-center justify-center rounded-[4%] border border-dashed border-border p-2 text-center text-xs text-muted-foreground">
-            {titre}
-          </span>
-        )}
-        {carte.quantite > 1 && (
-          <span className="absolute top-1 left-1 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums">
-            ×{carte.quantite}
-          </span>
-        )}
+        {/* Le cadre suit la carte, même en paysage : le badge reste posé dessus. */}
+        <span className={cn("relative w-full", !photo.url && "h-full")}>
+          {photo.url ? (
+            <Image
+              key={photo.url}
+              src={photo.url}
+              alt={`${titre} : ${possedee ? `${carte.quantite} en stock` : "manquante"}`}
+              width={245}
+              height={337}
+              unoptimized
+              loading="lazy"
+              onError={photo.onError}
+              className={cn(
+                "h-auto w-full rounded-[4%] transition duration-200",
+                possedee ? "drop-shadow-md" : "opacity-40 grayscale"
+              )}
+            />
+          ) : (
+            <span className="flex size-full items-center justify-center rounded-[4%] border border-dashed border-border p-2 text-center text-xs text-muted-foreground">
+              {titre}
+            </span>
+          )}
+          {possedee && (
+            // Le nombre d'exemplaires passe sous le prix s'il manque de place.
+            <span className="absolute inset-x-1 top-1 flex flex-wrap items-start justify-between gap-1">
+              <BadgePrix lots={carte.lots} />
+              {carte.quantite > 1 && (
+                <span className="rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums">
+                  ×{carte.quantite}
+                </span>
+              )}
+            </span>
+          )}
+        </span>
         <Link
           href={hrefAvec("/operations/nouvelle", {}, {
             type: "achat",
@@ -286,23 +310,6 @@ function CarteSet({
         {carte.numero && <span className="tabular-nums">{carte.numero} · </span>}
         {carte.nom}
       </span>
-      {possedee && (
-        <span
-          className={cn(
-            "text-xs tabular-nums",
-            prix ? cn("font-medium", couleurCote(prix.marche, prix.achat)) : "text-muted-foreground"
-          )}
-        >
-          {prix ? (
-            <>
-              <span className="sr-only">Prix du marché : </span>
-              {formatEuro(prix.marche)}
-            </>
-          ) : (
-            "Pas de prix"
-          )}
-        </span>
-      )}
     </li>
   );
 }
