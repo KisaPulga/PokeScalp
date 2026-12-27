@@ -1,3 +1,176 @@
+<p align="center">
+  <img src="poke-scalp/public/logo-grand.webp" alt="Logo PokeScalp" width="180">
+</p>
+
 # PokeScalp
 
-App gestion pokémon
+Application web pour suivre ses achats et ses ventes d'articles Pokémon : ce qu'on a payé, ce qu'il reste en stock et ce
+qu'on a réellement gagné.
+
+Elle sépare deux usages, appelés « flux » : le **Scalp** (acheter pour revendre) et la **Collection** (acheter pour garder).
+Un article acheté dans un flux ne peut pas être vendu dans l'autre, donc les chiffres ne se mélangent pas.
+
+Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
+
+## Sommaire
+
+- [Achats et ventes](#achats-et-ventes)
+- [Stock](#stock)
+- [Blocs et sets](#blocs-et-sets)
+- [Prix du marché](#prix-du-marché)
+- [Accueil et dashboard](#accueil-et-dashboard)
+- [Historique](#historique)
+- [Catégorie Random](#catégorie-random)
+- [Niveaux](#niveaux)
+- [Compte et personnalisation](#compte-et-personnalisation)
+- [Installation et widget iPhone](#installation-et-widget-iphone)
+- [Administration](#administration)
+- [Technique](#technique)
+
+## Achats et ventes
+
+**Articles pris en charge**
+
+- Scellés (ETB, display, coffret), boosters, cartes, et « Autre » pour le reste (un classeur, par exemple).
+- Versions française, anglaise et japonaise.
+- Cartes brutes ou gradées : PSA, PCA, CCC ou CollectAura, avec la note. Le prix de la gradation s'ajoute au prix de la carte.
+- Cartes tirées d'un booster, comptées à 0 € puisque le booster est déjà payé.
+
+**Saisie**
+
+- Recherche du produit par extension. Un produit absent de la liste peut être créé depuis le formulaire.
+- Quantité, prix unitaire, date et source : Cardmarket, eBay, Vinted, Leboncoin, boutique, etc.
+- Photo prise avec le téléphone, choisie dans la galerie, ou reprise du catalogue de l'extension.
+
+**Ventes**
+
+- Vente lancée depuis un article du stock, avec le formulaire déjà rempli.
+- Chaque vente est liée aux achats dont elle provient. Les plus anciens sont pris en premier, et le choix reste modifiable.
+- Le bénéfice est donc calculé vente par vente, sur le vrai prix d'achat et non sur une moyenne.
+
+## Stock
+
+- Tous les articles encore possédés, avec la valeur totale au prix d'achat.
+- Filtres par flux et par type, recherche par nom, carte ou extension. Taper « gradée » affiche les cartes gradées.
+- Tri par date ou par prix. L'ordre choisi est conservé sur l'appareil.
+- Fiche d'un article : chacun de ses achats avec sa date et son prix, et les raccourcis pour vendre ou modifier.
+- Ouverture d'un scellé ou d'un booster de la Collection : il quitte le stock, et les cartes tirées peuvent être ajoutées
+  dans la foulée. Une ouverture peut être annulée.
+
+## Blocs et sets
+
+- Les extensions classées par bloc, des premières séries Wizards à Méga-Évolution, avec une liste à part pour le Japon.
+- Pour chaque extension, le stock correspondant et la liste des cartes du set : en couleur celles qu'on a, en gris celles
+  qui manquent.
+- Ajout et retrait d'une carte directement depuis le set.
+- « J'ai tout le set » ajoute d'un coup les cartes manquantes, à 0 €.
+- Une carte peut compter dans le set sans apparaître dans le stock, ce qui évite de le remplir de communes.
+
+## Prix du marché
+
+- Relevé automatique chaque matin pour les articles en stock.
+- Articles français : annonce française la moins chère sur Cardmarket.
+- Cartes anglaises et japonaises : tendance Cardmarket, toutes langues confondues.
+- Cartes gradées : valeur saisie à la main, avec un lien vers les ventes eBay pour se repérer.
+- Sur chaque article, le prix s'affiche en vert au-dessus du prix d'achat, en rouge en dessous, et en gris s'il est
+  identique ou encore inconnu. La date du dernier relevé est indiquée dans la fiche.
+
+Limites : le nombre de recherches par jour et par mois est plafonné, donc un nouvel article peut attendre quelques jours et
+certaines cartes peu chères rester sans prix. Les lots de cartes, les scellés anglais ou japonais et les articles « Autre »
+ou Random n'en ont jamais.
+
+## Accueil et dashboard
+
+**Accueil**
+
+- Bilan rapide : bénéfice et argent encore immobilisé, par flux.
+- Niveau actuel et progression vers le suivant.
+- Courbe de la valeur de la collection, au prix du marché.
+
+**Dashboard**
+
+- Affichage par semaine, mois, année ou depuis le début, pour chaque flux ou au total.
+- Dépenses réparties entre vendu, ouvert et restant.
+- Ventes, bénéfice et stock actuel, avec le détail du stock par catégorie.
+- ROI des ventes (bénéfice par rapport au coût des articles vendus) et ROI global (par rapport à toutes les dépenses).
+- Graphique des dépenses, des ventes et du bénéfice dans le temps.
+
+## Historique
+
+- Toutes les opérations, filtrables par flux, par achat ou vente et par période, avec une recherche.
+- Modification et suppression. Le stock et le bénéfice se recalculent.
+- Supprimer une vente remet ses articles en stock. Un achat lié à des ventes ne peut pas être supprimé avant elles.
+
+## Catégorie Random
+
+Une catégorie facultative pour l'achat-revente d'objets sans rapport avec Pokémon : un vélo, une console, des vêtements. Elle
+s'active dans le profil et dispose de ses propres onglets. Son bénéfice compte dans le total, et le graphique du dashboard
+peut l'inclure ou non.
+
+## Niveaux
+
+Le bénéfice total, tous flux confondus, débloque un des 13 niveaux.
+
+| Niveau | Bénéfice | Niveau | Bénéfice |
+| --- | ---: | --- | ---: |
+| Magicarpe | 10 € | Lugia | 1 000 € |
+| Pikachu | 25 € | Rayquaza | 1 500 € |
+| Évoli | 50 € | Dialga | 2 000 € |
+| Ectoplasma | 100 € | Giratina | 3 000 € |
+| Lucario | 200 € | Palkia | 4 000 € |
+| Dracaufeu | 400 € | Arceus | 5 000 € |
+| Mewtwo | 700 € | | |
+
+## Compte et personnalisation
+
+- Inscription par email avec lien de confirmation, et réinitialisation du mot de passe.
+- À la première connexion : choix du pseudo, de la couleur de l'app et de la catégorie Random, puis courte visite vers le
+  guide.
+- Trois couleurs de fond : bleu nuit, pétrole et violet.
+- Pseudo et mot de passe modifiables à tout moment.
+- Guide intégré, avec des exemples à manipuler qui ne touchent pas aux vraies données.
+- Les opérations de chacun sont privées.
+
+## Installation et widget iPhone
+
+L'app s'utilise dans le navigateur, sur téléphone comme sur ordinateur. Elle peut aussi être ajoutée à l'écran d'accueil et
+s'ouvre alors en plein écran.
+
+Un widget iPhone, via l'app gratuite [Scriptable](https://scriptable.app), affiche le bénéfice de l'année face à ce qui n'est
+pas encore vendu :
+
+- vues Total, Scalp, Collection ou Random ;
+- petit, moyen et grand formats, et écran verrouillé ;
+- accès par un jeton personnel en lecture seule, qu'on peut désactiver depuis le profil.
+
+## Administration
+
+Une page réservée aux administrateurs permet de :
+
+- valider, renommer, fusionner ou supprimer les articles « Autre » créés par les utilisateurs ;
+- suivre le relevé des prix et le lancer à la main.
+
+## Technique
+
+| | |
+| --- | --- |
+| Application | Next.js 16 (App Router), React 19, TypeScript |
+| Interface | Tailwind CSS 4, shadcn/ui, Recharts |
+| Données | Supabase : PostgreSQL, authentification et stockage des photos |
+| Validation | Zod, côté navigateur et côté serveur |
+| Hébergement | Vercel |
+
+Le code est dans [`poke-scalp/`](poke-scalp). Pour le lancer en local, il faut [pnpm](https://pnpm.io) et un projet Supabase :
+
+```bash
+cd poke-scalp
+pnpm install
+cp .env.example .env.local   # à compléter avec l'URL et la clé publique Supabase
+pnpm dev
+```
+
+La configuration de la base et l'architecture sont décrites dans le [README technique](poke-scalp/README.md).
+
+---
+
+Projet personnel, sans lien avec Nintendo, Creatures, GAME FREAK ou The Pokémon Company.
