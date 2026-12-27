@@ -162,7 +162,9 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
         </Points>
         <Questions>
           <Question titre="Je reçois une notification ?">
-            Non, regarde l&apos;accueil. Un article sans prix du marché ne peut pas te prévenir.
+            Oui, si tu les actives dans <Nom>Profil</Nom>. Elle part le matin, une seule fois par prix visé. Sur iPhone, il faut
+            d&apos;abord ajouter PokeScalp à l&apos;écran d&apos;accueil. Les cartes gradées et les articles sans prix du marché ne
+            peuvent pas te prévenir.
           </Question>
         </Questions>
         <Ouvrir href="/stock">Choisir un article</Ouvrir>

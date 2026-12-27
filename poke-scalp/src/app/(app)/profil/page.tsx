@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { SignOutButton } from "@/components/layout/sign-out-button";
 import { PasswordForm } from "@/components/profil/password-form";
+import { OptionNotifications } from "@/components/profil/option-notifications";
 import { OptionRandom } from "@/components/profil/option-random";
 import { OptionTheme } from "@/components/profil/option-theme";
 import { PseudoForm } from "@/components/profil/pseudo-form";
@@ -45,6 +46,8 @@ async function ProfilContent() {
       </Suspense>
 
       <OptionRandom actif={profil.random_actif} bloquee={profil.random_actif && aDuRandom} />
+
+      <OptionNotifications />
 
       <OptionTheme />
 

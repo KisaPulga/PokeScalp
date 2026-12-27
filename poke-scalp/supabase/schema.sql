@@ -1516,7 +1516,144 @@ to authenticated;
 grant execute on function public.articles_a_coter(text), public.enregistrer_cotes(text, jsonb) to anon;
 
 -- =====================================================================
--- 15. Données de référence
+-- 15. Notifications des prix visés
+--     Chaque téléphone ou navigateur qui a accepté les notifications est un appareil. Tables fermées : tout passe
+--     par les fonctions ci-dessous. L'envoi se fait après le relevé des prix (/api/cotes), avec le même jeton.
+-- =====================================================================
+-- Date de la notification déjà envoyée pour ce prix visé : une seule par prix.
+alter table public.prix_vise add column prevenu_le timestamptz;
+
+create function public.prix_vise_change()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  new.prevenu_le := null;
+  return new;
+end;
+$$;
+create trigger prix_vise_change before update on public.prix_vise
+  for each row when (new.valeur is distinct from old.valeur) execute function public.prix_vise_change();
+
+create table public.appareil (
+  -- Adresse donnée par le navigateur : seulement les services de notification connus, car le serveur y écrit.
+  endpoint   text primary key check (length(endpoint) <= 1000 and endpoint ~
+    '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)/'),
+  p256dh     text not null check (p256dh ~ '^[A-Za-z0-9_-]{80,100}$'),
+  auth       text not null check (auth ~ '^[A-Za-z0-9_-]{16,40}$'),
+  id_user    uuid not null references public.profil (id_user) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index appareil_id_user on public.appareil (id_user);
+
+-- Clés qui signent les notifications (une seule ligne), créées par le serveur à la première activation.
+create table public.cles_notifications (
+  unique_ligne boolean primary key default true check (unique_ligne),
+  publique     text not null,
+  privee       text not null
+);
+
+alter table public.appareil           enable row level security;
+alter table public.cles_notifications enable row level security;
+revoke all on public.appareil, public.cles_notifications from public, anon, authenticated;
+
+-- Un appareil appartient au dernier compte connecté dessus. 10 appareils par compte au plus.
+create function public.enregistrer_appareil(p_endpoint text, p_p256dh text, p_auth text)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+begin
+  if v_user is null then
+    raise exception 'Connexion requise' using errcode = '42501';
+  end if;
+  insert into public.appareil (endpoint, p256dh, auth, id_user) values (p_endpoint, p_p256dh, p_auth, v_user)
+  on conflict (endpoint) do update
+    set p256dh = excluded.p256dh, auth = excluded.auth, id_user = excluded.id_user, created_at = now();
+  delete from public.appareil where endpoint in (
+    select a.endpoint from public.appareil a where a.id_user = v_user order by a.created_at desc, a.endpoint offset 10);
+end;
+$$;
+
+create function public.retirer_appareil(p_endpoint text)
+returns void language sql security definer set search_path = ''
+as $$
+  delete from public.appareil where endpoint = p_endpoint and id_user = (select auth.uid());
+$$;
+
+-- Clés actuelles (null : pas encore créées). Des clés proposées ne remplacent jamais celles en place.
+create function public.cles_notifications(p_jeton text, p_publique text default null, p_privee text default null)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform public.verifier_jeton_cotes(p_jeton);
+  if p_publique is not null and p_privee is not null then
+    insert into public.cles_notifications (publique, privee) values (p_publique, p_privee) on conflict do nothing;
+  end if;
+  return (select jsonb_build_object('publique', c.publique, 'privee', c.privee) from public.cles_notifications c);
+end;
+$$;
+
+-- Prix visés atteints et pas encore annoncés, par personne ayant au moins un appareil. Mêmes regroupements que la page
+-- Stock (src/lib/stock.ts). Pas les cartes gradées : leur valeur est écrite à la main par la personne elle-même.
+create function public.prix_atteints(p_jeton text)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  perform public.verifier_jeton_cotes(p_jeton);
+  return (
+    with lignes as (
+      select o.id_user, min(coalesce(o.nom_libre, o.produit_nom)) as nom, max(v.valeur) as vise,
+             round(sum(c.prix * o.quantite_restante) / sum(o.quantite_restante) filter (where c.prix is not null), 2) as marche,
+             array_agg(o.id_operation) filter (where v.valeur is not null) as ids,
+             bool_or(v.prevenu_le is not null) as prevenu
+      from public.operation_detail o
+      left join public.prix_vise v on v.id_operation = o.id_operation
+      left join public.cote c on c.cle = public.cle_cote(
+        o.type_libelle, o.id_produit, o.nom_libre, o.id_serie, o.langue, o.id_gradation, o.image_url)
+      where o.type_operation = 'achat' and o.quantite_restante > 0 and o.id_gradation is null
+        and exists (select 1 from public.appareil a where a.id_user = o.id_user)
+      group by o.id_user, o.flux, o.id_produit, lower(coalesce(o.nom_libre, '')), o.id_serie, o.langue
+    ),
+    atteintes as (select * from lignes l where l.vise is not null and l.marche >= l.vise and not l.prevenu),
+    personnes as (
+      select t.id_user,
+             jsonb_agg(jsonb_build_object('nom', t.nom, 'vise', t.vise, 'marche', t.marche, 'ids', t.ids) order by t.marche desc) as articles
+      from atteintes t group by t.id_user
+    )
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'articles', p.articles,
+      'appareils', (select jsonb_agg(jsonb_build_object('endpoint', a.endpoint, 'p256dh', a.p256dh, 'auth', a.auth))
+                    from public.appareil a where a.id_user = p.id_user))), '[]'::jsonb)
+    from personnes p
+  );
+end;
+$$;
+
+-- Après l'envoi : prix annoncés, et appareils qui n'existent plus (raccourci supprimé, notifications coupées).
+create function public.notifications_envoyees(p_jeton text, p_ids uuid[], p_perimes text[])
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform public.verifier_jeton_cotes(p_jeton);
+  update public.prix_vise set prevenu_le = now() where id_operation = any (p_ids);
+  delete from public.appareil where endpoint = any (p_perimes);
+end;
+$$;
+
+revoke execute on function
+  public.prix_vise_change(), public.enregistrer_appareil(text, text, text), public.retirer_appareil(text),
+  public.cles_notifications(text, text, text), public.prix_atteints(text),
+  public.notifications_envoyees(text, uuid[], text[])
+from public, anon, authenticated;
+grant execute on function public.enregistrer_appareil(text, text, text), public.retirer_appareil(text) to authenticated;
+-- Appelées par le serveur sans session : c'est le jeton qui autorise.
+grant execute on function
+  public.cles_notifications(text, text, text), public.prix_atteints(text),
+  public.notifications_envoyees(text, uuid[], text[])
+to anon;
+
+-- =====================================================================
+-- 16. Données de référence
 -- =====================================================================
 -- Types principaux.
 insert into public.type_item (libelle, nom_libre_requis) values

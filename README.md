@@ -73,6 +73,7 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 - Cartes anglaises et japonaises : tendance Cardmarket, toutes langues confondues.
 - Cartes gradées : valeur saisie à la main, avec un lien vers les ventes eBay pour se repérer.
 - Prix visé sur chaque article : l'accueil et la page Stock signalent ceux dont le prix du marché l'a atteint.
+- Notifications (facultatives, par appareil) : le matin, quand un article atteint son prix visé.
 - Sur chaque article, le prix s'affiche en vert au-dessus du prix d'achat, en rouge en dessous, et en gris s'il est
   identique ou encore inconnu. La date du dernier relevé est indiquée dans la fiche.
 

@@ -250,7 +250,7 @@ export type Database = {
         Relationships: [FK<"estimation_id_operation_fkey", "id_operation", "operation", "id_operation">];
       };
       prix_vise: {
-        Row: { id_operation: string; valeur: number };
+        Row: { id_operation: string; valeur: number; prevenu_le: string | null };
         Insert: { id_operation: string; valeur: number };
         Update: { valeur?: number };
         Relationships: [FK<"prix_vise_id_operation_fkey", "id_operation", "operation", "id_operation">];
@@ -402,6 +402,11 @@ export type Database = {
       etat_cotes: { Args: never; Returns: Json };
       articles_a_coter: { Args: { p_jeton: string }; Returns: Json };
       enregistrer_cotes: { Args: { p_jeton: string; p_cotes: Json }; Returns: number };
+      enregistrer_appareil: { Args: { p_endpoint: string; p_p256dh: string; p_auth: string }; Returns: undefined };
+      retirer_appareil: { Args: { p_endpoint: string }; Returns: undefined };
+      cles_notifications: { Args: { p_jeton: string; p_publique?: string; p_privee?: string }; Returns: Json };
+      prix_atteints: { Args: { p_jeton: string }; Returns: Json };
+      notifications_envoyees: { Args: { p_jeton: string; p_ids: string[]; p_perimes: string[] }; Returns: undefined };
     };
     Enums: {
       type_operation: "achat" | "vente";

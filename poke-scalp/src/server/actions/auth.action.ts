@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/lib/action-result";
+import { endpointSchema } from "@/schemas/notification.schema";
 import {
   forgotPasswordSchema,
   pseudoSchema,
@@ -13,6 +14,7 @@ import {
   type SignInInput,
   type SignUpInput,
 } from "@/schemas/auth.schema";
+import { notificationService } from "../services/notification.service";
 import { authService } from "../services/auth.service";
 import { requireUser } from "../services/user.service";
 import { rafraichir } from "../rafraichir";
@@ -57,7 +59,10 @@ export async function resetPasswordAction(input: ResetPasswordInput): Promise<Ac
   return validated(resetPasswordSchema, input, ({ password }) => authService.updatePassword(password));
 }
 
-export async function signOutAction() {
+// endpoint : cet appareil ne doit plus recevoir les notifications du compte qui se déconnecte.
+export async function signOutAction(endpoint: string | null) {
+  const appareil = endpointSchema.safeParse(endpoint);
+  if (appareil.success) await notificationService.retirer(appareil.data).catch((e) => console.error(e));
   await authService.signOut();
   rafraichir();
   redirect("/signin");

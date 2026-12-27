@@ -13,6 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { noterMessageVu } from "@/lib/notifications";
 import { terminerLogoAction } from "@/server/actions/user.action";
 
 const ETAPES = [
@@ -30,6 +31,7 @@ export function NouveauLogo() {
 
   const terminer = () => {
     setFini(true);
+    noterMessageVu();
     // Échec (réseau) : sans gravité, le message sera simplement réaffiché.
     terminerLogoAction().catch(() => {});
   };
