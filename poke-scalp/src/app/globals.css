@@ -4,6 +4,7 @@
 
 /*
  * Charte PokeScalp « Or divin » — thème sombre uniquement, inspiré du logo (bouclier doré, Arceus, bleu nuit).
+ * Trois fonds au choix : bleu nuit (par défaut), vert pétrole, violet nuit.
  * primary (or #D4AF37) = éléments interactifs et actifs ; or-vif (#FFD700) = survol et dégradés dorés ;
  * platine (#E5E5E5) = sous-titres ; muted-foreground (gris bleuté) = infos discrètes ;
  * success (vert) = bénéfices uniquement ; vente (jaune pâle) = ventes ; loss (brique) = achats / dépenses et pertes ;
@@ -131,6 +132,50 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #1f2a44;
   --sidebar-ring: #d4af37;
+}
+
+/* Couleur du fond choisie dans Profil (src/lib/theme.ts) : seules les surfaces changent. */
+[data-theme="bleu"] {
+  --background: #0b0f1e;
+  --card: #12182b;
+  --popover: #161d33;
+  --secondary: #1b2440;
+  --muted: #1b2440;
+  --muted-foreground: #94a3b8;
+  --accent: #1f2a44;
+  --border: #1f2a44;
+  --input: #2c3a5c;
+  --sidebar: #0e1325;
+  --sidebar-accent: #1b2440;
+  --sidebar-border: #1f2a44;
+}
+[data-theme="petrole"] {
+  --background: #0a1418;
+  --card: #101f24;
+  --popover: #13262c;
+  --secondary: #1a3239;
+  --muted: #1a3239;
+  --muted-foreground: #93a9ae;
+  --accent: #1f3a42;
+  --border: #1f3a42;
+  --input: #2d525c;
+  --sidebar: #0c191d;
+  --sidebar-accent: #1a3239;
+  --sidebar-border: #1f3a42;
+}
+[data-theme="violet"] {
+  --background: #100d1c;
+  --card: #19152a;
+  --popover: #1e1933;
+  --secondary: #292242;
+  --muted: #292242;
+  --muted-foreground: #a59fbd;
+  --accent: #30284d;
+  --border: #30284d;
+  --input: #41376a;
+  --sidebar: #131022;
+  --sidebar-accent: #292242;
+  --sidebar-border: #30284d;
 }
 
 @layer base {

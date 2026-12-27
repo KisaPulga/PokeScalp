@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import { SCRIPT_THEME } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -16,7 +17,6 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0f1e",
   // Le contenu va jusqu'au bord de l'écran : la barre d'onglets se cale au-dessus de la barre d'accueil de l'iPhone.
   viewportFit: "cover",
 };
@@ -26,7 +26,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="fr"
       className={`${geistSans.variable} dark h-full antialiased`}
+      // Le script ci-dessous ajoute data-theme avant que React ne démarre.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_THEME }} />
+      </head>
       <body className="min-h-full flex flex-col">
         {children}
         <Toaster position="top-center" richColors />
