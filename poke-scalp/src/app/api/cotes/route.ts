@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { jetonCotesSchema } from "@/schemas/cote.schema";
+import { notificationService } from "@/server/services/notification.service";
 import { releveService } from "@/server/services/releve.service";
 
 export const maxDuration = 300;
@@ -13,8 +14,13 @@ export async function GET(request: NextRequest) {
   }
   try {
     const bilan = await releveService.relever(jeton.data, 220_000);
-    console.log("Prix relevés", bilan);
-    return Response.json(bilan, { headers: { "Cache-Control": "private, no-store" } });
+    // Une panne des notifications ne fait pas échouer le relevé.
+    const prevenus = await notificationService.prevenir(jeton.data).catch((e) => {
+      console.error("Notifications non envoyées", e);
+      return 0;
+    });
+    console.log("Prix relevés", bilan, "personnes prévenues", prevenus);
+    return Response.json({ ...bilan, prevenus }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     console.error(e);
     return Response.json({ erreur: "Relevé interrompu" }, { status: 500 });

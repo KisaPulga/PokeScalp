@@ -1,16 +1,8 @@
 import "server-only";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { createClient, getSupabaseEnv } from "@/lib/supabase/server";
-import type { Database, Json } from "@/types/database.types";
+import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/types/database.types";
 import { toutesLesLignes } from "./pagination";
-
-// Relevé des prix : pas de session, c'est le jeton qui autorise.
-function sansSession() {
-  const { url, key } = getSupabaseEnv();
-  return createSupabaseClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-}
+import { sansSession } from "./sans-session";
 
 export const coteRepository = {
   async mesCotes() {

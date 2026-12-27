@@ -43,7 +43,7 @@ function redirectKeepingCookies(request: NextRequest, response: NextResponse, pa
 }
 
 export const config = {
-  // Toutes les routes sauf les fichiers statiques, les images, le manifest de l'app (lu sans session),
+  // Toutes les routes sauf les fichiers statiques, les images, le manifest de l'app et sw.js (lus sans session),
   // l'API du widget iPhone et le relevé des prix (identifiés par leur jeton, pas par une session).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|api/widget$|api/cotes$|.*\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js$|api/widget$|api/cotes$|.*\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };
