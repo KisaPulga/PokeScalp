@@ -192,7 +192,7 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
         <Etapes>
           <Etape titre="Rien à faire : l'app cherche les prix">Chaque matin, entre 8 h et 11 h.</Etape>
           <Etape titre="Regarde le petit prix">
-            Dans <Nom>Stock</Nom>, à côté de ton prix d&apos;achat. Dans un set, en haut à gauche de la carte.
+            Dans <Nom>Stock</Nom>, sous ton prix d&apos;achat. Dans un set, en haut à gauche de la carte.
           </Etape>
           <Etape titre="Touche l'article pour le détail">
             Tu vois l&apos;annonce française la moins chère, la tendance toutes langues, les ventes eBay françaises et la date
