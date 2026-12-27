@@ -14,6 +14,7 @@ import { DeleteOperationButton } from "@/components/operations/delete-operation-
 import { cn } from "@/lib/utils";
 import { OuvertureButton } from "./ouverture-button";
 import { PrixMarche } from "./prix-marche";
+import { ReglagePrixVise } from "./prix-vise";
 
 // Détail d'un article en stock : un lot par achat (date, source, quantité restante × prix d'achat).
 // Scellé / booster de la Collection : chaque achat a son bouton « Ouvrir », pour choisir exactement lequel on ouvre.
@@ -64,6 +65,7 @@ export function StockDetailDialog({
                 </span>
               )}
             </div>
+            <ReglagePrixVise key={ligne.cle} ligne={ligne} />
             <ul className="divide-y divide-border rounded-lg border border-border">
               {ligne.lots.map((lot) => (
                 <li key={lot.id_operation} className="flex items-center">

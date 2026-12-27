@@ -24,6 +24,8 @@ async function Stock({ searchParams }: Pick<PageProps<"/stock">, "searchParams">
   const flux = fluxAutorise(listeFiltresSchema.parse(params).flux, randomActif);
   // ?ouverts=1 (carte « Ouvert » du dashboard) : la liste des articles ouverts s'affiche directement.
   const ouverts = params.ouverts === "1";
+  // ?vise=1 (encadré de l'accueil) : seulement les prix visés atteints.
+  const vise = params.vise === "1";
   // key : arriver sur /stock avec un autre flux (lien du dashboard, menu) repart de ce flux.
-  return <StockView key={`${flux}|${ouverts}`} lots={lots} fluxInitial={flux} randomActif={randomActif} ouvertsInitial={ouverts} />;
+  return <StockView key={`${flux}|${ouverts}|${vise}`} lots={lots} fluxInitial={flux} randomActif={randomActif} ouvertsInitial={ouverts} viseInitial={vise} />;
 }

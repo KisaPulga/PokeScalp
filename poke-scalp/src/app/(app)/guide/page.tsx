@@ -216,6 +216,11 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
             Tu écris sa valeur toi-même : touche la carte, regarde <Nom>Voir les ventes eBay</Nom>, note le montant, puis{" "}
             <Nom>OK</Nom>. Pense à la mettre à jour de temps en temps.
           </Question>
+          <Question titre="Comment être prévenu quand ça monte ?">
+            Touche un article du stock et règle son <Nom>Prix visé</Nom>, à côté de la fusée. Quand le prix du marché l&apos;atteint,
+            un encadré apparaît sur l&apos;accueil et sa tuile devient dorée dans <Nom>Stock</Nom>. Les prix changent une fois
+            par jour, le matin.
+          </Question>
           <Question titre="C'est quoi, « Valeur de ma collection » ?">
             Sur l&apos;accueil, la courbe suit tes articles Collection encore en stock : au prix d&apos;achat au début, puis au prix
             du marché. Un article sans prix compte à son prix d&apos;achat. Le Scalp et les articles ouverts n&apos;y sont pas.

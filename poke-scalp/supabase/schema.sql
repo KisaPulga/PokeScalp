@@ -1256,6 +1256,28 @@ create policy estimation_all on public.estimation for all to authenticated
       and o.type_operation = 'achat' and o.id_gradation is not null
   ));
 
+-- Prix visé : à combien l'utilisateur veut vendre un article (à l'unité). Privé.
+create table public.prix_vise (
+  id_operation uuid primary key references public.operation (id_operation) on delete cascade,
+  valeur       numeric(10, 2) not null check (valeur > 0)
+);
+
+alter table public.prix_vise enable row level security;
+revoke all on public.prix_vise from public, anon, authenticated;
+grant select, insert, update, delete on public.prix_vise to authenticated;
+
+-- Seulement sur ses propres achats.
+create policy prix_vise_all on public.prix_vise for all to authenticated
+  using (exists (
+    select 1 from public.operation o
+    where o.id_operation = prix_vise.id_operation and o.id_user = (select auth.uid())
+  ))
+  with check (exists (
+    select 1 from public.operation o
+    where o.id_operation = prix_vise.id_operation and o.id_user = (select auth.uid())
+      and o.type_operation = 'achat'
+  ));
+
 -- Empreinte d'un article : deux achats du même article, dans la même langue, ont la même.
 -- null = pas de prix automatique (carte gradée, Autre, Random, scellé ou booster non français, carte sans extension).
 create function public.cle_cote(

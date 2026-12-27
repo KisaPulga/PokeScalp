@@ -249,6 +249,12 @@ export type Database = {
         Update: { valeur?: number };
         Relationships: [FK<"estimation_id_operation_fkey", "id_operation", "operation", "id_operation">];
       };
+      prix_vise: {
+        Row: { id_operation: string; valeur: number };
+        Insert: { id_operation: string; valeur: number };
+        Update: { valeur?: number };
+        Relationships: [FK<"prix_vise_id_operation_fkey", "id_operation", "operation", "id_operation">];
+      };
       groupe: {
         Row: { id_groupe: string; nom: string; date_creation: string; code_invitation: string };
         Insert: { id_groupe?: string; nom: string; date_creation?: string; code_invitation?: string };

@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
-import { estimationSchema, jetonCotesSchema } from "@/schemas/cote.schema";
+import { estimationSchema, jetonCotesSchema, prixViseSchema } from "@/schemas/cote.schema";
 import { BusinessError } from "../error";
 import { rafraichir } from "../rafraichir";
 import { estAdmin } from "../services/admin.service";
@@ -15,6 +15,14 @@ import { validated } from "./validated";
 export async function estimerAction(input: unknown): Promise<ActionResult> {
   await requireUser();
   const result = await validated(estimationSchema, input, ({ id_operation, valeur }) => coteService.estimer(id_operation, valeur));
+  if (result.ok) rafraichir();
+  return result;
+}
+
+// Prix auquel je veux vendre un de mes articles (la base vérifie qu'il est à moi).
+export async function viserAction(input: unknown): Promise<ActionResult> {
+  await requireUser();
+  const result = await validated(prixViseSchema, input, ({ ids, valeur }) => coteService.viser(ids, valeur));
   if (result.ok) rafraichir();
   return result;
 }

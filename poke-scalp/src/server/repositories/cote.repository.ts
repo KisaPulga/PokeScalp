@@ -29,6 +29,19 @@ export const coteRepository = {
     return supabase.from("estimation").upsert({ id_operation, valeur, jour });
   },
 
+  async prixVises() {
+    const supabase = await createClient();
+    return toutesLesLignes((from, to) =>
+      supabase.from("prix_vise").select("id_operation, valeur").order("id_operation").range(from, to)
+    );
+  },
+
+  async viser(ids: string[], valeur: number | null) {
+    const supabase = await createClient();
+    if (valeur === null) return supabase.from("prix_vise").delete().in("id_operation", ids);
+    return supabase.from("prix_vise").upsert(ids.map((id_operation) => ({ id_operation, valeur })));
+  },
+
   async etat() {
     const supabase = await createClient();
     return supabase.rpc("etat_cotes");

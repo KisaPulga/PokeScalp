@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDownIcon, PackageIcon, PackageOpenIcon, SearchIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, PackageIcon, PackageOpenIcon, RocketIcon, SearchIcon, XIcon } from "lucide-react";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Drapeau } from "@/components/drapeau";
 import { ArticlePhoto } from "@/components/article-photo";
@@ -25,11 +25,13 @@ import {
   trierLignes,
   typesPresents,
 } from "@/lib/stock";
+import { lignesAtteintes, prixVise } from "@/lib/prix-vise";
 import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { SetView } from "@/components/blocs/set-view";
 import type { PhotoCatalogue } from "@/lib/photo";
 import { OuvertsDialog } from "./ouverts-dialog";
+import { LignePrixVise } from "./prix-vise";
 import { StockDetailDialog } from "./stock-detail-dialog";
 import { TriStockMenu, useTriStock } from "./tri-stock-menu";
 
@@ -51,6 +53,7 @@ export function StockView({
   chemin = "/stock",
   set,
   ouvertsInitial = false,
+  viseInitial = false,
 }: {
   lots: LotStock[];
   fluxInitial: OngletStock;
@@ -59,6 +62,8 @@ export function StockView({
   chemin?: string;
   // Arrivée depuis la carte « Ouvert » du dashboard : la liste des articles ouverts est déjà affichée.
   ouvertsInitial?: boolean;
+  // Arrivée depuis l'accueil : seulement les articles dont le prix visé est atteint.
+  viseInitial?: boolean;
   set?: { idSerie: string; cartes: PhotoCatalogue[] };
 }) {
   const avecSet = set !== undefined && set.cartes.length > 0;
@@ -70,6 +75,7 @@ export function StockView({
   const [detailCle, setDetailCle] = useState<string | null>(null);
   const [cartesOuvertes, setCartesOuvertes] = useState(false);
   const [voirOuverts, setVoirOuverts] = useState(ouvertsInitial);
+  const [viseActif, setViseActif] = useState(viseInitial);
   const [tri, setTri] = useTriStock();
 
   const types = useMemo(() => typesPresents(lots), [lots]);
@@ -78,7 +84,13 @@ export function StockView({
     () => filtrerLots(lots, { flux, typesMasques: flux === "random" ? [] : typesMasques, recherche }),
     [lots, flux, typesMasques, recherche]
   );
-  const groupe = useMemo(() => grouperStock(visibles), [visibles]);
+  // Prix visés atteints : le bouton n'existe que s'il y en a. Les cartes gardées seulement dans le Set y sont aussi.
+  const atteintes = useMemo(() => lignesAtteintes(visibles), [visibles]);
+  const seulementAtteints = viseActif && atteintes.length > 0;
+  const groupe = useMemo(() => {
+    if (!seulementAtteints) return grouperStock(visibles);
+    return grouperStock(atteintes.flatMap((l) => l.lots));
+  }, [visibles, atteintes, seulementAtteints]);
   const { quantite, valeur } = groupe;
   // Page d'une extension : les cartes gardées seulement pour le Set comptent dans le total, sans être dans la liste.
   const setSeul = useMemo(
@@ -90,8 +102,8 @@ export function StockView({
   const detail = lignes.find((l) => l.cle === detailCle) ?? null;
   // Une recherche montre directement les cartes trouvées.
   const regroupees = useMemo(
-    () => (set !== undefined && !recherche.trim() ? separerCartes(lignes) : null),
-    [set, recherche, lignes]
+    () => (set !== undefined && !recherche.trim() && !seulementAtteints ? separerCartes(lignes) : null),
+    [set, recherche, seulementAtteints, lignes]
   );
 
   const changerFlux = (value: OngletStock) => {
@@ -133,13 +145,32 @@ export function StockView({
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3">
         {onglets}
-        {flux !== "random" && (
-          <ToggleChips
-            label="Types d'article"
-            options={flux === "tout" ? types : types.filter((t) => t !== TYPE_RANDOM)}
-            actifs={(t) => !typesMasques.includes(t)}
-            onToggle={basculerType}
-          />
+        {(flux !== "random" || atteintes.length > 0) && (
+          <div className="flex items-center gap-3">
+            {flux !== "random" && (
+              <div className="min-w-0 flex-1">
+                <ToggleChips
+                  label="Types d'article"
+                  options={flux === "tout" ? types : types.filter((t) => t !== TYPE_RANDOM)}
+                  actifs={(t) => !typesMasques.includes(t)}
+                  onToggle={basculerType}
+                />
+              </div>
+            )}
+            {atteintes.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={seulementAtteints}
+                aria-label={pluriel(atteintes.length, "prix atteint", "prix atteints")}
+                onClick={() => setViseActif(!seulementAtteints)}
+                className="ml-auto flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-primary/60 px-3 text-sm font-medium whitespace-nowrap text-primary transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              >
+                <RocketIcon aria-hidden className="size-4" />
+                {atteintes.length}
+                <span className="hidden sm:inline">{atteintes.length > 1 ? "prix atteints" : "prix atteint"}</span>
+              </button>
+            )}
+          </div>
         )}
         <div className="flex gap-2">
           <InputGroup className="h-11 md:h-10">
@@ -168,7 +199,7 @@ export function StockView({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Valeur du stock" value={formatEuro(valeur)} hint="Au prix d'achat" />
-        <StatCard label="Articles en stock" value={String(quantite + setSeul)} hint={setSeul > 0 ? `dont ${setSeul} dans le set` : undefined} />
+        <StatCard label="Articles en stock" value={String(quantite + (seulementAtteints ? 0 : setSeul))} hint={setSeul > 0 && !seulementAtteints ? `dont ${setSeul} dans le set` : undefined} />
       </div>
 
       {rien && setSeul > 0 ? (
@@ -177,7 +208,7 @@ export function StockView({
         <EmptyState icon={PackageIcon} title="Aucun article ne correspond" description="Change de flux, de type ou de recherche." />
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {ouverts.quantite > 0 && (
+          {ouverts.quantite > 0 && !seulementAtteints && (
             <li>
               <button
                 type="button"
@@ -272,15 +303,23 @@ export function StockView({
 
 function LigneTuile({ ligne, avecFlux, onClick }: { ligne: LigneStock; avecFlux: boolean; onClick: () => void }) {
   const marche = valeurMarche(ligne);
+  const { atteint } = prixVise(ligne);
+  // Prix visé atteint : tuile dorée, textes foncés pour rester lisibles.
+  const discret = atteint ? "text-primary-foreground/80" : "text-muted-foreground";
   return (
     <li>
       <button
         type="button"
         onClick={onClick}
-        className="flex h-full w-full flex-col rounded-xl border border-border bg-card p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+        className={cn(
+          "flex h-full w-full flex-col rounded-xl border p-3 text-left transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+          atteint
+            ? "tuile-or border-or-vif text-primary-foreground hover:brightness-105 [&_[data-slot=badge]]:border-primary-foreground/50 [&_[data-slot=badge]]:text-primary-foreground"
+            : "border-border bg-card hover:border-primary/40 hover:bg-muted/40"
+        )}
       >
         <span className="flex items-center justify-between gap-2">
-          <span className="truncate text-xs text-muted-foreground">
+          <span className={cn("truncate text-xs", discret)}>
             {/* Random : le badge du flux suffit. */}
             {ligne.flux !== "random" && [ligne.type_libelle, ligne.sous_type_libelle, libelleGradation(ligne)].filter(Boolean).join(" · ")}
           </span>
@@ -299,14 +338,16 @@ function LigneTuile({ ligne, avecFlux, onClick }: { ligne: LigneStock; avecFlux:
               <span
                 className={cn(
                   "text-xs font-medium whitespace-nowrap tabular-nums",
-                  marche === null ? "text-muted-foreground" : couleurCote(marche, ligne.valeur)
+                  marche === null ? discret : couleurCote(marche, ligne.valeur),
+                  atteint && marche !== null && (marche < ligne.valeur ? "text-[#7a1416]" : "text-[#0b4a24]")
                 )}
               >
                 <span className="sr-only">Prix du marché : </span>
                 {marche === null ? "— €" : formatEuro(marche)}
               </span>
             )}
-            <span className="text-xs text-muted-foreground">{pluriel(ligne.quantite, "article")}</span>
+            <LignePrixVise ligne={ligne} />
+            <span className={cn("text-xs", discret)}>{pluriel(ligne.quantite, "article")}</span>
           </span>
           {ligne.image_url && (
             <span className="relative -mr-1 -mb-1 min-w-0 flex-1 self-stretch">

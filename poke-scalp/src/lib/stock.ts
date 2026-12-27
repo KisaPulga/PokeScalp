@@ -45,6 +45,8 @@ export type LotStock = {
   prix_unitaire: number;
   // Prix du marché (null : pas encore de prix, ou article sans prix automatique).
   cote: Cote | null;
+  // Prix auquel l'utilisateur veut vendre l'article, à l'unité.
+  prix_vise: number | null;
 };
 
 // Seuls les scellés et boosters (pas les cartes) achetés pour la Collection peuvent être ouverts :
