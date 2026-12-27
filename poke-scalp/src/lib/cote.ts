@@ -40,6 +40,20 @@ export function coteDeLigne(ligne: Pick<LigneStock, "lots">): Cote | null {
   return ligne.lots.find((lot: LotStock) => lot.cote !== null)?.cote ?? null;
 }
 
+// Prix à l'unité d'une carte du set, et ce qu'on l'a payée en moyenne : seulement ses achats qui ont un prix.
+// Une carte gradée ne vaut pas le prix d'une carte normale : son prix ne sert que s'il n'y en a pas d'autre.
+export function prixCarteDuSet(lots: LotCote[]): { marche: number; achat: number } | null {
+  const avecPrix = lots.filter((l) => l.quantite_restante > 0 && prixDe(l.cote) !== null);
+  const normales = avecPrix.filter((l) => l.id_gradation === null);
+  const retenus = normales.length > 0 ? normales : avecPrix;
+  const quantite = retenus.reduce((n, l) => n + l.quantite_restante, 0);
+  if (quantite === 0) return null;
+  const moyenne = (prix: (l: LotCote) => number) =>
+    arrondi(retenus.reduce((total, l) => total + prix(l) * l.quantite_restante, 0) / quantite);
+  return { marche: moyenne((l) => prixDe(l.cote)!), achat: moyenne((l) => l.prix_unitaire) };
+}
+type LotCote = Pick<LotStock, "cote" | "id_gradation" | "prix_unitaire" | "quantite_restante">;
+
 // Vert au-dessus du prix d'achat, rouge en dessous, neutre à égalité.
 export function couleurCote(marche: number, achat: number): string {
   if (marche > achat) return "text-success";
