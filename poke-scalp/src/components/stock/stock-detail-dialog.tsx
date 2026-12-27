@@ -7,11 +7,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDate, formatEuro, pluriel } from "@/lib/format";
 import { FLUX_LABEL } from "@/lib/labels";
+import type { InfosManquantes } from "@/lib/info-manquante";
 import type { LigneStock } from "@/lib/stock";
 import { sousTitre } from "@/lib/operation";
 import { hrefAvec } from "@/lib/url";
 import { DeleteOperationButton } from "@/components/operations/delete-operation-button";
 import { cn } from "@/lib/utils";
+import { TexteInfoManquante } from "./info-manquante";
 import { OuvertureButton } from "./ouverture-button";
 import { PrixMarche } from "./prix-marche";
 import { ReglagePrixVise } from "./prix-vise";
@@ -24,12 +26,14 @@ export function StockDetailDialog({
   onClose,
   retour,
   choix,
+  infos,
 }: {
   ligne: LigneStock | null;
   onClose: () => void;
   retour: string;
   // Au-dessus du détail : passer d'une version de la carte à l'autre (onglet Set).
   choix?: React.ReactNode;
+  infos?: Promise<InfosManquantes>;
 }) {
   const photo = ligne?.image_url ?? null;
   return (
@@ -44,6 +48,7 @@ export function StockDetailDialog({
               </DialogDescription>
             </DialogHeader>
             {choix}
+            {infos && <TexteInfoManquante lots={ligne.lots} infos={infos} />}
             <div className={cn("flex items-end justify-between gap-4", ligne.image_dos && "flex-wrap")}>
               <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <PrixMarche ligne={ligne} />

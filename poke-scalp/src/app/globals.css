@@ -29,6 +29,7 @@
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-loss: var(--loss);
+  --color-alerte: var(--alerte);
   --color-vente: var(--vente);
   --color-vente-foreground: var(--vente-foreground);
   --color-ouvert: var(--ouvert);
@@ -109,6 +110,7 @@
   --vente-foreground: #0b0f1e;
   --ouvert: #6b7a99;
   --restant: #f56d40;
+  --alerte: #f56d40;
   --scalp: #e9c21c;
   --collection: #e3c9a0;
   --random: #c3a6ff;

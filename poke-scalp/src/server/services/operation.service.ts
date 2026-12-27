@@ -7,6 +7,7 @@ import { photoPersoService } from "./photo-perso.service";
 import { photoService } from "./photo.service";
 import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
 import { type AchatDisponible, arrondi } from "@/lib/fifo";
+import { type InfosManquantes, aReconnaitre, nonReconnue, sansSerie } from "@/lib/info-manquante";
 import { SOURCE_BOOSTER, TYPE_RANDOM } from "@/lib/labels";
 import { bornesPeriode, periodeChoisie, selectsPeriode } from "@/lib/periode";
 import { aujourdhuiParis } from "@/lib/stats";
@@ -254,6 +255,21 @@ export const operationService = {
       cote: cotes.get(o.id_operation) ?? null,
       prix_vise: vises.get(o.id_operation) ?? null,
     }));
+  },
+
+  // Articles auxquels il manque une info pour que leur prix soit cherché. Une seule lecture du catalogue par série et langue.
+  async infosManquantes(lots: LotStock[]): Promise<InfosManquantes> {
+    const infos: InfosManquantes = {};
+    for (const lot of lots) if (sansSerie(lot)) infos[lot.id_operation] = "serie";
+    const groupes = Map.groupBy(lots.filter(aReconnaitre), (l) => `${l.id_serie}|${l.langue}`);
+    await Promise.all(
+      [...groupes.values()].map(async (groupe) => {
+        // Catalogue indisponible : rien n'est signalé.
+        const cartes = await photoService.catalogue(groupe[0].id_serie!, "carte", groupe[0].langue).catch(() => []);
+        for (const lot of groupe) if (nonReconnue(lot, cartes)) infos[lot.id_operation] = "carte";
+      })
+    );
+    return infos;
   },
 
   // Nombre d'articles en stock par extension (id_serie -> quantité).

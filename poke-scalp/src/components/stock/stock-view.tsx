@@ -26,10 +26,12 @@ import {
   typesPresents,
 } from "@/lib/stock";
 import { atteintsDAbord, lignesVisees, prixVise } from "@/lib/prix-vise";
+import type { InfosManquantes } from "@/lib/info-manquante";
 import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { SetView } from "@/components/blocs/set-view";
 import type { PhotoCatalogue } from "@/lib/photo";
+import { IconeInfoManquante } from "./info-manquante";
 import { OuvertsDialog } from "./ouverts-dialog";
 import { LignePrixVise } from "./prix-vise";
 import { StockDetailDialog } from "./stock-detail-dialog";
@@ -48,6 +50,7 @@ const OPTIONS_AVEC_SET: { value: OngletStock; label: string }[] = [
 // en stock tiennent sur une seule tuile (total et nombre) qu'on déplie pour les voir.
 export function StockView({
   lots,
+  infos,
   fluxInitial,
   randomActif = false,
   chemin = "/stock",
@@ -56,6 +59,8 @@ export function StockView({
   viseInitial = false,
 }: {
   lots: LotStock[];
+  // Articles auxquels il manque une info pour chercher leur prix (arrive après la page).
+  infos: Promise<InfosManquantes>;
   fluxInitial: OngletStock;
   // Onglet Random (option du profil).
   randomActif?: boolean;
@@ -249,6 +254,7 @@ export function StockView({
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="truncate text-xs text-muted-foreground">Cartes</span>
+                  <IconeInfoManquante lots={regroupees.cartes.flatMap((l) => l.lots)} infos={infos} className="ml-auto" />
                   <ChevronDownIcon
                     aria-hidden
                     className={cn("size-4 text-muted-foreground transition-transform", cartesOuvertes && "rotate-180")}
@@ -276,7 +282,7 @@ export function StockView({
             </li>
           )}
           {(regroupees ? regroupees.autres : lignes).map((ligne) => (
-            <LigneTuile key={ligne.cle} ligne={ligne} avecReste={seulementVises} avecFlux={flux === "tout"} onClick={() => setDetailCle(ligne.cle)} />
+            <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecReste={seulementVises} avecFlux={flux === "tout"} onClick={() => setDetailCle(ligne.cle)} />
           ))}
         </ul>
       )}
@@ -286,13 +292,13 @@ export function StockView({
           <h3 className="text-sm font-semibold text-muted-foreground">Cartes</h3>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {regroupees.cartes.map((ligne) => (
-              <LigneTuile key={ligne.cle} ligne={ligne} avecFlux={flux === "tout"} onClick={() => setDetailCle(ligne.cle)} />
+              <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecFlux={flux === "tout"} onClick={() => setDetailCle(ligne.cle)} />
             ))}
           </ul>
         </section>
       )}
 
-      <StockDetailDialog ligne={detail} onClose={() => setDetailCle(null)} retour={retour} />
+      <StockDetailDialog infos={infos} ligne={detail} onClose={() => setDetailCle(null)} retour={retour} />
       <OuvertsDialog
         open={voirOuverts}
         onClose={() => {
@@ -317,11 +323,13 @@ export function StockView({
 
 function LigneTuile({
   ligne,
+  infos,
   avecFlux,
   avecReste = false,
   onClick,
 }: {
   ligne: LigneStock;
+  infos: Promise<InfosManquantes>;
   avecFlux: boolean;
   // Ce qu'il manque pour atteindre le prix visé.
   avecReste?: boolean;
@@ -362,13 +370,14 @@ function LigneTuile({
             {ligne.flux !== "random" && (
               <span
                 className={cn(
-                  "text-xs font-medium whitespace-nowrap tabular-nums",
+                  "flex items-center gap-1.5 text-xs font-medium whitespace-nowrap tabular-nums",
                   marche === null ? discret : couleurCote(marche, ligne.valeur),
                   atteint && marche !== null && (marche < ligne.valeur ? "text-[#7a1416]" : "text-[#0b4a24]")
                 )}
               >
                 <span className="sr-only">Prix du marché : </span>
                 {marche === null ? "— €" : formatEuro(marche)}
+                <IconeInfoManquante lots={ligne.lots} infos={infos} className={atteint ? "text-primary-foreground" : undefined} />
               </span>
             )}
             <LignePrixVise ligne={ligne} avecReste={avecReste} />
