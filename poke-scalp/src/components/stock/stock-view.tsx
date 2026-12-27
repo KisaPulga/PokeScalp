@@ -85,12 +85,17 @@ export function StockView({
     [lots, flux, typesMasques, recherche]
   );
   // Prix visés : le bouton n'existe que s'il y en a. Les cartes gardées seulement dans le Set y sont aussi.
-  const visees = useMemo(() => lignesVisees(visibles), [visibles]);
+  // Tous types confondus : le bouton reste là même si on masque leur type.
+  const visees = useMemo(
+    () => lignesVisees(filtrerLots(lots, { flux, typesMasques: [], recherche })),
+    [lots, flux, recherche]
+  );
+  const typesVises = useMemo(() => new Set(visees.map((l) => l.type_libelle)), [visees]);
   const seulementVises = viseActif && visees.length > 0;
   const groupe = useMemo(() => {
     if (!seulementVises) return grouperStock(visibles);
-    return grouperStock(visees.flatMap((l) => l.lots));
-  }, [visibles, visees, seulementVises]);
+    return grouperStock(lignesVisees(visibles).flatMap((l) => l.lots));
+  }, [visibles, seulementVises]);
   const { quantite, valeur } = groupe;
   // Page d'une extension : les cartes gardées seulement pour le Set comptent dans le total, sans être dans la liste.
   const setSeul = useMemo(
@@ -113,6 +118,11 @@ export function StockView({
     setOnglet(value);
     // Garde le flux dans l'adresse (retour arrière, lien depuis le dashboard) sans recharger la page.
     window.history.replaceState(null, "", hrefAvec(chemin, {}, { flux: value }, { flux: "tout" }));
+  };
+  const basculerVises = () => {
+    // Un type masqué qui a des prix visés est réaffiché : la liste montre tous les prix visés.
+    if (!seulementVises) setTypesMasques((m) => m.filter((t) => !typesVises.has(t)));
+    setViseActif(!seulementVises);
   };
   const basculerType = (type: string) =>
     setTypesMasques((m) => (m.includes(type) ? m.filter((t) => t !== type) : [...m, type]));
@@ -141,7 +151,7 @@ export function StockView({
     );
   }
 
-  const rien = lignes.length === 0 && ouverts.quantite === 0;
+  const rien = lignes.length === 0 && (ouverts.quantite === 0 || seulementVises);
   const retour = hrefAvec(chemin, {}, { flux: onglet }, { flux: "tout" });
 
   return (
@@ -156,6 +166,7 @@ export function StockView({
                   label="Types d'article"
                   options={flux === "tout" ? types : types.filter((t) => t !== TYPE_RANDOM)}
                   actifs={(t) => !typesMasques.includes(t)}
+                  indisponibles={(t) => seulementVises && !typesVises.has(t)}
                   onToggle={basculerType}
                 />
               </div>
@@ -165,7 +176,7 @@ export function StockView({
                 type="button"
                 aria-pressed={seulementVises}
                 aria-label={pluriel(visees.length, "prix visé", "prix visés")}
-                onClick={() => setViseActif(!seulementVises)}
+                onClick={basculerVises}
                 className="ml-auto flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-primary/60 px-3 text-sm font-medium whitespace-nowrap text-primary transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
               >
                 <RocketIcon aria-hidden className="size-4" />
@@ -205,7 +216,7 @@ export function StockView({
         <StatCard label="Articles en stock" value={String(quantite + (seulementVises ? 0 : setSeul))} hint={setSeul > 0 && !seulementVises ? `dont ${setSeul} dans le set` : undefined} />
       </div>
 
-      {rien && setSeul > 0 ? (
+      {rien && setSeul > 0 && !seulementVises ? (
         <EmptyState icon={PackageIcon} title="Tes cartes sont dans le set" description="Ouvre l'onglet « Set » pour les voir." />
       ) : rien ? (
         <EmptyState icon={PackageIcon} title="Aucun article ne correspond" description="Change de flux, de type ou de recherche." />
