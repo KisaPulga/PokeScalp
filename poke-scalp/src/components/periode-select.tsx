@@ -27,7 +27,7 @@ export function PeriodeSelect({
   // Le choix s'affiche tout de suite, sans attendre la page.
   const [affichee, setAffichee] = useOptimistic(valeur);
   return (
-    <div className={cn("w-full transition-opacity sm:w-auto sm:min-w-32", pending && "opacity-60", className)} aria-label={label}>
+    <div className={cn("w-full transition-opacity sm:w-auto sm:min-w-28", pending && "opacity-60", className)} aria-label={label}>
       <SimpleSelect
         options={options.map((o) => ({ value: o.cle, label: o.label }))}
         value={affichee}
