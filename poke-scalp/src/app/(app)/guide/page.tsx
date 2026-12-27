@@ -4,6 +4,7 @@ import {
   DemoHistorique,
   DemoOuverture,
   DemoPrincipe,
+  DemoPrix,
   DemoRandom,
   DemoSet,
   DemoTypes,
@@ -130,16 +131,7 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
             Touche l&apos;article : tu vois chacun de ses achats, avec la date et le prix.
           </Question>
           <Question titre="Le petit prix en vert ou en rouge">
-            C&apos;est le prix du marché : vert au-dessus de ton prix d&apos;achat, rouge en dessous. Pour un article français,
-            c&apos;est l&apos;annonce française la moins chère ; pour une carte anglaise ou japonaise, la tendance toutes
-            langues. Touche l&apos;article pour voir le détail et la date du prix.
-          </Question>
-          <Question titre="Mon article n'a pas de prix">
-            Les nouveaux articles sont cherchés chaque matin. Pour une carte, choisis bien son extension et sa photo dans le
-            catalogue. Un lot de cartes n&apos;a jamais de prix.
-          </Question>
-          <Question titre="Et pour une carte gradée ?">
-            Écris toi-même sa valeur : touche la carte, regarde les ventes eBay, puis note le montant.
+            C&apos;est le prix du marché de ton article. Tout est expliqué dans la partie <Nom>Prix du marché</Nom>.
           </Question>
           <Question titre="Je ne vois pas le bouton Ouvrir">
             Il existe seulement pour les scellés et les boosters achetés en Collection.
@@ -184,6 +176,56 @@ const PARTIES: { titre: string; resume: string; contenu: ReactNode }[] = [
           </Question>
         </Questions>
         <Ouvrir href="/blocs">Voir les blocs</Ouvrir>
+      </>
+    ),
+  },
+  {
+    titre: "Prix du marché",
+    resume: "Combien valent tes articles aujourd'hui",
+    contenu: (
+      <>
+        <DemoPrix />
+        <p>
+          <span className="font-medium text-success">Vert</span> : ça vaut plus que ton prix d&apos;achat.{" "}
+          <span className="font-medium text-loss">Rouge</span> : ça vaut moins. Gris : même valeur, ou pas encore de prix.
+        </p>
+        <Etapes>
+          <Etape titre="Rien à faire : l'app cherche les prix">Chaque matin, entre 8 h et 11 h.</Etape>
+          <Etape titre="Regarde le petit prix">
+            Dans <Nom>Stock</Nom>, à côté de ton prix d&apos;achat. Dans un set, en haut à gauche de la carte.
+          </Etape>
+          <Etape titre="Touche l'article pour le détail">
+            Tu vois l&apos;annonce française la moins chère, la tendance toutes langues, les ventes eBay françaises et la date
+            du prix.
+          </Etape>
+        </Etapes>
+        <Questions>
+          <Question titre="Quel prix est affiché ?">
+            Article français : l&apos;annonce française la moins chère sur Cardmarket. Carte anglaise ou japonaise : la tendance
+            Cardmarket, toutes langues mélangées. Choisis donc bien la langue quand tu ajoutes une carte.
+          </Question>
+          <Question titre="Pourquoi mon article n'a pas de prix ?">
+            S&apos;il est nouveau, attends les prochains matins : l&apos;app cherche un nombre limité d&apos;articles par jour et
+            par mois, les plus chers de vos stocks d&apos;abord. Certaines petites cartes peuvent donc rester sans prix.
+          </Question>
+          <Question titre="Et si le prix n'arrive toujours pas ?">
+            Pour une carte, touche-la, puis <Nom>Modifier</Nom> : vérifie son extension et choisis sa photo dans le catalogue.
+            Un lot de plusieurs cartes, un scellé anglais ou japonais, un article Autre ou Random n&apos;a jamais de prix.
+          </Question>
+          <Question titre="Et une carte gradée ?">
+            Tu écris sa valeur toi-même : touche la carte, regarde <Nom>Voir les ventes eBay</Nom>, note le montant, puis{" "}
+            <Nom>OK</Nom>. Pense à la mettre à jour de temps en temps.
+          </Question>
+          <Question titre="C'est quoi, « Valeur de ma collection » ?">
+            Sur l&apos;accueil, la courbe suit tes articles Collection encore en stock : au prix d&apos;achat au début, puis au prix
+            du marché. Un article sans prix compte à son prix d&apos;achat. Le Scalp et les articles ouverts n&apos;y sont pas.
+          </Question>
+          <Question titre="Ça change mon bénéfice ?">
+            Non. Ton bénéfice et ton niveau comptent seulement tes vraies ventes. Le prix du marché est une indication, pas une
+            garantie de vendre à ce prix.
+          </Question>
+        </Questions>
+        <Ouvrir href="/stock">Voir mes prix</Ouvrir>
       </>
     ),
   },

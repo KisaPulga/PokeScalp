@@ -7,6 +7,7 @@ import { NumberInput } from "@/components/forms/number-field";
 import { SegmentedControl } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { couleurCote } from "@/lib/cote";
 import { formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -138,6 +139,42 @@ export function DemoVente() {
           )}
         >
           {valide ? formatEuroSigne(benefice) : "—"}
+        </span>
+      </div>
+    </Demo>
+  );
+}
+
+// Le prix du marché, selon la langue de la carte et le prix payé.
+const PRIX_MARCHE = [
+  { value: "fr", label: "Française", nom: "Annonce FR la moins chère", prix: 20 },
+  { value: "autre", label: "Anglaise / Jap", nom: "Tendance toutes langues", prix: 14 },
+] as const;
+
+export function DemoPrix() {
+  const [langue, setLangue] = useState<(typeof PRIX_MARCHE)[number]["value"]>("fr");
+  const [achat, setAchat] = useState(17);
+  const { nom, prix } = PRIX_MARCHE.find((l) => l.value === langue) ?? PRIX_MARCHE[0];
+  const valide = achat >= 0;
+  return (
+    <Demo consigne="Change la langue de la carte, ou le prix payé.">
+      <SegmentedControl label="Langue de la carte" options={PRIX_MARCHE} value={langue} onChange={setLangue} className="sm:w-full" />
+      <label htmlFor="demo-achat" className="flex flex-col gap-1.5 text-sm">
+        Prix d&apos;achat
+        <NumberInput id="demo-achat" value={achat} onChange={setAchat} decimal suffix="€" placeholder="0,00" />
+      </label>
+      <div aria-live="polite" className="flex items-center justify-between gap-3 rounded-lg bg-card px-3 py-2.5">
+        <span className="text-sm">
+          Prix du marché
+          <span className="block text-xs text-muted-foreground">{nom}</span>
+        </span>
+        <span
+          className={cn(
+            "text-xl font-bold whitespace-nowrap tabular-nums transition-colors",
+            valide ? couleurCote(prix, achat) : "text-muted-foreground"
+          )}
+        >
+          {formatEuro(prix)}
         </span>
       </div>
     </Demo>
