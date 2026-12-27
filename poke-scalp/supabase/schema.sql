@@ -82,6 +82,8 @@ create table public.serie (
   tcgplayer_complement integer check (tcgplayer_complement is null or tcgplayer_complement > 0),
   -- true : extension japonaise (groupe du catalogue japonais de TCGplayer) ; false : extension française et anglaise.
   japonaise   boolean not null default false,
+  -- Extension française chez Valo.Data (prix du marché), voir la fin du fichier.
+  valo_id     integer,
   constraint serie_nom_unique unique (nom, japonaise)
 );
 
@@ -1176,7 +1178,322 @@ grant execute on function public.creer_jeton_widget(), public.supprimer_jeton_wi
 grant execute on function public.widget_stats(text) to anon;
 
 -- =====================================================================
--- 14. Données de référence
+-- 14. Prix du marché
+--     Une cote par article (jamais par utilisateur) et par langue, relevée chaque jour par /api/cotes :
+--     Valo.Data pour les articles français, TCGdex pour les tendances toutes langues.
+--     L'utilisateur ne fait que lire ; seules les fonctions à jeton écrivent.
+-- =====================================================================
+create table public.cote (
+  -- Empreinte de l'article, voir cle_cote().
+  cle              text primary key,
+  -- L'article chez Valo.Data (« 1531229 », ou « sealed:24379 » pour un scellé) et chez TCGdex.
+  id_valo          text,
+  id_tcgdex        text,
+  -- Nom de l'article trouvé, pour pouvoir vérifier.
+  nom_trouve       text,
+  -- Prix retenu : l'annonce française la moins chère (article français), sinon la tendance.
+  prix             numeric(10, 2) check (prix >= 0),
+  -- Annonce Cardmarket la moins chère, en français.
+  prix_fr          numeric(10, 2) check (prix_fr >= 0),
+  prix_fr_date     date,
+  -- Tendance Cardmarket, toutes langues mélangées.
+  tendance         numeric(10, 2) check (tendance >= 0),
+  tendance_date    date,
+  -- Prix médian des ventes eBay en français.
+  ebay_fr          numeric(10, 2) check (ebay_fr >= 0),
+  ebay_fr_date     date,
+  ebay_fr_ventes   integer,
+  -- Dernière recherche de l'article chez Valo.Data, et derniers relevés de prix.
+  valo_cherche_le  timestamptz,
+  valo_releve_le   timestamptz,
+  tcgdex_releve_le timestamptz
+);
+
+-- Prix retenu, seulement les jours où il change.
+create table public.cote_historique (
+  cle  text not null references public.cote (cle) on delete cascade,
+  jour date not null,
+  prix numeric(10, 2) not null check (prix >= 0),
+  primary key (cle, jour)
+);
+
+-- Carte gradée : valeur estimée à la main par son propriétaire (une par jour au plus).
+create table public.estimation (
+  id_operation uuid not null references public.operation (id_operation) on delete cascade,
+  jour         date not null default (now() at time zone 'Europe/Paris')::date,
+  valeur       numeric(10, 2) not null check (valeur >= 0),
+  primary key (id_operation, jour)
+);
+
+-- Jeton de la mise à jour des prix (une seule ligne) : seule son empreinte est gardée.
+create table public.jeton_cotes (
+  unique_ligne boolean primary key default true check (unique_ligne),
+  empreinte    text not null,
+  created_at   timestamptz not null default now()
+);
+
+alter table public.cote            enable row level security;
+alter table public.cote_historique enable row level security;
+alter table public.estimation      enable row level security;
+alter table public.jeton_cotes     enable row level security;
+
+revoke all on public.cote, public.cote_historique, public.estimation, public.jeton_cotes from public, anon, authenticated;
+grant select on public.cote, public.cote_historique to authenticated;
+grant select, insert, update, delete on public.estimation to authenticated;
+
+create policy cote_select on public.cote for select to authenticated using (true);
+create policy cote_historique_select on public.cote_historique for select to authenticated using (true);
+-- Seulement ses propres cartes gradées, encore achetées.
+create policy estimation_all on public.estimation for all to authenticated
+  using (exists (
+    select 1 from public.operation o
+    where o.id_operation = estimation.id_operation and o.id_user = (select auth.uid())
+  ))
+  with check (exists (
+    select 1 from public.operation o
+    where o.id_operation = estimation.id_operation and o.id_user = (select auth.uid())
+      and o.type_operation = 'achat' and o.id_gradation is not null
+  ));
+
+-- Empreinte d'un article : deux achats du même article, dans la même langue, ont la même.
+-- null = pas de prix automatique (carte gradée, Autre, Random, scellé ou booster non français, carte sans extension).
+create function public.cle_cote(
+  p_type text, p_id_produit uuid, p_nom_libre text, p_id_serie uuid,
+  p_langue public.langue_article, p_id_gradation uuid, p_image_url text
+)
+returns text language sql immutable set search_path = ''
+as $$
+  select case
+    when p_type in ('Scellé', 'Booster') and p_langue = 'fr' then md5('produit|' || p_id_produit::text)
+    when p_type = 'Carte' and p_id_gradation is null and p_id_serie is not null and p_nom_libre is not null then
+      md5(concat_ws('|', 'carte', p_id_serie::text, p_langue, lower(trim(p_nom_libre)), coalesce(p_image_url, '')))
+  end;
+$$;
+
+-- Prix de mes articles en stock : la cote, ou ma dernière estimation pour une carte gradée.
+create function public.mes_cotes()
+returns table (
+  id_operation uuid, prix numeric, prix_fr numeric, prix_fr_date date, tendance numeric, tendance_date date,
+  ebay_fr numeric, ebay_fr_date date, ebay_fr_ventes integer, estimation numeric, estimation_date date
+)
+language sql stable security invoker set search_path = ''
+as $$
+  select o.id_operation, c.prix, c.prix_fr, c.prix_fr_date, c.tendance, c.tendance_date,
+         c.ebay_fr, c.ebay_fr_date, c.ebay_fr_ventes, e.valeur, e.jour
+  from public.operation_detail o
+  left join public.cote c on c.cle = public.cle_cote(
+    o.type_libelle, o.id_produit, o.nom_libre, o.id_serie, o.langue, o.id_gradation, o.image_url)
+  left join lateral (
+    select x.valeur, x.jour from public.estimation x
+    where x.id_operation = o.id_operation order by x.jour desc limit 1
+  ) e on o.id_gradation is not null
+  where o.id_user = (select auth.uid())
+    and o.type_operation = 'achat' and o.quantite_restante > 0
+    and (c.prix is not null or c.tendance is not null or c.ebay_fr is not null or e.valeur is not null)
+  order by o.id_operation;
+$$;
+
+-- Valeur de ma collection, un point par jour où elle change : chaque article en stock ce jour-là, au dernier prix
+-- connu (cote ou estimation), sinon à son prix d'achat. achat = les mêmes articles à leur prix d'achat.
+-- Les articles ouverts ne comptent pas (leur date d'ouverture n'est pas enregistrée).
+create function public.valeur_collection()
+returns table (jour date, valeur numeric, achat numeric, avec_prix boolean)
+language sql stable security invoker set search_path = ''
+as $$
+  with lots as (
+    select o.id_operation as id, o.date_operation, o.quantite - o.quantite_ouverte as quantite, o.prix_unitaire,
+           o.id_gradation,
+           public.cle_cote(o.type_libelle, o.id_produit, o.nom_libre, o.id_serie, o.langue, o.id_gradation, o.image_url) as cle
+    from public.operation_detail o
+    where o.id_user = (select auth.uid())
+      and o.type_operation = 'achat' and o.flux = 'collection' and o.quantite > o.quantite_ouverte
+  ),
+  evenements as (
+    select id, date_operation as jour, quantite, null::numeric as prix from lots
+    union all
+    select l.id, v.date_operation, -li.quantite, null
+    from lots l
+    join public.lier li on li.id_operation_achat = l.id
+    join public.operation v on v.id_operation = li.id_operation_vente
+    union all
+    select l.id, h.jour, 0, h.prix from lots l join public.cote_historique h on h.cle = l.cle
+    union all
+    select l.id, e.jour, 0, e.valeur
+    from lots l join public.estimation e on e.id_operation = l.id
+    where l.id_gradation is not null
+  ),
+  -- Un seul évènement par lot et par jour.
+  jours as (
+    select id, jour, sum(quantite) as quantite, max(prix) as prix from evenements group by id, jour
+  ),
+  suivi as (
+    select id, jour, prix is not null as nouveau_prix, prix,
+           sum(quantite) over (partition by id order by jour) as en_stock,
+           count(prix) over (partition by id order by jour) as rang
+    from jours
+  ),
+  valeurs as (
+    select s.jour, s.nouveau_prix and s.en_stock > 0 as nouveau_prix, s.id,
+           s.en_stock * coalesce(max(s.prix) over (partition by s.id, s.rang), l.prix_unitaire) as valeur,
+           s.en_stock * l.prix_unitaire as achat
+    from suivi s join lots l on l.id = s.id
+  ),
+  ecarts as (
+    select v.jour, v.nouveau_prix,
+           v.valeur - lag(v.valeur, 1, 0::numeric) over (partition by v.id order by v.jour) as valeur,
+           v.achat - lag(v.achat, 1, 0::numeric) over (partition by v.id order by v.jour) as achat
+    from valeurs v
+  ),
+  par_jour as (
+    select e.jour, sum(e.valeur) as valeur, sum(e.achat) as achat, bool_or(e.nouveau_prix) as nouveau_prix
+    from ecarts e group by e.jour
+  )
+  select p.jour,
+         round(sum(p.valeur) over (order by p.jour), 2),
+         round(sum(p.achat) over (order by p.jour), 2),
+         bool_or(p.nouveau_prix) over (order by p.jour)
+  from par_jour p
+  order by p.jour;
+$$;
+
+-- Jeton de la mise à jour : créé par un admin, visible une seule fois, remplace l'ancien.
+create function public.creer_jeton_cotes()
+returns text language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_jeton text := 'psc_' || replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+begin
+  if not public.is_admin() then
+    raise exception 'Réservé aux administrateurs';
+  end if;
+  insert into public.jeton_cotes (empreinte)
+  values (encode(sha256(convert_to(v_jeton, 'UTF8')), 'hex'))
+  on conflict (unique_ligne) do update set empreinte = excluded.empreinte, created_at = now();
+  return v_jeton;
+end;
+$$;
+
+create function public.verifier_jeton_cotes(p_jeton text)
+returns void language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.jeton_cotes where empreinte = encode(sha256(convert_to(p_jeton, 'UTF8')), 'hex')
+  ) then
+    raise exception 'Jeton invalide' using errcode = '28000';
+  end if;
+end;
+$$;
+
+-- Articles en stock chez au moins un utilisateur, sans dire chez qui.
+create function public.articles_a_coter(p_jeton text)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  perform public.verifier_jeton_cotes(p_jeton);
+  return (
+    with articles as (
+      select public.cle_cote(o.type_libelle, o.id_produit, o.nom_libre, o.id_serie, o.langue, o.id_gradation, o.image_url) as cle,
+             o.type_libelle, o.sous_type_libelle, o.produit_nom, o.nom_libre, o.langue, o.image_url, o.id_serie,
+             o.prix_unitaire, o.afficher_collection
+      from public.operation_detail o
+      where o.type_operation = 'achat' and o.quantite_restante > 0
+    ),
+    uniques as (
+      select a.cle, min(a.type_libelle) as type, min(a.sous_type_libelle) as sous_type, min(a.produit_nom) as produit,
+             min(a.nom_libre) as nom, min(a.langue) as langue, min(a.image_url) as image,
+             (array_agg(a.id_serie))[1] as id_serie, max(a.prix_unitaire) as prix_achat, bool_or(a.afficher_collection) as affiche
+      from articles a where a.cle is not null group by a.cle
+    )
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'cle', u.cle, 'type', u.type, 'sous_type', u.sous_type, 'produit', u.produit, 'nom', u.nom, 'langue', u.langue,
+      'image', u.image, 'prix_achat', u.prix_achat, 'affiche', u.affiche,
+      'serie', case when s.id_serie is not null then jsonb_build_object(
+        'id_serie', s.id_serie, 'nom', s.nom, 'code', s.code, 'japonaise', s.japonaise, 'valo_id', s.valo_id,
+        'tcgdex_id', s.tcgdex_id, 'tcgdex_complement', s.tcgdex_complement,
+        'tcgplayer_group_id', s.tcgplayer_group_id, 'tcgplayer_complement', s.tcgplayer_complement) end,
+      'id_valo', c.id_valo, 'id_tcgdex', c.id_tcgdex, 'tendance', c.tendance, 'valo_cherche_le', c.valo_cherche_le,
+      'valo_releve_le', c.valo_releve_le, 'tcgdex_releve_le', c.tcgdex_releve_le)), '[]'::jsonb)
+    from uniques u
+    left join public.serie s on s.id_serie = u.id_serie
+    left join public.cote c on c.cle = u.cle
+  );
+end;
+$$;
+
+-- p_cotes : tableau de cotes. Une valeur absente garde l'ancienne : un service en panne n'efface jamais un prix.
+create function public.enregistrer_cotes(p_jeton text, p_cotes jsonb)
+returns integer language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_jour date := (now() at time zone 'Europe/Paris')::date;
+  v_nb   integer;
+begin
+  perform public.verifier_jeton_cotes(p_jeton);
+
+  insert into public.cote as c
+  select n.* from jsonb_populate_recordset(null::public.cote, p_cotes) n
+  where n.cle is not null
+  on conflict (cle) do update set
+    id_valo          = coalesce(excluded.id_valo, c.id_valo),
+    id_tcgdex        = coalesce(excluded.id_tcgdex, c.id_tcgdex),
+    nom_trouve       = coalesce(excluded.nom_trouve, c.nom_trouve),
+    prix             = coalesce(excluded.prix, c.prix),
+    prix_fr          = coalesce(excluded.prix_fr, c.prix_fr),
+    prix_fr_date     = coalesce(excluded.prix_fr_date, c.prix_fr_date),
+    tendance         = coalesce(excluded.tendance, c.tendance),
+    tendance_date    = coalesce(excluded.tendance_date, c.tendance_date),
+    ebay_fr          = coalesce(excluded.ebay_fr, c.ebay_fr),
+    ebay_fr_date     = coalesce(excluded.ebay_fr_date, c.ebay_fr_date),
+    ebay_fr_ventes   = coalesce(excluded.ebay_fr_ventes, c.ebay_fr_ventes),
+    valo_cherche_le  = coalesce(excluded.valo_cherche_le, c.valo_cherche_le),
+    valo_releve_le   = coalesce(excluded.valo_releve_le, c.valo_releve_le),
+    tcgdex_releve_le = coalesce(excluded.tcgdex_releve_le, c.tcgdex_releve_le);
+  get diagnostics v_nb = row_count;
+
+  insert into public.cote_historique as h (cle, jour, prix)
+  select c.cle, v_jour, c.prix
+  from public.cote c
+  where c.cle in (select x ->> 'cle' from jsonb_array_elements(p_cotes) x)
+    and c.prix is not null
+    and c.prix is distinct from (
+      select d.prix from public.cote_historique d where d.cle = c.cle order by d.jour desc limit 1)
+  on conflict (cle, jour) do update set prix = excluded.prix;
+
+  return v_nb;
+end;
+$$;
+
+-- État de la mise à jour, pour la page Admin.
+create function public.etat_cotes()
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Réservé aux administrateurs';
+  end if;
+  return jsonb_build_object(
+    'jeton_cree_le', (select created_at from public.jeton_cotes),
+    'dernier_releve', (select greatest(max(valo_releve_le), max(tcgdex_releve_le)) from public.cote),
+    'avec_prix', (select count(*) from public.cote where prix is not null),
+    'suivis', (select count(*) from public.cote));
+end;
+$$;
+
+revoke execute on function
+  public.cle_cote(text, uuid, text, uuid, public.langue_article, uuid, text),
+  public.mes_cotes(), public.valeur_collection(), public.creer_jeton_cotes(), public.verifier_jeton_cotes(text),
+  public.articles_a_coter(text), public.enregistrer_cotes(text, jsonb), public.etat_cotes()
+from public, anon, authenticated;
+grant execute on function
+  public.cle_cote(text, uuid, text, uuid, public.langue_article, uuid, text),
+  public.mes_cotes(), public.valeur_collection(), public.creer_jeton_cotes(), public.etat_cotes()
+to authenticated;
+-- Appelées par /api/cotes sans session : c'est le jeton qui autorise.
+grant execute on function public.articles_a_coter(text), public.enregistrer_cotes(text, jsonb) to anon;
+
+-- =====================================================================
+-- 15. Données de référence
 -- =====================================================================
 -- Types principaux.
 insert into public.type_item (libelle, nom_libre_requis) values
@@ -4114,3 +4431,46 @@ join public.type_item t on t.libelle = v.type_item
 join public.serie s on s.tcgplayer_group_id = v.groupe and s.japonaise;
 
 commit;
+
+-- Numéros des extensions françaises chez Valo.Data (une extension absente n'a pas de prix français).
+update public.serie s set valo_id = v.id
+from (values
+  ('Règne Delta', 11988), ('30ᵉ Anniversaire', 11964), ('Nuit Noire', 11688), ('Chaos Ascendant', 11665),
+  ('Équilibre Parfait', 456), ('Héros Transcendants', 105), ('Flammes Fantasmagoriques', 548), ('Méga-Évolution', 391),
+  ('Flamme Blanche', 389), ('Foudre Noire', 388), ('Rivalités Destinées', 387), ('Aventures Ensemble', 386),
+  ('Évolutions Prismatiques', 332), ('Étincelles Déferlantes', 366), ('Couronne Stellaire', 364), ('Fable Nébuleuse', 363),
+  ('Mascarade Crépusculaire', 362), ('Forces Temporelles', 361), ('Destinées de Paldea', 360), ('Faille Paradoxe', 359),
+  ('Flammes Obsidiennes', 357), ('Évolutions à Paldea', 356), ('Écarlate et Violet', 355), ('Énergies Écarlate et Violet', 517),
+  ('Zénith Suprême', 354), ('Tempête Argentée', 353), ('Origine Perdue', 352), ('Pokémon GO', 351),
+  ('Astres Radieux', 350), ('Stars Étincelantes', 349), ('Poing de Fusion', 348), ('Célébrations', 500),
+  ('Évolution Céleste', 339), ('Règne de Glace', 338), ('Styles de Combat', 337), ('Destinées Radieuses', 336),
+  ('Voltage Éclatant', 335), ('La Voie du Maître', 458), ('Ténèbres Embrasées', 457), ('Clash des Rebelles', 329),
+  ('Épée et Bouclier', 328), ('Destinées Occultes', 516), ('Éclipse Cosmique', 327), ('Harmonie des Esprits', 325),
+  ('Alliance Infaillible', 324), ('Détective Pikachu', 323), ('Duo de Choc', 322), ('Tonnerre Perdu', 321),
+  ('Majesté des Dragons', 320), ('Tempête Céleste', 319), ('Lumière Interdite', 318), ('Ultra-Prisme', 317),
+  ('Invasion Carmin', 316), ('Légendes Brillantes', 423), ('Ombres Ardentes', 315), ('Gardiens Ascendants', 314),
+  ('Soleil et Lune', 313), ('Évolutions', 312), ('Offensive Vapeur', 206), ('Impact des Destins', 204),
+  ('Générations', 311), ('Rupture TURBO', 302), ('Impulsion TURBO', 422), ('Origines Antiques', 421),
+  ('Ciel Rugissant', 420), ('Double Danger', 300), ('Primo-Choc', 299), ('Vigueur Spectrale', 298),
+  ('Poings Furieux', 295), ('Étincelles', 294), ('XY', 289), ('Bienvenue à Kalos', 288),
+  ('Explosion Plasma', 287), ('Glaciation Plasma', 286), ('Tempête Plasma', 285), ('Frontières Franchies', 284),
+  ('Coffre des Dragons', 301), ('Dragons Exaltés', 283), ('Explorateurs Obscurs', 282), ('Destinées Futures', 280),
+  ('Nobles Victoires', 278), ('Pouvoirs Émergents', 277), ('Noir & Blanc', 385), ('L''Appel des Légendes', 502),
+  ('Indomptable', 381), ('Déchaînement', 275), ('HeartGold SoulSilver', 274), ('Rivaux Émergeants', 273),
+  ('Vainqueurs Suprêmes', 276), ('Platine', 272), ('Tempête', 347), ('Éveil des Légendes', 271),
+  ('Aube Majestueuse', 270), ('Merveilles Secrètes', 268), ('Trésors Mystérieux', 267), ('Diamant & Perle', 265),
+  ('Aquapolis', 263), ('Expédition', 255), ('Neo Destiny', 254), ('Neo Revelation', 253),
+  ('Neo Discovery', 252), ('Neo Genesis', 553), ('Team Rocket', 251), ('Fossile', 250),
+  ('Jungle', 249), ('Set de base', 248), ('Promos Méga-Évolution', 539), ('Pokémon 151', 358),
+  ('Promos Écarlate et Violet', 214), ('Promos Épée et Bouclier', 334), ('2026 Promo McDonald''s', 13993), ('2021 Promo McDonald''s', 542),
+  ('Kit du Dresseur SL (Raichu d''Alola)', 550), ('Kit du Dresseur SL (Lougarox)', 549), ('Promos Soleil et Lune', 216), ('Kit du Dresseur XY (Suicune)', 203),
+  ('Kit du Dresseur XY (Pikachu Catcheur)', 202), ('Kit du Dresseur XY (Latios)', 245), ('Kit du Dresseur XY (Latias)', 123), ('Kit du Dresseur XY (Grodoudou)', 297),
+  ('Kit du Dresseur XY (Scalproie)', 296), ('Kit du Dresseur XY (Bruyverne)', 291), ('Kit du Dresseur XY (Nymphali)', 290), ('Promos X&Y', 48),
+  ('Kit du Dresseur NB (Excadrill)', 384), ('Kit du Dresseur NB (Zoroark)', 383), ('Promos Noir et Blanc', 46), ('Triomphe', 382),
+  ('Duels au Sommet', 269), ('Promos Diamant et Perle', 47), ('Gardiens du Pouvoir', 264), ('Île des Dragons', 346),
+  ('Gardiens de Cristal', 345), ('Fantômes Holon', 344), ('Créateurs de Légendes', 343), ('Espèces Delta', 342),
+  ('Forces Cachées', 341), ('Émeraude', 340), ('Deoxys', 262), ('Rouge Feu & Vert Feuille', 261),
+  ('Légendes Oubliées', 260), ('Team Magma vs Team Aqua', 259), ('Dragon', 258), ('Tempête de Sable', 257),
+  ('Rubis & Saphir', 256), ('Promos Wizards', 551)
+) as v(nom, id)
+where s.nom = v.nom and not s.japonaise;

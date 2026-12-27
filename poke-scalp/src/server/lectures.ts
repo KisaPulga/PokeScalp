@@ -4,6 +4,7 @@ import { bilanDepuisLeDebut } from "@/lib/dashboard";
 import { aujourdhuiParis } from "@/lib/stats";
 import type { ListeFiltres } from "@/schemas/operation.schema";
 import { catalogueService } from "./services/catalogue.service";
+import { coteService } from "./services/cote.service";
 import { dashboardService } from "./services/dashboard.service";
 import { operationService } from "./services/operation.service";
 import { photoService } from "./services/photo.service";
@@ -32,6 +33,13 @@ export async function lireBilan() {
   "use cache: private";
   cacheLife("session");
   return bilanDepuisLeDebut(await dashboardService.lignes(), aujourdhuiParis());
+}
+
+// Courbe de la valeur de la collection (accueil).
+export async function lireValeurCollection() {
+  "use cache: private";
+  cacheLife("session");
+  return coteService.valeurCollection();
 }
 
 export async function lireDashboard() {

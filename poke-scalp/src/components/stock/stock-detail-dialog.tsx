@@ -11,7 +11,9 @@ import type { LigneStock } from "@/lib/stock";
 import { sousTitre } from "@/lib/operation";
 import { hrefAvec } from "@/lib/url";
 import { DeleteOperationButton } from "@/components/operations/delete-operation-button";
+import { cn } from "@/lib/utils";
 import { OuvertureButton } from "./ouverture-button";
+import { PrixMarche } from "./prix-marche";
 
 // Détail d'un article en stock : un lot par achat (date, source, quantité restante × prix d'achat).
 // Scellé / booster de la Collection : chaque achat a son bouton « Ouvrir », pour choisir exactement lequel on ouvre.
@@ -37,11 +39,14 @@ export function StockDetailDialog({
                 {[sousTitre(ligne), FLUX_LABEL[ligne.flux]].filter(Boolean).join(" · ")}
               </DialogDescription>
             </DialogHeader>
-            <div className="flex items-end justify-between gap-4">
-              <p className="text-sm">
-                <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
-                <span className="text-muted-foreground"> · {pluriel(ligne.quantite, "article")}</span>
-              </p>
+            <div className={cn("flex items-end justify-between gap-4", ligne.image_dos && "flex-wrap")}>
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <PrixMarche ligne={ligne} />
+                <p className="text-sm">
+                  <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
+                  <span className="text-muted-foreground"> · {pluriel(ligne.quantite, "article")}</span>
+                </p>
+              </div>
               {photo && (
                 <span className="flex shrink-0 gap-2">
                   <span className="relative h-36 w-28">

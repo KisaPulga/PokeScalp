@@ -70,6 +70,8 @@ export type Database = {
           tcgplayer_complement: number | null;
           // extension japonaise (sinon : extension française et anglaise)
           japonaise: boolean;
+          // extension française chez Valo.Data (prix du marché)
+          valo_id: number | null;
         };
         Insert: {
           id_serie?: string;
@@ -85,6 +87,7 @@ export type Database = {
           tcgdex_complement?: string | null;
           tcgplayer_complement?: number | null;
           japonaise?: boolean;
+          valo_id?: number | null;
         };
         Update: {
           nom?: string;
@@ -99,6 +102,7 @@ export type Database = {
           tcgdex_complement?: string | null;
           tcgplayer_complement?: number | null;
           japonaise?: boolean;
+          valo_id?: number | null;
         };
         Relationships: [FK<"serie_id_bloc_fkey", "id_bloc", "bloc", "id_bloc">];
       };
@@ -239,6 +243,12 @@ export type Database = {
         Update: { empreinte?: string; created_at?: string };
         Relationships: [FK<"jeton_widget_id_user_fkey", "id_user", "profil", "id_user">];
       };
+      estimation: {
+        Row: { id_operation: string; jour: string; valeur: number };
+        Insert: { id_operation: string; jour?: string; valeur: number };
+        Update: { valeur?: number };
+        Relationships: [FK<"estimation_id_operation_fkey", "id_operation", "operation", "id_operation">];
+      };
       groupe: {
         Row: { id_groupe: string; nom: string; date_creation: string; code_invitation: string };
         Insert: { id_groupe?: string; nom: string; date_creation?: string; code_invitation?: string };
@@ -362,6 +372,30 @@ export type Database = {
       creer_jeton_widget: { Args: never; Returns: string };
       supprimer_jeton_widget: { Args: never; Returns: undefined };
       widget_stats: { Args: { p_jeton: string }; Returns: Json };
+      mes_cotes: {
+        Args: never;
+        Returns: {
+          id_operation: string;
+          prix: number | null;
+          prix_fr: number | null;
+          prix_fr_date: string | null;
+          tendance: number | null;
+          tendance_date: string | null;
+          ebay_fr: number | null;
+          ebay_fr_date: string | null;
+          ebay_fr_ventes: number | null;
+          estimation: number | null;
+          estimation_date: string | null;
+        }[];
+      };
+      valeur_collection: {
+        Args: never;
+        Returns: { jour: string; valeur: number; achat: number; avec_prix: boolean }[];
+      };
+      creer_jeton_cotes: { Args: never; Returns: string };
+      etat_cotes: { Args: never; Returns: Json };
+      articles_a_coter: { Args: { p_jeton: string }; Returns: Json };
+      enregistrer_cotes: { Args: { p_jeton: string; p_cotes: Json }; Returns: number };
     };
     Enums: {
       type_operation: "achat" | "vente";
