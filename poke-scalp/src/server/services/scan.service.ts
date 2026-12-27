@@ -1,5 +1,5 @@
 import "server-only";
-import { type CarteScannee, type LectureCarte, type ResultatScan, choisirCartes, corrigerLecture, seriesPossibles } from "@/lib/scan";
+import { type CarteScannee, type LectureCarte, type ReponseScan, choisirCartes, corrigerLecture, seriesPossibles } from "@/lib/scan";
 import { lectureSchema, reponseIaSchema } from "@/schemas/scan.schema";
 import { BusinessError, throwIfDbError } from "../error";
 import { scanRepository } from "../repositories/scan.repository";
@@ -12,8 +12,13 @@ const CONSIGNE = `Photo d'une carte Pokémon. Lis seulement ce qui est imprimé.
 // scans par minute ; Cloudflare prend le relais dès que Groq refuse ou ne répond pas.
 type Hebergeur = { nom: string; url: string; cle: string; options: Record<string, unknown>; delai: number };
 
+// Valeur collée avec un retour à la ligne, ou plusieurs fois de suite : seul le premier morceau compte.
+const reglage = (valeur: string | undefined) => valeur?.trim().split(/\s+/)[0] || null;
+
 function hebergeurs(): Hebergeur[] {
-  const { GROQ_API_KEY: groq, CLOUDFLARE_ACCOUNT_ID: compte, CLOUDFLARE_API_TOKEN: cloudflare } = process.env;
+  const groq = reglage(process.env.GROQ_API_KEY);
+  const compte = reglage(process.env.CLOUDFLARE_ACCOUNT_ID);
+  const cloudflare = reglage(process.env.CLOUDFLARE_API_TOKEN);
   return [
     ...(groq
       ? [{
@@ -36,6 +41,20 @@ function hebergeurs(): Hebergeur[] {
   ];
 }
 
+// Seuls les messages écrits ici vont dans les journaux : celui d'une erreur de fetch peut contenir la clé.
+class Refus extends Error {}
+
+// Hébergeur débordé : secondes à attendre d'après lui, une minute s'il ne le dit pas.
+class Deborde extends Refus {
+  readonly attente: number;
+
+  constructor(reponse: Response) {
+    super("trop de demandes");
+    const secondes = Number(reponse.headers.get("retry-after"));
+    this.attente = secondes > 0 ? Math.min(Math.ceil(secondes), 86_400) : 60;
+  }
+}
+
 async function demander({ url, cle, options, delai }: Hebergeur, image: string): Promise<LectureCarte> {
   const reponse = await fetch(url, {
     method: "POST",
@@ -49,21 +68,25 @@ async function demander({ url, cle, options, delai }: Hebergeur, image: string):
     }),
     signal: AbortSignal.timeout(delai),
   });
-  if (!reponse.ok) throw new Error(`refus ${reponse.status} ${(await reponse.text()).slice(0, 200)}`);
+  if (reponse.status === 429) throw new Deborde(reponse);
+  if (!reponse.ok) throw new Refus(`refus ${reponse.status}`);
   const { choices } = reponseIaSchema.parse(await reponse.json());
   return corrigerLecture(lectureSchema.parse(JSON.parse(choices[0].message.content)));
 }
 
-async function lire(photo: Blob): Promise<LectureCarte> {
+async function lire(photo: Blob): Promise<LectureCarte | { attente: number }> {
   const image = `data:image/jpeg;base64,${Buffer.from(await photo.arrayBuffer()).toString("base64")}`;
+  const attentes: number[] = [];
   for (const hebergeur of hebergeurs()) {
     try {
       return await demander(hebergeur, image);
     } catch (e) {
-      console.warn(`Scan : ${hebergeur.nom} n'a pas répondu`, e instanceof Error ? e.message : e);
+      console.warn(`Scan : ${hebergeur.nom} n'a pas répondu`, e instanceof Refus ? e.message : e instanceof Error ? e.name : "erreur");
+      if (e instanceof Deborde) attentes.push(e.attente);
     }
   }
-  throw new BusinessError("Le scan est débordé pour le moment. Réessaie dans quelques minutes, ou ajoute la carte à la main.");
+  if (attentes.length > 0) return { attente: Math.min(...attentes) };
+  throw new BusinessError("Le scan ne répond pas pour le moment. Réessaie dans quelques minutes, ou ajoute la carte à la main.");
 }
 
 async function chercher(lecture: LectureCarte): Promise<CarteScannee[]> {
@@ -92,11 +115,14 @@ export const scanService = {
   },
 
   // Rien n'est enregistré ici : la photo ne part dans le stockage qu'avec l'opération, si la carte est ajoutée.
-  async analyser(photo: Blob): Promise<ResultatScan> {
+  async analyser(photo: Blob): Promise<ReponseScan> {
     if (hebergeurs().length === 0) throw new BusinessError("Le scan n'est pas disponible.");
+    // Une photo que l'IA n'a pas pu prendre n'est pas comptée : on vérifie d'abord, on compte après la lecture.
+    const lecture = (await scanService.restants()) > 0 ? await lire(photo) : null;
+    if (lecture && "attente" in lecture) return lecture;
     const { data, error } = await scanRepository.utiliser();
     throwIfDbError(error);
-    const lecture = await lire(photo);
+    if (!lecture) throw new BusinessError("Le scan n'est pas disponible.");
     return {
       cartes: await chercher(lecture),
       lue: [lecture.nom, lecture.numero].filter(Boolean).join(" ") || null,
