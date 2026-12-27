@@ -61,6 +61,12 @@ function normaliser(texte: string): string {
   return texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
 
+// Carte gradée : trouvée par « gradée » (même si son nom ne le dit pas), et par sa société, sa note ou son label.
+function motsGradation(lot: LotStock): string[] {
+  const gradation = libelleGradation(lot);
+  return gradation ? [`Carte gradée ${gradation}`, "Cartes gradées"] : [];
+}
+
 export function filtrerLots(lots: LotStock[], { flux, typesMasques, recherche }: FiltresStock): LotStock[] {
   const q = normaliser(recherche);
   return lots.filter(
@@ -74,7 +80,7 @@ export function filtrerLots(lots: LotStock[], { flux, typesMasques, recherche }:
           lot.serie_libelle,
           lot.type_libelle,
           lot.sous_type_libelle,
-          libelleGradation(lot),
+          ...motsGradation(lot),
           lot.source_libelle,
         ].some(
           (champ) => champ && normaliser(champ).includes(q)
