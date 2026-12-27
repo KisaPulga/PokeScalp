@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ChartColumnIcon, PackageIcon, UsersIcon } from "lucide-react";
+import { ChartColumnIcon, PackageIcon } from "lucide-react";
 import { NomApp } from "@/components/layout/logo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 const FEATURES = [
   { icon: PackageIcon, title: "Stock", text: "Achats, ventes et stock restant, en Scalp comme en Collection." },
   { icon: ChartColumnIcon, title: "Rentabilité", text: "Bénéfice et ROI calculés vente par vente, sans prix moyen." },
-  { icon: UsersIcon, title: "Groupes", text: "Compare tes résultats avec tes amis, sans dévoiler tes opérations." },
 ];
 
 export default function Home() {
@@ -33,7 +32,7 @@ export default function Home() {
           </Link>
         </div>
       </div>
-      <ul className="grid w-full gap-3 text-left sm:grid-cols-3">
+      <ul className="grid w-full gap-3 text-left sm:grid-cols-2">
         {FEATURES.map(({ icon: Icon, title, text }) => (
           <li key={title} className="rounded-xl border border-border bg-card p-4">
             <Icon className="mb-2 size-5 text-primary" />
