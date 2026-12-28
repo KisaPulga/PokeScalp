@@ -182,12 +182,16 @@ export function estTriStock(valeur: unknown): valeur is TriStock {
   return TRIS_STOCK.some((t) => t.value === valeur);
 }
 
+// Date d'achat affichée sur la tuile : celle de l'achat le plus récent encore en stock.
+export function dernierAchat(ligne: LigneStock): string {
+  return ligne.lots.reduce((max, lot) => (lot.date_operation > max ? lot.date_operation : max), "");
+}
+
 export function trierLignes(lignes: LigneStock[], tri: TriStock): LigneStock[] {
   const dates = (l: LigneStock) => l.lots.map((lot) => lot.date_operation).sort();
-  const plusRecente = (l: LigneStock) => dates(l).at(-1) ?? "";
   const plusAncienne = (l: LigneStock) => dates(l)[0] ?? "";
   const comparer: (a: LigneStock, b: LigneStock) => number = {
-    recent: (a: LigneStock, b: LigneStock) => plusRecente(b).localeCompare(plusRecente(a)),
+    recent: (a: LigneStock, b: LigneStock) => dernierAchat(b).localeCompare(dernierAchat(a)),
     ancien: (a: LigneStock, b: LigneStock) => plusAncienne(a).localeCompare(plusAncienne(b)),
     cher: (a: LigneStock, b: LigneStock) => b.valeur - a.valeur,
     "moins-cher": (a: LigneStock, b: LigneStock) => a.valeur - b.valeur,
