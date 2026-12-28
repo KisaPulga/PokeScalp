@@ -176,10 +176,11 @@ export function calculerStats(operations: OperationStat[], inter: Intervalle): {
 
 export type StockCategorie = { categorie: string; quantite: number; valeur: number };
 
-// Valeur actuelle du stock par type d'article (quantité restante × prix d'achat réel du lot).
+// Valeur actuelle du stock par type d'article (quantité restante × prix d'achat réel du lot,
+// ou prix calculé d'une carte de booster).
 // Les articles ouverts ne sont plus du stock : quantite_restante les exclut déjà.
 export function stockParCategorie(
-  lots: { type_libelle: string; quantite_restante: number | null; prix_unitaire: number; afficher_collection?: boolean }[]
+  lots: { type_libelle: string; quantite_restante: number | null; prix_unitaire: number; prix_booster?: number | null; afficher_collection?: boolean }[]
 ): StockCategorie[] {
   const parType = new Map<string, StockCategorie>();
   for (const lot of lots) {
@@ -187,7 +188,7 @@ export function stockParCategorie(
     if (q <= 0 || lot.afficher_collection === false) continue;
     const c = parType.get(lot.type_libelle) ?? { categorie: lot.type_libelle, quantite: 0, valeur: 0 };
     c.quantite += q;
-    c.valeur = arrondi(c.valeur + q * Number(lot.prix_unitaire));
+    c.valeur = arrondi(c.valeur + q * Number(lot.prix_booster ?? lot.prix_unitaire));
     parType.set(lot.type_libelle, c);
   }
   return [...parType.values()].sort((a, b) => b.valeur - a.valeur);

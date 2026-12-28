@@ -8,6 +8,7 @@ import { Loader2Icon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { FormAlert } from "@/components/forms/form-alert";
 import { NumberField } from "@/components/forms/number-field";
@@ -24,6 +25,7 @@ import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation } fr
 import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_AUTRE, TYPE_LABEL, TYPE_RANDOM } from "@/lib/labels";
 import { type Langue, memesExtensions, seriesDeLangue } from "@/lib/langue";
 import { PHOTO_AVANT, PHOTO_DOS, type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
+import { type CalculBooster, texteCalcul } from "@/lib/prix-booster";
 import { revenir } from "@/lib/parcours";
 import { avecRedirection } from "@/lib/redirection";
 import type { CarteScannee } from "@/lib/scan";
@@ -60,6 +62,8 @@ export function OperationForm({
   randomActif,
   mode,
   defaultValues,
+  booster = null,
+  prixBooster = 0,
   photoPersoUrl = null,
   photoPersoDosUrl = null,
   retour = null,
@@ -71,6 +75,9 @@ export function OperationForm({
   mode: OperationFormMode;
   defaultValues: OperationValues;
   // Lien d'affichage de la photo de l'utilisateur déjà enregistrée (modification).
+  // Carte de booster déjà enregistrée : son prix calculé, affiché en gris.
+  booster?: CalculBooster | null;
+  prixBooster?: number;
   photoPersoUrl?: string | null;
   photoPersoDosUrl?: string | null;
   // Page d'où l'on vient (stock, extension) : on y revient après l'enregistrement.
@@ -219,7 +226,7 @@ export function OperationForm({
   const produitImplicite = nomLibreRequis && produitsDuType.length === 1 && produitChoisi !== null;
   // Série de l'article : celle choisie, sinon celle du produit (photos proposées dans son catalogue).
   const idSerieEffective = idSerie || produitChoisi?.id_serie || "";
-  // Carte achetée ou tirée d'un booster (source « Booster ouvert », prix 0) : ni prix ni source à saisir.
+  // Carte achetée ou tirée d'un booster (source « Booster ouvert », prix calculé) : ni prix ni source à saisir.
   const sourceBooster = catalogue.sources.find((s) => s.libelle === SOURCE_BOOSTER) ?? null;
   const choixProvenance = type === "achat" && estCarte && sourceBooster !== null;
   const ouverteBooster = choixProvenance && idSource === sourceBooster?.id_source;
@@ -717,10 +724,24 @@ export function OperationForm({
       )}
 
       {ouverteBooster ? (
-        <div className="grid grid-cols-2 gap-4">
-          <NumberField control={control} name="quantite" label="Quantité" placeholder="1" />
-          <TextField control={control} name="date_operation" label="Date" type="date" />
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-4">
+            <NumberField control={control} name="quantite" label="Quantité" placeholder="1" />
+            <TextField control={control} name="date_operation" label="Date" type="date" />
+          </div>
+          {booster && idSerie === defaultValues.id_serie ? (
+            <Field data-disabled>
+              <FieldLabel htmlFor="prix_booster">Prix automatique</FieldLabel>
+              <Input id="prix_booster" value={formatEuro(prixBooster)} disabled readOnly />
+              <p className="text-sm text-muted-foreground">{texteCalcul(booster)}</p>
+            </Field>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Prix automatique : ce que tu as ouvert dans l&apos;extension, divisé par tes cartes de booster. Il
+              s&apos;affiche à partir de 5 cartes notées par article ouvert ; avant, la carte reste à 0 €.
+            </p>
+          )}
+        </>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4">

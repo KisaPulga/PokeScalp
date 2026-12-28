@@ -14,7 +14,7 @@ export const TYPE_LABEL: Record<Enums<"type_operation">, string> = {
 // Type d'article libre : chacun écrit l'article qu'il veut (créé pour lui seul s'il n'existe pas encore).
 export const TYPE_AUTRE = "Autre";
 
-// Source d'une carte tirée d'un booster ouvert : pas de prix d'achat (coût 0).
+// Source d'une carte tirée d'un booster ouvert : pas de prix à saisir, il est calculé (lib/prix-booster.ts).
 export const SOURCE_BOOSTER = "Booster ouvert";
 
 // Type des objets Random (flux random) : un seul produit générique, le nom est écrit dans l'opération.

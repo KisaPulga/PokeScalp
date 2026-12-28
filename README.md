@@ -37,7 +37,9 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
   retrouve dans le catalogue et remplit la fiche. La photo scannée devient celle de l'article.
 - 30 scans par personne et par jour. Si l'IA est débordée, un minuteur indique quand réessayer.
 - Cartes brutes ou gradées : PSA, PCA, CCC ou CollectAura, avec la note. Le prix de la gradation s'ajoute au prix de la carte.
-- Cartes tirées d'un booster, comptées à 0 € puisque le booster est déjà payé.
+- Cartes tirées d'un booster : leur prix se calcule tout seul, en divisant ce qui a été ouvert dans l'extension par le
+  nombre de cartes de booster. Il baisse à chaque carte ajoutée, monte à chaque ouverture, et ne compte jamais deux fois dans
+  les dépenses. En dessous de 5 cartes notées par article ouvert, la carte reste à 0 €.
 
 **Saisie**
 
@@ -68,7 +70,7 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 - Pour chaque extension, le stock correspondant et la liste des cartes du set : en couleur celles qu'on a, en gris celles
   qui manquent.
 - Ajout et retrait d'une carte directement depuis le set.
-- « J'ai tout le set » ajoute d'un coup les cartes manquantes, à 0 €.
+- « J'ai tout le set » ajoute d'un coup les cartes manquantes, comme tirées de boosters.
 - Une carte peut compter dans le set sans apparaître dans le stock, ce qui évite de le remplir de communes.
 
 ## Prix du marché

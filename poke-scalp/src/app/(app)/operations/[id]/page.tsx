@@ -12,7 +12,9 @@ import { OuvertureButton } from "@/components/stock/ouverture-button";
 import { FluxBadge, PendingBadge, TypeBadge } from "@/components/operations/operation-badges";
 import { formatDate, formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
 import { beneficeOperation, nomOperation, sousTitre } from "@/lib/operation";
+import { arrondi } from "@/lib/fifo";
 import { TYPE_AUTRE } from "@/lib/labels";
+import { calculBooster, prixReel, texteCalcul } from "@/lib/prix-booster";
 import { peutOuvrir } from "@/lib/stock";
 import { cheminRetour, hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -46,6 +48,7 @@ export default async function OperationPage({ params, searchParams }: PageProps<
   const { operation: o } = detail;
   const achat = o.type_operation === "achat";
   const vendu = o.quantite_vendue ?? 0;
+  const booster = calculBooster(o);
   const restant = o.quantite_restante ?? 0;
   const ouvert = achat ? o.quantite_ouverte : 0;
   const ouvrable = achat && peutOuvrir(o);
@@ -124,11 +127,15 @@ export default async function OperationPage({ params, searchParams }: PageProps<
           <Info label="Date">{formatDate(o.date_operation)}</Info>
           <Info label="Source">{o.source_libelle}</Info>
           <Info label="Quantité">{o.quantite}</Info>
-          <Info label="Prix unitaire">{formatEuro(Number(o.prix_unitaire))}</Info>
+          <Info label={booster ? "Prix automatique" : "Prix unitaire"}>
+            <span className={cn(booster && "text-muted-foreground")}>{formatEuro(prixReel(o))}</span>
+          </Info>
           {Number(o.prix_gradation ?? 0) > 0 && (
             <Info label="Dont gradation">{formatEuro(Number(o.prix_gradation))}</Info>
           )}
-          <Info label="Total">{formatEuro(Number(o.prix_total))}</Info>
+          <Info label="Total">
+            <span className={cn(booster && "text-muted-foreground")}>{formatEuro(arrondi(o.quantite * prixReel(o)))}</span>
+          </Info>
           {achat ? (
             <>
               <Info label="Vendus">{vendu}</Info>
@@ -139,6 +146,7 @@ export default async function OperationPage({ params, searchParams }: PageProps<
           ) : (
             <ResumeVente operation={o} />
           )}
+          {booster && <p className="col-span-full text-sm text-muted-foreground">{texteCalcul(booster)}</p>}
         </dl>
       </Card>
 

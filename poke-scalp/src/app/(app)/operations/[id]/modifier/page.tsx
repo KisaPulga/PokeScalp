@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { NouvelleVisite } from "@/components/forms/nouvelle-visite";
 import { OperationForm } from "@/components/operations/operation-form";
 import { valeursDepuisOperation } from "@/lib/operation";
+import { calculBooster, prixReel } from "@/lib/prix-booster";
 import { cheminRetour } from "@/lib/url";
 import { idSchema } from "@/schemas/serie.schema";
 import { lireCatalogue, lireOperation, lireProfil } from "@/server/lectures";
@@ -49,6 +50,8 @@ async function Formulaire({ params, searchParams }: Props) {
         randomActif={randomActif}
         mode={{ kind: "modification", id: operation.id_operation, achatVendu: (operation.quantite_vendue ?? 0) > 0 }}
         defaultValues={valeursDepuisOperation(operation, liensVente)}
+        booster={calculBooster(operation)}
+        prixBooster={prixReel(operation)}
         photoPersoUrl={photoPerso}
         photoPersoDosUrl={photoPersoDos}
         retour={retour}

@@ -10,6 +10,7 @@ import { FLUX_LABEL } from "@/lib/labels";
 import type { InfosManquantes } from "@/lib/info-manquante";
 import type { LigneStock } from "@/lib/stock";
 import { sousTitre } from "@/lib/operation";
+import { texteCalcul } from "@/lib/prix-booster";
 import { hrefAvec } from "@/lib/url";
 import { DeleteOperationButton } from "@/components/operations/delete-operation-button";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,8 @@ export function StockDetailDialog({
   infos?: Promise<InfosManquantes>;
 }) {
   const photo = ligne?.image_url ?? null;
+  // Carte tirée d'un booster : son prix est calculé, donc en gris et expliqué.
+  const booster = ligne?.lots.find((lot) => lot.booster !== null)?.booster ?? null;
   return (
     <Dialog open={ligne !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
@@ -53,9 +56,12 @@ export function StockDetailDialog({
               <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <PrixMarche ligne={ligne} />
                 <p className="text-sm">
-                  <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.valeur)}</span>
+                  <span className={cn("text-lg font-semibold tabular-nums", booster && "text-muted-foreground")}>
+                    {formatEuro(ligne.valeur)}
+                  </span>
                   <span className="text-muted-foreground"> · {pluriel(ligne.quantite, "article")}</span>
                 </p>
+                {booster && <p className="text-xs text-muted-foreground">{texteCalcul(booster)}</p>}
               </div>
               {photo && (
                 <span className="flex shrink-0 gap-2">
@@ -81,7 +87,7 @@ export function StockDetailDialog({
                     <span className="min-w-0 flex-1 truncate text-muted-foreground">
                       {formatDate(lot.date_operation)} · {lot.source_libelle}
                     </span>
-                    <span className="shrink-0 tabular-nums">
+                    <span className={cn("shrink-0 tabular-nums", lot.booster && "text-muted-foreground")}>
                       {lot.quantite_restante} × {formatEuro(lot.prix_unitaire)}
                     </span>
                     <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />

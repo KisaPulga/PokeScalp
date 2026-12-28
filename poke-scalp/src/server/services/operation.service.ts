@@ -15,6 +15,7 @@ import { stockParSerie } from "@/lib/blocs";
 import { nomDeCarte } from "@/lib/photo";
 import { etatDuSet } from "@/lib/set";
 import { type LotStock, peutOuvrir } from "@/lib/stock";
+import { calculBooster, prixReel } from "@/lib/prix-booster";
 import type { AchatsDisponiblesInput, ListeFiltres, OperationValues, OuvertureInput, SetCompletInput } from "@/schemas/operation.schema";
 import type { Views } from "@/types/database.types";
 
@@ -251,7 +252,8 @@ export const operationService = {
       afficher: o.afficher_collection,
       quantite_ouverte: o.quantite_ouverte,
       ouvrable: peutOuvrir(o),
-      prix_unitaire: Number(o.prix_unitaire),
+      prix_unitaire: prixReel(o),
+      booster: calculBooster(o),
       cote: cotes.get(o.id_operation) ?? null,
       prix_vise: vises.get(o.id_operation) ?? null,
     }));
