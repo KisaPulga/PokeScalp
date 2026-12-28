@@ -11,13 +11,14 @@ import { StatCard } from "@/components/stat-card";
 import { ToggleChips } from "@/components/toggle-chips";
 import { FluxBadge } from "@/components/operations/operation-badges";
 import { couleurCote, valeurMarche } from "@/lib/cote";
-import { formatEuro, pluriel } from "@/lib/format";
+import { formatDateMini, formatEuro, pluriel } from "@/lib/format";
 import { libelleGradation } from "@/lib/gradation";
 import { TYPE_RANDOM, optionsFlux } from "@/lib/labels";
 import {
   type FluxFiltre,
   type LigneStock,
   type LotStock,
+  dernierAchat,
   filtrerLots,
   grouperStock,
   recapOuverts,
@@ -345,12 +346,17 @@ function LigneTuile({
         type="button"
         onClick={onClick}
         className={cn(
-          "flex h-full w-full flex-col rounded-xl border p-3 text-left transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+          "relative flex h-full w-full flex-col rounded-xl border px-3 pt-[15px] pb-[9px] text-left transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
           atteint
             ? "tuile-or border-or-vif text-primary-foreground hover:brightness-105 [&_[data-slot=badge]]:border-primary-foreground/50 [&_[data-slot=badge]]:text-primary-foreground"
             : "border-border bg-card hover:border-primary/40 hover:bg-muted/40"
         )}
       >
+        {/* Date d'achat dans la marge du haut : elle ne prend aucune place, la tuile garde sa taille. */}
+        <span className={cn("absolute top-[3px] right-3 text-[0.625rem] leading-none tabular-nums", discret)}>
+          <span className="sr-only">Acheté le </span>
+          {formatDateMini(dernierAchat(ligne))}
+        </span>
         <span className="flex items-center justify-between gap-2">
           <span className={cn("truncate text-xs", discret)}>
             {/* Random : le badge du flux suffit. */}

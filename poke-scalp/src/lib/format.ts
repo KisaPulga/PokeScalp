@@ -20,6 +20,13 @@ export function formatDate(isoDate: string): string {
   return dateCourte.format(new Date(`${isoDate.slice(0, 10)}T00:00:00Z`));
 }
 
+const dateMini = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit", timeZone: "UTC" });
+
+// "2026-12-05" -> "05/12/26" : pour les tuiles, où la place manque.
+export function formatDateMini(isoDate: string): string {
+  return dateMini.format(new Date(`${isoDate.slice(0, 10)}T00:00:00Z`));
+}
+
 const moisAnnee = new Intl.DateTimeFormat("fr-FR", { month: "short", year: "numeric", timeZone: "UTC" });
 
 // "2026-11-06" -> "nov. 2026".
