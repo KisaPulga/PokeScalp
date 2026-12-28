@@ -4,6 +4,8 @@ import { formatDate, formatEuro, formatEuroSigne } from "@/lib/format";
 import { TYPE_AUTRE } from "@/lib/labels";
 import { Drapeau } from "@/components/drapeau";
 import { beneficeOperation, nomOperation, sousTitre } from "@/lib/operation";
+import { arrondi } from "@/lib/fifo";
+import { prixReel } from "@/lib/prix-booster";
 import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import type { Views } from "@/types/database.types";
@@ -56,9 +58,11 @@ export function OperationList({ operations, retour }: { operations: Detail[]; re
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="font-semibold tabular-nums">{formatEuro(Number(o.prix_total))}</p>
+              <p className={cn("font-semibold tabular-nums", o.prix_booster !== null && "text-muted-foreground")}>
+                {formatEuro(arrondi(o.quantite * prixReel(o)))}
+              </p>
               <p className="text-xs text-muted-foreground tabular-nums">
-                {o.quantite} × {formatEuro(Number(o.prix_unitaire))}
+                {o.quantite} × {formatEuro(prixReel(o))}
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 <Resume operation={o} />

@@ -1,4 +1,5 @@
 // Règles d'affichage du stock (fonctions pures, utilisables côté serveur et navigateur).
+import type { CalculBooster } from "./prix-booster";
 import { arrondi } from "./fifo";
 import { type LabelGradation, libelleGradation } from "./gradation";
 import type { Cote } from "./cote";
@@ -42,7 +43,10 @@ export type LotStock = {
   quantite_ouverte: number;
   // Scellé / booster de la Collection : peut être ouvert.
   ouvrable: boolean;
+  // Prix payé, ou prix calculé d'une carte de booster.
   prix_unitaire: number;
+  // Carte de booster au prix calculé (null : prix saisi).
+  booster: CalculBooster | null;
   // Prix du marché (null : pas encore de prix, ou article sans prix automatique).
   cote: Cote | null;
   // Prix auquel l'utilisateur veut vendre l'article, à l'unité.

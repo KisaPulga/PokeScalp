@@ -323,6 +323,10 @@ export type Database = {
           // achat Collection d'une carte : false = seulement dans le Set, absente du stock
           afficher_collection: boolean;
           langue: Database["public"]["Enums"]["langue_article"];
+          // carte tirée d'un booster : prix calculé (articles ouverts de la série ÷ cartes de booster), sinon null
+          prix_booster: number | null;
+          booster_total: number | null;
+          booster_cartes: number | null;
         };
         Relationships: [];
       };

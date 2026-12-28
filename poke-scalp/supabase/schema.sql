@@ -615,6 +615,11 @@ group by o.id_operation;
 --   achat : quantite_vendue / quantite_restante (articles encore en stock, hors ouverts) / quantite_ouverte
 --   vente : quantite_liee (articles rattachés à des achats) et cout_lie
 --           (coût d'acquisition réel de ces articles, sans prix moyen)
+--   prix_booster : carte tirée d'un booster (source « Booster ouvert », sans prix saisi) : ce qu'elle a coûté, calculé.
+--           = articles ouverts de la série (booster_total) ÷ cartes de booster de la série (booster_cartes, vendues
+--           comprises), plus sa gradation. null : autre achat, rien d'ouvert dans la
+--           série, ou moins de 5 cartes de booster notées par article ouvert.
+--           Ce prix n'est jamais une dépense : les articles ouverts y sont déjà comptés.
 -- security_invoker : la RLS de l'utilisateur s'applique (il ne voit que ses opérations).
 create view public.operation_detail with (security_invoker = true) as
 select
@@ -656,7 +661,10 @@ select
   o.photo_perso_dos,
   o.quantite_ouverte,
   o.afficher_collection,
-  o.langue
+  o.langue,
+  (o.prix_gradation + round(b.total / b.cartes, 2))::numeric(10, 2)     as prix_booster,
+  b.total::numeric(12, 2)                                              as booster_total,
+  b.cartes::integer                                                    as booster_cartes
 from public.operation o
 join public.produit p        on p.id_produit = o.id_produit
 join public.type_item t      on t.id_type_item = p.id_type_item
@@ -674,7 +682,24 @@ left join lateral (
   from public.lier l
   join public.operation a on a.id_operation = l.id_operation_achat
   where l.id_operation_vente = o.id_operation
-) lv on true;
+) lv on true
+left join (
+  select x.id_user, x.id_serie,
+         sum(x.quantite_ouverte) as ouverts,
+         sum(x.quantite_ouverte * x.prix_unitaire) as total,
+         sum(x.quantite) filter (where xt.nom_libre_requis and xs.libelle = 'Booster ouvert'
+                                   and x.prix_unitaire = x.prix_gradation) as cartes
+  from public.operation x
+  join public.produit xp   on xp.id_produit = x.id_produit
+  join public.type_item xt on xt.id_type_item = xp.id_type_item
+  join public.source xs    on xs.id_source = x.id_source
+  where x.type_operation = 'achat' and x.flux = 'collection' and x.id_serie is not null
+  group by x.id_user, x.id_serie
+) b on b.id_user = o.id_user and b.id_serie = o.id_serie and b.total > 0
+   -- Trop peu de cartes notées pour ce qui a été ouvert : le prix par carte n'aurait pas de sens.
+   and b.cartes >= 5 * b.ouverts
+   and o.type_operation = 'achat' and o.flux = 'collection' and t.nom_libre_requis
+   and src.libelle = 'Booster ouvert' and o.prix_unitaire = o.prix_gradation;
 
 -- =====================================================================
 -- 7. Enregistrer / modifier une vente avec ses liens, en une seule transaction
@@ -1318,6 +1343,8 @@ $$;
 
 -- Valeur de ma collection, un point par jour où elle change : chaque article en stock ce jour-là, au dernier prix
 -- connu (cote ou estimation), sinon à son prix d'achat. achat = les mêmes articles à leur prix d'achat.
+-- Carte de booster : achat = son prix calculé (prix_booster) ; sans prix du marché, elle ne vaut rien de plus que sa
+-- gradation (une commune ne vaut pas sa part du coffret).
 -- Les articles ouverts ne comptent pas (leur date d'ouverture n'est pas enregistrée).
 create function public.valeur_collection()
 returns table (jour date, valeur numeric, achat numeric, avec_prix boolean)
@@ -1325,7 +1352,7 @@ language sql stable security invoker set search_path = ''
 as $$
   with lots as (
     select o.id_operation as id, o.date_operation, o.quantite - o.quantite_ouverte as quantite, o.prix_unitaire,
-           o.id_gradation,
+           coalesce(o.prix_booster, o.prix_unitaire) as prix_achat, o.id_gradation,
            public.cle_cote(o.type_libelle, o.id_produit, o.nom_libre, o.id_serie, o.langue, o.id_gradation, o.image_url) as cle
     from public.operation_detail o
     where o.id_user = (select auth.uid())
@@ -1358,7 +1385,7 @@ as $$
   valeurs as (
     select s.jour, s.nouveau_prix and s.en_stock > 0 as nouveau_prix, s.id,
            s.en_stock * coalesce(max(s.prix) over (partition by s.id, s.rang), l.prix_unitaire) as valeur,
-           s.en_stock * l.prix_unitaire as achat
+           s.en_stock * l.prix_achat as achat
     from suivi s join lots l on l.id = s.id
   ),
   ecarts as (

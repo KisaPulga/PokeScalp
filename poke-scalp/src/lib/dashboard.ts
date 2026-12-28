@@ -10,6 +10,7 @@ export type LigneStats = OperationStat & {
   flux: Enums<"flux_operation">;
   type_libelle: string;
   afficher_collection: boolean;
+  prix_booster: number | null;
 };
 
 // lignes : toutes les opérations de l'utilisateur, de la plus ancienne à la plus récente.
