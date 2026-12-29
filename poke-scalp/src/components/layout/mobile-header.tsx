@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { NewOperationButton } from "./new-operation-button";
 import { SignOutButton } from "./sign-out-button";
 
-// Barre du haut sur mobile : logo, et à droite le menu burger (Blocs, Profil, Guide débutant, Admin, déconnexion).
+// Barre du haut sur mobile : logo, et à droite le menu burger (Blocs, Amis, Profil, Guide débutant, Admin, déconnexion).
 // Les pages courantes sont dans la barre d'onglets du bas (MobileTabBar). Écran très bas (variante `bas`) : cette barre
 // disparaît, et le menu contient aussi l'ajout et toutes les pages.
 // prixRapide : bouton de scan à gauche du menu (rendu côté serveur, seulement si le scan est disponible).

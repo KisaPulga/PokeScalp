@@ -4,6 +4,7 @@ import { bilanDepuisLeDebut } from "@/lib/dashboard";
 import { SOURCE_BOOSTER } from "@/lib/labels";
 import { aujourdhuiParis } from "@/lib/stats";
 import type { ListeFiltres } from "@/schemas/operation.schema";
+import { amiService } from "./services/ami.service";
 import { catalogueService } from "./services/catalogue.service";
 import { coteService } from "./services/cote.service";
 import { dashboardService } from "./services/dashboard.service";
@@ -118,4 +119,11 @@ export async function lireWidgetActif() {
   "use cache: private";
   cacheLife("session");
   return widgetService.estActif();
+}
+
+// Tous les autres utilisateurs, amis ou non.
+export async function lireAmis() {
+  "use cache: private";
+  cacheLife("session");
+  return amiService.liste();
 }

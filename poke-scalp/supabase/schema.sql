@@ -1827,7 +1827,101 @@ revoke execute on function public.scans_restants(), public.utiliser_scan() from 
 grant execute on function public.scans_restants(), public.utiliser_scan() to authenticated;
 
 -- =====================================================================
--- 17. Données de référence
+-- 17. Amis
+--     On envoie une demande, l'autre l'accepte. Table fermée : tout passe par les fonctions ci-dessous. Des autres
+--     utilisateurs, on ne voit que le pseudo.
+-- =====================================================================
+create table public.amitie (
+  id_demandeur    uuid not null references public.profil (id_user) on delete cascade,
+  id_destinataire uuid not null references public.profil (id_user) on delete cascade,
+  acceptee        boolean not null default false,
+  created_at      timestamptz not null default now(),
+  primary key (id_demandeur, id_destinataire),
+  check (id_demandeur <> id_destinataire)
+);
+-- Une seule ligne entre deux personnes, peu importe qui a demandé.
+create unique index amitie_paire_unique on public.amitie
+  (least(id_demandeur, id_destinataire), greatest(id_demandeur, id_destinataire));
+create index amitie_destinataire_idx on public.amitie (id_destinataire);
+
+alter table public.amitie enable row level security;
+revoke all on public.amitie from public, anon, authenticated;
+
+-- Tous les autres utilisateurs, et où on en est avec chacun : ami, recue (il m'a demandé), envoyee (j'ai demandé), aucun.
+create function public.mes_amis()
+returns table (id_user uuid, pseudo text, etat text)
+language sql stable security definer set search_path = ''
+as $$
+  select p.id_user, p.pseudo,
+         case when a.acceptee then 'ami'
+              when a.id_demandeur = p.id_user then 'recue'
+              when a.id_destinataire = p.id_user then 'envoyee'
+              else 'aucun' end
+  from public.profil p
+  left join public.amitie a
+    on (a.id_demandeur = p.id_user and a.id_destinataire = (select auth.uid()))
+    or (a.id_destinataire = p.id_user and a.id_demandeur = (select auth.uid()))
+  where (select auth.uid()) is not null and p.id_user <> (select auth.uid())
+  order by lower(p.pseudo);
+$$;
+
+-- Envoie une demande. Si l'autre avait déjà demandé, les deux deviennent amis. Renvoie true si c'est le cas.
+create function public.demander_ami(p_id_user uuid)
+returns boolean language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+begin
+  if v_user is null then
+    raise exception 'Connexion requise' using errcode = '42501';
+  end if;
+  if p_id_user = v_user or not exists (select 1 from public.profil where id_user = p_id_user) then
+    raise exception 'Utilisateur introuvable';
+  end if;
+  -- Une demande à la fois : deux personnes peuvent se demander en même temps.
+  perform pg_advisory_xact_lock(hashtext('amitie'));
+  update public.amitie set acceptee = true where id_demandeur = p_id_user and id_destinataire = v_user;
+  if found then
+    return true;
+  end if;
+  insert into public.amitie (id_demandeur, id_destinataire) values (v_user, p_id_user)
+  on conflict (id_demandeur, id_destinataire) do nothing;
+  return exists (
+    select 1 from public.amitie where id_demandeur = v_user and id_destinataire = p_id_user and acceptee
+  );
+end;
+$$;
+
+-- Accepte une demande reçue.
+create function public.accepter_ami(p_id_user uuid)
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.amitie set acceptee = true where id_demandeur = p_id_user and id_destinataire = auth.uid();
+  if not found then
+    raise exception 'Cette demande n''existe plus';
+  end if;
+end;
+$$;
+
+-- Refuse ou annule une demande, ou retire un ami.
+create function public.retirer_ami(p_id_user uuid)
+returns void language sql security definer set search_path = ''
+as $$
+  delete from public.amitie
+  where (id_demandeur = p_id_user and id_destinataire = (select auth.uid()))
+     or (id_destinataire = p_id_user and id_demandeur = (select auth.uid()));
+$$;
+
+revoke execute on function
+  public.mes_amis(), public.demander_ami(uuid), public.accepter_ami(uuid), public.retirer_ami(uuid)
+from public, anon, authenticated;
+grant execute on function
+  public.mes_amis(), public.demander_ami(uuid), public.accepter_ami(uuid), public.retirer_ami(uuid)
+to authenticated;
+
+-- =====================================================================
+-- 18. Données de référence
 -- =====================================================================
 -- Types principaux.
 insert into public.type_item (libelle, nom_libre_requis) values

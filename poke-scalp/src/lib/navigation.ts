@@ -7,6 +7,7 @@ import {
   PackageIcon,
   ShieldCheckIcon,
   UserIcon,
+  UsersIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -19,6 +20,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/blocs", label: "Blocs", icon: LayersIcon },
   { href: "/historique", label: "Historique", icon: HistoryIcon },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
+  { href: "/amis", label: "Amis", icon: UsersIcon },
   { href: "/profil", label: "Profil", icon: UserIcon },
   { href: "/guide", label: "Guide débutant", icon: BookOpenIcon },
 ];
