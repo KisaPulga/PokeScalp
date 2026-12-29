@@ -785,6 +785,39 @@ begin
 end;
 $$;
 
+-- Vend plusieurs articles d'un coup : même jour, même source. Tout ou rien : un seul refus annule toutes les ventes.
+--   p_ventes : [{"prix_unitaire": 12.5, "liens": [{"id_operation_achat": "<uuid>", "quantite": 1}]}, ...] : une vente par
+--   article. Son produit, sa série, sa gradation et sa photo sont ceux de l'achat ; valider_lien vérifie le reste.
+create function public.enregistrer_ventes(p_id_source uuid, p_date_operation date, p_ventes jsonb)
+returns integer language plpgsql set search_path = ''
+as $$
+declare
+  v_vente jsonb;
+  v_achat public.operation%rowtype;
+  v_nb    integer := 0;
+begin
+  for v_vente in select e from jsonb_array_elements(p_ventes) as e loop
+    select * into v_achat
+    from public.operation
+    where id_operation = (v_vente -> 'liens' -> 0 ->> 'id_operation_achat')::uuid
+      and type_operation = 'achat'
+      and id_user = (select auth.uid());
+    if not found then
+      raise exception 'Achat introuvable';
+    end if;
+    perform public.enregistrer_vente(
+      v_achat.flux, v_achat.id_produit, p_id_source,
+      (select sum((l ->> 'quantite')::integer)::integer from jsonb_array_elements(v_vente -> 'liens') as l),
+      (v_vente ->> 'prix_unitaire')::numeric, p_date_operation, v_achat.nom_libre, v_achat.id_gradation,
+      v_achat.note_gradation, v_achat.label_gradation, v_achat.id_serie, v_achat.image_url, null,
+      v_vente -> 'liens', v_achat.langue
+    );
+    v_nb := v_nb + 1;
+  end loop;
+  return v_nb;
+end;
+$$;
+
 create function public.modifier_vente(
   p_id_operation   uuid,
   p_flux           public.flux_operation,
@@ -1005,6 +1038,7 @@ grant execute on function
   public.est_membre(uuid),
   public.partage_groupe(uuid),
   public.enregistrer_vente(public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, text, text, jsonb, public.langue_article),
+  public.enregistrer_ventes(uuid, date, jsonb),
   public.modifier_vente(uuid, public.flux_operation, uuid, uuid, integer, numeric, date, text, uuid, numeric, public.label_gradation, uuid, text, text, jsonb, public.langue_article),
   public.fusionner_produit(uuid, uuid),
   public.admin_articles_autre(),

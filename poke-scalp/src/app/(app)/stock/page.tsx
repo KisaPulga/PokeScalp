@@ -4,7 +4,7 @@ import { ListeSkeleton } from "@/components/operations/liste-skeleton";
 import { StockView } from "@/components/stock/stock-view";
 import { fluxAutorise } from "@/lib/labels";
 import { listeFiltresSchema } from "@/schemas/operation.schema";
-import { lireInfosManquantes, lireProfil, lireStock } from "@/server/lectures";
+import { lireInfosManquantes, lireProfil, lireSourcesVente, lireStock } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 export default function StockPage({ searchParams }: PageProps<"/stock">) {
@@ -27,5 +27,5 @@ async function Stock({ searchParams }: Pick<PageProps<"/stock">, "searchParams">
   // ?vise=1 (encadré de l'accueil) : seulement les prix visés atteints.
   const vise = params.vise === "1";
   // key : arriver sur /stock avec un autre flux (lien du dashboard, menu) repart de ce flux.
-  return <StockView key={`${flux}|${ouverts}|${vise}`} lots={lots} infos={lireInfosManquantes()} fluxInitial={flux} randomActif={randomActif} ouvertsInitial={ouverts} viseInitial={vise} />;
+  return <StockView key={`${flux}|${ouverts}|${vise}`} lots={lots} infos={lireInfosManquantes()} sources={lireSourcesVente()} fluxInitial={flux} randomActif={randomActif} ouvertsInitial={ouverts} viseInitial={vise} />;
 }

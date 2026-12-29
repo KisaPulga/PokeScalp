@@ -363,6 +363,7 @@ export type Database = {
       partage_groupe: { Args: { p_id_user: string }; Returns: boolean };
       pseudo_disponible: { Args: { p_pseudo: string }; Returns: boolean };
       enregistrer_vente: { Args: VenteArgs; Returns: string };
+      enregistrer_ventes: { Args: { p_id_source: string; p_date_operation: string; p_ventes: Json }; Returns: number };
       modifier_vente: { Args: VenteArgs & { p_id_operation: string }; Returns: undefined };
       fusionner_produit: { Args: { p_id_source: string; p_id_cible: string }; Returns: undefined };
       admin_articles_autre: {

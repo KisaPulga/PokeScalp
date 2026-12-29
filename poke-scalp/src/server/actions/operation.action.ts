@@ -7,7 +7,7 @@ import type { AchatDisponible } from "@/lib/fifo";
 import { PHOTO_AVANT, PHOTO_DOS } from "@/lib/photo";
 import { cheminRetour } from "@/lib/url";
 import type { Ouverture } from "@/lib/prix-booster";
-import { achatsDisponiblesSchema, lienOuvertureSchema, operationSchema, ouvertureSchema, produitSchema, setCompletSchema } from "@/schemas/operation.schema";
+import { achatsDisponiblesSchema, lienOuvertureSchema, operationSchema, ouvertureSchema, produitSchema, setCompletSchema, ventesSchema } from "@/schemas/operation.schema";
 import { idSchema } from "@/schemas/serie.schema";
 import { catalogueService, type ProduitOption } from "../services/catalogue.service";
 import { type NouvellesPhotos, operationService } from "../services/operation.service";
@@ -85,6 +85,14 @@ export async function getOuverturesAction(): Promise<ActionResult<Ouverture[]>> 
 export async function lierOuvertureAction(input: unknown): Promise<ActionResult> {
   await requireUser();
   const result = await validated(lienOuvertureSchema, input, (data) => operationService.lierOuverture(data));
+  if (result.ok) rafraichir();
+  return result;
+}
+
+// Vend plusieurs articles du stock. Renvoie le nombre de ventes enregistrées.
+export async function vendreArticlesAction(input: unknown): Promise<ActionResult<number>> {
+  await requireUser();
+  const result = await validated(ventesSchema, input, (data) => operationService.vendre(data));
   if (result.ok) rafraichir();
   return result;
 }

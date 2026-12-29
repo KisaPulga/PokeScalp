@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { bilanDepuisLeDebut } from "@/lib/dashboard";
+import { SOURCE_BOOSTER } from "@/lib/labels";
 import { aujourdhuiParis } from "@/lib/stats";
 import type { ListeFiltres } from "@/schemas/operation.schema";
 import { catalogueService } from "./services/catalogue.service";
@@ -83,6 +84,14 @@ export async function lireCatalogue() {
   "use cache: private";
   cacheLife("session");
   return catalogueService.getCatalogue();
+}
+
+// Sources proposées pour une vente (« Booster ouvert » ne concerne que les achats).
+export async function lireSourcesVente() {
+  "use cache: private";
+  cacheLife("session");
+  const { sources } = await catalogueService.getCatalogue();
+  return sources.filter((s) => s.libelle !== SOURCE_BOOSTER).map((s) => ({ value: s.id_source, label: s.libelle }));
 }
 
 // Blocs, extensions, et nombre d'articles en stock de chacune.
