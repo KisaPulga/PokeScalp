@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { BookOpenIcon, LayoutDashboardIcon, PlusIcon } from "lucide-react";
+import { AnnonceDuel } from "@/components/accueil/annonce-duel";
 import { BilanCarte } from "@/components/accueil/bilan-carte";
 import { DemandesAmis } from "@/components/accueil/demandes-amis";
 import { PrixAtteints } from "@/components/accueil/prix-atteints";
@@ -24,6 +25,7 @@ export default function MainPage() {
       <Suspense fallback={null}>
         <Atteints />
       </Suspense>
+      <AnnonceDuel />
       <section className="rounded-2xl border border-primary/35 bg-gradient-to-br from-primary/15 via-card to-card p-6 sm:p-8">
         <Suspense fallback={<Skeleton className="h-5 w-32" />}>
           <Salutation />
