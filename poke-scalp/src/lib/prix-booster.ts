@@ -38,7 +38,7 @@ export type Ouverture = { id_operation: string; nom: string; id_serie: string | 
 
 // Ce que la fiche d'une carte de booster doit dire ou demander.
 //   serie : pas de série, on ne peut rien calculer ; choix : rien d'ouvert dans sa série, on propose un article ouvert ;
-//   cartes : pas assez de cartes notées ; rien : prix calculé, rien à demander.
+//   cartes : pas assez de cartes notées pour un prix tout seul, on propose aussi un article ; rien : prix calculé, rien à demander.
 export function etapeBooster(
   carte: { id_serie: string | null; id_ouverture: string | null; calcul: CalculBooster | null },
   ouvertures: Ouverture[]

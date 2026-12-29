@@ -88,7 +88,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
             indicatif : il ne compte pas dans tes dépenses.
           </Question>
           <Question titre="Ma carte de booster est à 0 €">
-            Touche-la : si tu n&apos;as rien ouvert dans son extension, choisis l&apos;article dont elle vient, par exemple
+            Touche-la : si tu n&apos;as rien ouvert dans son extension, ou noté trop peu de cartes, choisis l&apos;article dont elle vient, par exemple
             un coffret pour une promo.
           </Question>
           <Question titre="Mon produit n'existe pas">
