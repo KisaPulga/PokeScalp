@@ -18,7 +18,7 @@ function normaliser(texte: string): string {
 }
 
 // Numéro sans zéros devant ni total (« 001 » -> « 1 », « 1/30 » -> « 1 »).
-function numeroCourt(numero: string): string {
+export function numeroCourt(numero: string): string {
   return numero.split("/")[0].replace(/^0+(?=\d)/, "").toLowerCase();
 }
 

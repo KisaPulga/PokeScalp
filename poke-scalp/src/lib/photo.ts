@@ -22,6 +22,8 @@ export type PhotoCatalogue = {
   nom: string;
   // Numéro de la carte dans l'extension (ex. 001), absent pour un produit scellé.
   numero: string | null;
+  // Numéro écrit sur la carte, avec le total s'il y est (ex. 121/088). Absent s'il n'est pas sûr.
+  imprime?: string;
   url: string;
   // Autre nom de la carte, pour la recherche (nom français d'une carte japonaise, nom anglais d'une carte anglaise).
   alias?: string;
