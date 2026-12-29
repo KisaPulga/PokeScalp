@@ -19,8 +19,12 @@ export async function GET(request: NextRequest) {
       console.error("Notifications non envoyées", e);
       return 0;
     });
-    console.log("Prix relevés", bilan, "personnes prévenues", prevenus);
-    return Response.json({ ...bilan, prevenus }, { headers: { "Cache-Control": "private, no-store" } });
+    const demandes = await notificationService.annoncerDemandes(jeton.data).catch((e) => {
+      console.error("Demandes d'amis non annoncées", e);
+      return 0;
+    });
+    console.log("Prix relevés", bilan, "personnes prévenues", prevenus, "demandes d'amis annoncées à", demandes);
+    return Response.json({ ...bilan, prevenus, demandes }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     console.error(e);
     return Response.json({ erreur: "Relevé interrompu" }, { status: 500 });

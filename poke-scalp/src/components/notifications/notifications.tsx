@@ -52,7 +52,7 @@ export function Notifications() {
           <AlertDialogDescription>
             {installer
               ? "Sur iPhone : touche Partager, puis « Sur l'écran d'accueil ». Ouvre ensuite l'app avec cette icône."
-              : "Tu es prévenu quand un article atteint ton prix visé, même app fermée."}
+              : "Tu es prévenu quand un article atteint ton prix visé ou qu'on te demande en ami, même app fermée."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -17,13 +17,20 @@ export type Appareil = z.output<typeof appareilSchema>;
 // accueil : envoie une première notification, pour montrer que ça marche.
 export const activationSchema = z.object({ appareil: appareilSchema, accueil: z.boolean() });
 
-// Réponses de cles_notifications() et prix_atteints().
+// Réponses de cles_notifications(), prix_atteints() et demandes_a_annoncer().
 export const clesSchema = z.object({ publique: z.string(), privee: z.string() }).nullable();
 export type Cles = NonNullable<z.output<typeof clesSchema>>;
 
 export const prixAtteintsSchema = z.array(
   z.object({
     articles: z.array(z.object({ nom: z.string(), vise: z.number(), marche: z.number(), ids: z.array(z.string()) })).min(1),
+    appareils: z.array(appareilSchema),
+  })
+);
+export const demandesAAnnoncerSchema = z.array(
+  z.object({
+    destinataire: z.string(),
+    demandeurs: z.array(z.object({ id_user: z.string(), pseudo: z.string() })).min(1),
     appareils: z.array(appareilSchema),
   })
 );

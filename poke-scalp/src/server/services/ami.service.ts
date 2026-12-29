@@ -1,7 +1,9 @@
 import "server-only";
+import { after } from "next/server";
 import { type Utilisateur, utilisateursSchema } from "@/schemas/ami.schema";
 import { throwIfDbError } from "../error";
 import { amiRepository } from "../repositories/ami.repository";
+import { notificationService } from "./notification.service";
 
 export const amiService = {
   async liste(): Promise<Utilisateur[]> {
@@ -14,7 +16,16 @@ export const amiService = {
   async demander(idUser: string): Promise<boolean> {
     const { data, error } = await amiRepository.demander(idUser);
     throwIfDbError(error);
-    return data ?? false;
+    const amis = data ?? false;
+    // Une fois la réponse partie : une panne des notifications ne bloque jamais la demande.
+    if (!amis) {
+      after(() =>
+        notificationService
+          .annoncerDemandes(undefined, idUser)
+          .catch((e) => console.error("Demande d'ami non annoncée", e instanceof Error ? e.message : e))
+      );
+    }
+    return amis;
   },
 
   async accepter(idUser: string) {

@@ -422,6 +422,8 @@ export type Database = {
       retirer_ami: { Args: { p_id_user: string }; Returns: undefined };
       cles_notifications: { Args: { p_jeton: string; p_publique?: string; p_privee?: string }; Returns: Json };
       prix_atteints: { Args: { p_jeton: string }; Returns: Json };
+      demandes_a_annoncer: { Args: { p_jeton: string; p_destinataire?: string }; Returns: Json };
+      demandes_annoncees: { Args: { p_jeton: string; p_destinataire: string; p_demandeurs: string[] }; Returns: undefined };
       notifications_envoyees: { Args: { p_jeton: string; p_ids: string[]; p_perimes: string[] }; Returns: undefined };
     };
     Enums: {

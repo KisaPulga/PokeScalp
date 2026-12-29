@@ -25,6 +25,14 @@ export const notificationRepository = {
     return sansSession().rpc("prix_atteints", { p_jeton: jeton });
   },
 
+  async demandesAAnnoncer(jeton: string, destinataire?: string) {
+    return sansSession().rpc("demandes_a_annoncer", { p_jeton: jeton, p_destinataire: destinataire });
+  },
+
+  async demandesAnnoncees(jeton: string, destinataire: string, demandeurs: string[]) {
+    return sansSession().rpc("demandes_annoncees", { p_jeton: jeton, p_destinataire: destinataire, p_demandeurs: demandeurs });
+  },
+
   async envoyees(jeton: string, ids: string[], perimes: string[]) {
     return sansSession().rpc("notifications_envoyees", { p_jeton: jeton, p_ids: ids, p_perimes: perimes });
   },
