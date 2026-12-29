@@ -318,8 +318,8 @@ export function OperationForm({
     const booster = provenance === "booster";
     setValue("prix_unitaire", booster ? 0 : NaN, { shouldValidate: booster });
     setValue("id_source", booster ? (sourceBooster?.id_source ?? "") : "", { shouldValidate: booster });
-    // Carte tirée d'un booster : par défaut seulement dans le Set ; achetée : affichée dans la collection.
-    setValue("afficher_collection", !booster);
+    // Affichée dans la collection, sauf une carte tirée d'un booster ajoutée depuis l'onglet Set.
+    setValue("afficher_collection", !booster || defaultValues.afficher_collection);
   };
   // Achat d'une carte gradée : le prix de la gradation s'ajoute au prix de la carte.
   const gradationPayee = carteGradee && type === "achat";

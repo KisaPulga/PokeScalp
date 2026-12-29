@@ -260,7 +260,8 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
             Le <Nom>+</Nom> la note comme tirée d&apos;un booster. Choisis <Nom>Achetée</Nom> et mets son prix.
           </Question>
           <Question titre="« Afficher dans la collection »">
-            Éteint, la carte compte dans le set mais pas dans ton stock. Pratique pour les communes.
+            Éteint, la carte compte dans le set mais pas dans ton stock. Pratique pour les communes. Il est
+            allumé avec le <Nom>+</Nom> du menu, et éteint avec le <Nom>+</Nom> d&apos;une carte du set.
           </Question>
         </Questions>
         <Ouvrir href="/blocs">Voir les blocs</Ouvrir>
