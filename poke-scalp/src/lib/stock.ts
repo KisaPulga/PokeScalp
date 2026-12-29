@@ -43,10 +43,12 @@ export type LotStock = {
   quantite_ouverte: number;
   // Scellé / booster de la Collection : peut être ouvert.
   ouvrable: boolean;
-  // Prix payé, ou prix calculé d'une carte de booster.
   prix_unitaire: number;
-  // Carte de booster au prix calculé (null : prix saisi).
+  // Prix calculé d'une carte de booster : indicatif, jamais compté dans la valeur du stock (null : pas de calcul).
   booster: CalculBooster | null;
+  // Carte « Ouverte d'un booster », et l'article ouvert choisi pour elle.
+  tiree: boolean;
+  id_ouverture: string | null;
   // Prix du marché (null : pas encore de prix, ou article sans prix automatique).
   cote: Cote | null;
   // Prix auquel l'utilisateur veut vendre l'article, à l'unité.
@@ -118,8 +120,12 @@ export type LigneStock = {
   flux: Flux;
   quantite: number;
   valeur: number;
+  // Prix affiché sur la carte : comme valeur, avec le prix calculé des cartes de booster.
+  cout: number;
   lots: LotStock[];
 };
+
+export const coutUnitaire = (lot: Pick<LotStock, "booster" | "prix_unitaire">): number => lot.booster?.prix ?? lot.prix_unitaire;
 
 // Regroupe les lots par produit (et carte, avec sa gradation), par série, par langue et par flux. Les articles ouverts
 // et les cartes gardées seulement pour le Set sont exclus.
@@ -151,12 +157,14 @@ export function grouperStock(lots: LotStock[]): { lignes: LigneStock[]; quantite
         flux: lot.flux,
         quantite: 0,
         valeur: 0,
+        cout: 0,
         lots: [],
       };
       lignes.set(cle, ligne);
     }
     ligne.quantite += lot.quantite_restante;
     ligne.valeur = arrondi(ligne.valeur + lot.quantite_restante * lot.prix_unitaire);
+    ligne.cout = arrondi(ligne.cout + lot.quantite_restante * coutUnitaire(lot));
     ligne.lots.push(lot);
     if (ligne.image_url === null && lot.image_url !== null) {
       ligne.image_url = lot.image_url;
@@ -197,8 +205,8 @@ export function trierLignes(lignes: LigneStock[], tri: TriStock): LigneStock[] {
   const comparer: (a: LigneStock, b: LigneStock) => number = {
     recent: (a: LigneStock, b: LigneStock) => dernierAchat(b).localeCompare(dernierAchat(a)),
     ancien: (a: LigneStock, b: LigneStock) => plusAncienne(a).localeCompare(plusAncienne(b)),
-    cher: (a: LigneStock, b: LigneStock) => b.valeur - a.valeur,
-    "moins-cher": (a: LigneStock, b: LigneStock) => a.valeur - b.valeur,
+    cher: (a: LigneStock, b: LigneStock) => b.cout - a.cout,
+    "moins-cher": (a: LigneStock, b: LigneStock) => a.cout - b.cout,
   }[tri];
   return [...lignes].sort((a, b) => comparer(a, b) || a.nom.localeCompare(b.nom, "fr"));
 }

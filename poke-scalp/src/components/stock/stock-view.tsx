@@ -371,14 +371,16 @@ function LigneTuile({
         {/* Bas de la card : prix à gauche, photo à droite dans tout l'espace libre (sans agrandir la card). */}
         <span className="flex flex-1 items-end gap-2">
           <span className="flex shrink-0 flex-col pt-3">
-            <span className="text-lg font-semibold whitespace-nowrap tabular-nums">{formatEuro(ligne.valeur)}</span>
+            <span className={cn("text-lg font-semibold whitespace-nowrap tabular-nums", ligne.lots.some((l) => l.booster) && discret)}>
+              {formatEuro(ligne.cout)}
+            </span>
             {/* Prix du marché toujours sous le prix d'achat, même pas encore trouvé : les cards restent alignées. */}
             {ligne.flux !== "random" && (
               <span
                 className={cn(
                   "flex items-center gap-1.5 text-xs font-medium whitespace-nowrap tabular-nums",
-                  marche === null ? discret : couleurCote(marche, ligne.valeur),
-                  atteint && marche !== null && (marche < ligne.valeur ? "text-[#7a1416]" : "text-[#0b4a24]")
+                  marche === null ? discret : couleurCote(marche, ligne.cout),
+                  atteint && marche !== null && (marche < ligne.cout ? "text-[#7a1416]" : "text-[#0b4a24]")
                 )}
               >
                 <span className="sr-only">Prix du marché : </span>

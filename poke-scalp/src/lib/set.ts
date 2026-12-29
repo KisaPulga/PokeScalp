@@ -74,7 +74,7 @@ export function etatDuSet<L extends LotCarte>(
 // il peut être supprimé d'un geste, sans toucher aux dépenses ni perdre une photo.
 export function estAjoutSimple(lot: LotStock): boolean {
   return (
-    (lot.prix_unitaire === 0 || lot.booster !== null) &&
+    lot.prix_unitaire === 0 &&
     !lot.afficher &&
     lot.quantite_restante === 1 &&
     lot.quantite_vendue === 0 &&

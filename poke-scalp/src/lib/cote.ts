@@ -1,6 +1,6 @@
 // Prix du marché d'un article en stock (fonctions pures).
 import { arrondi } from "./fifo";
-import type { LigneStock, LotStock } from "./stock";
+import { type LigneStock, type LotStock, coutUnitaire } from "./stock";
 
 export type Cote = {
   // Prix retenu : l'annonce française la moins chère (article français), sinon la tendance toutes langues.
@@ -50,9 +50,9 @@ export function prixCarteDuSet(lots: LotCote[]): { marche: number; achat: number
   if (quantite === 0) return null;
   const moyenne = (prix: (l: LotCote) => number) =>
     arrondi(retenus.reduce((total, l) => total + prix(l) * l.quantite_restante, 0) / quantite);
-  return { marche: moyenne((l) => prixDe(l.cote)!), achat: moyenne((l) => l.prix_unitaire) };
+  return { marche: moyenne((l) => prixDe(l.cote)!), achat: moyenne(coutUnitaire) };
 }
-type LotCote = Pick<LotStock, "cote" | "id_gradation" | "prix_unitaire" | "quantite_restante">;
+type LotCote = Pick<LotStock, "cote" | "id_gradation" | "prix_unitaire" | "booster" | "quantite_restante">;
 
 // Vert au-dessus du prix d'achat, rouge en dessous, neutre à égalité.
 export function couleurCote(marche: number, achat: number): string {
@@ -60,5 +60,6 @@ export function couleurCote(marche: number, achat: number): string {
   return marche < achat ? "text-loss" : "text-muted-foreground";
 }
 
-// Un point de la courbe de la collection.
-export type PointValeur = { jour: string; valeur: number; achat: number; avec_prix: boolean };
+// Un point de la courbe de la collection. ouvert : ce qu'ont coûté les articles ouverts dont viennent les cartes de
+// booster, à part du prix d'achat ; le gain réel en tient compte.
+export type PointValeur = { jour: string; valeur: number; achat: number; ouvert: number; avec_prix: boolean };

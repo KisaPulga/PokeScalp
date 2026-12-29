@@ -6,7 +6,8 @@ import type { ActionResult } from "@/lib/action-result";
 import type { AchatDisponible } from "@/lib/fifo";
 import { PHOTO_AVANT, PHOTO_DOS } from "@/lib/photo";
 import { cheminRetour } from "@/lib/url";
-import { achatsDisponiblesSchema, operationSchema, ouvertureSchema, produitSchema, setCompletSchema } from "@/schemas/operation.schema";
+import type { Ouverture } from "@/lib/prix-booster";
+import { achatsDisponiblesSchema, lienOuvertureSchema, operationSchema, ouvertureSchema, produitSchema, setCompletSchema } from "@/schemas/operation.schema";
 import { idSchema } from "@/schemas/serie.schema";
 import { catalogueService, type ProduitOption } from "../services/catalogue.service";
 import { type NouvellesPhotos, operationService } from "../services/operation.service";
@@ -71,6 +72,19 @@ export async function deleteOperationAction(id: unknown, retour?: unknown): Prom
 export async function ouvrirAchatAction(input: unknown): Promise<ActionResult<number>> {
   await requireUser();
   const result = await validated(ouvertureSchema, input, (data) => operationService.ouvrir(data));
+  if (result.ok) rafraichir();
+  return result;
+}
+
+// Mes articles ouverts, proposés pour une carte de booster.
+export async function getOuverturesAction(): Promise<ActionResult<Ouverture[]>> {
+  await requireUser();
+  return validated(z.undefined(), undefined, () => operationService.ouvertures());
+}
+
+export async function lierOuvertureAction(input: unknown): Promise<ActionResult> {
+  await requireUser();
+  const result = await validated(lienOuvertureSchema, input, (data) => operationService.lierOuverture(data));
   if (result.ok) rafraichir();
   return result;
 }

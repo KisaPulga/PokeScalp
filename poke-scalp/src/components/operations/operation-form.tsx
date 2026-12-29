@@ -63,7 +63,6 @@ export function OperationForm({
   mode,
   defaultValues,
   booster = null,
-  prixBooster = 0,
   photoPersoUrl = null,
   photoPersoDosUrl = null,
   retour = null,
@@ -77,7 +76,6 @@ export function OperationForm({
   // Lien d'affichage de la photo de l'utilisateur déjà enregistrée (modification).
   // Carte de booster déjà enregistrée : son prix calculé, affiché en gris.
   booster?: CalculBooster | null;
-  prixBooster?: number;
   photoPersoUrl?: string | null;
   photoPersoDosUrl?: string | null;
   // Page d'où l'on vient (stock, extension) : on y revient après l'enregistrement.
@@ -732,13 +730,14 @@ export function OperationForm({
           {booster && idSerie === defaultValues.id_serie ? (
             <Field data-disabled>
               <FieldLabel htmlFor="prix_booster">Prix automatique</FieldLabel>
-              <Input id="prix_booster" value={formatEuro(prixBooster)} disabled readOnly />
+              <Input id="prix_booster" value={formatEuro(booster.prix)} disabled readOnly />
               <p className="text-sm text-muted-foreground">{texteCalcul(booster)}</p>
             </Field>
           ) : (
             <p className="text-sm text-muted-foreground">
               Prix automatique : ce que tu as ouvert dans l&apos;extension, divisé par tes cartes de booster. Il
               s&apos;affiche à partir de 5 cartes notées par article ouvert ; avant, la carte reste à 0 €.
+              Rien d&apos;ouvert dans l&apos;extension : tu pourras choisir l&apos;article sur la fiche de la carte.
             </p>
           )}
         </>

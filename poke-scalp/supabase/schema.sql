@@ -154,6 +154,8 @@ create table public.operation (
   afficher_collection boolean not null default true,
   -- Langue de l'article (toujours « fr » pour les types Autre et Random).
   langue public.langue_article not null default 'fr',
+  -- Carte de booster : article ouvert dont elle vient, choisi quand rien n'a été ouvert dans sa propre série.
+  id_ouverture uuid references public.operation (id_operation) on delete set null,
   -- Une carte loose n'a ni note ni label.
   constraint operation_gradation_check
     check (id_gradation is not null or (note_gradation is null and label_gradation is null)),
@@ -210,6 +212,7 @@ create index operation_produit_idx    on public.operation (id_produit);
 create index operation_source_idx     on public.operation (id_source);
 create index operation_gradation_idx  on public.operation (id_gradation);
 create index operation_serie_idx      on public.operation (id_serie);
+create index operation_ouverture_idx  on public.operation (id_ouverture) where id_ouverture is not null;
 create index lier_achat_idx           on public.lier (id_operation_achat);
 create index produit_type_item_idx    on public.produit (id_type_item);
 create index produit_serie_idx        on public.produit (id_serie);
@@ -446,6 +449,39 @@ create trigger operation_valider
   before insert or update on public.operation
   for each row execute function public.valider_operation();
 
+-- Article ouvert d'une carte de booster : un de mes achats Collection ouverts. Retiré tout seul si la carte n'est plus
+-- « Ouverte d'un booster ».
+create function public.valider_ouverture()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if new.id_ouverture is null then
+    return new;
+  end if;
+  if new.type_operation <> 'achat' or new.flux <> 'collection'
+     or not exists (select 1 from public.source where id_source = new.id_source and libelle = 'Booster ouvert')
+     or not exists (
+       select 1 from public.produit p join public.type_item t on t.id_type_item = p.id_type_item
+       where p.id_produit = new.id_produit and t.nom_libre_requis
+     ) then
+    new.id_ouverture := null;
+    return new;
+  end if;
+  if (tg_op = 'INSERT' or new.id_ouverture is distinct from old.id_ouverture) and not exists (
+    select 1 from public.operation a
+    where a.id_operation = new.id_ouverture and a.id_user = new.id_user
+      and a.type_operation = 'achat' and a.flux = 'collection' and a.quantite_ouverte > 0
+  ) then
+    raise exception 'Choisis un article que tu as ouvert';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger operation_valider_ouverture
+  before insert or update on public.operation
+  for each row execute function public.valider_ouverture();
+
 -- L'option Random ne se désactive que s'il n'y a plus aucune opération Random (achat ou vente).
 create function public.valider_option_random()
 returns trigger language plpgsql set search_path = ''
@@ -616,9 +652,10 @@ group by o.id_operation;
 --   vente : quantite_liee (articles rattachés à des achats) et cout_lie
 --           (coût d'acquisition réel de ces articles, sans prix moyen)
 --   prix_booster : carte tirée d'un booster (source « Booster ouvert », sans prix saisi) : ce qu'elle a coûté, calculé.
---           = articles ouverts de la série (booster_total) ÷ cartes de booster de la série (booster_cartes, vendues
---           comprises), plus sa gradation. null : autre achat, rien d'ouvert dans la
---           série, ou moins de 5 cartes de booster notées par article ouvert.
+--           = articles ouverts (booster_total) ÷ cartes de booster (booster_cartes, vendues comprises), plus sa gradation.
+--           Calcul par série : celle de la carte, ou celle de l'article ouvert choisi (id_ouverture). Article choisi sans
+--           série : son prix est partagé entre les cartes qui lui sont liées.
+--           null : autre achat, rien d'ouvert, ou moins de 5 cartes de booster notées par article ouvert de la série.
 --           Ce prix n'est jamais une dépense : les articles ouverts y sont déjà comptés.
 -- security_invoker : la RLS de l'utilisateur s'applique (il ne voit que ses opérations).
 create view public.operation_detail with (security_invoker = true) as
@@ -664,7 +701,8 @@ select
   o.langue,
   (o.prix_gradation + round(b.total / b.cartes, 2))::numeric(10, 2)     as prix_booster,
   b.total::numeric(12, 2)                                              as booster_total,
-  b.cartes::integer                                                    as booster_cartes
+  b.cartes::integer                                                    as booster_cartes,
+  o.id_ouverture
 from public.operation o
 join public.produit p        on p.id_produit = o.id_produit
 join public.type_item t      on t.id_type_item = p.id_type_item
@@ -683,8 +721,9 @@ left join lateral (
   join public.operation a on a.id_operation = l.id_operation_achat
   where l.id_operation_vente = o.id_operation
 ) lv on true
+left join public.operation ouv on ouv.id_operation = o.id_ouverture
 left join (
-  select x.id_user, x.id_serie,
+  select x.id_user, coalesce(xo.id_serie, xo.id_operation, x.id_serie, x.id_operation) as groupe,
          sum(x.quantite_ouverte) as ouverts,
          sum(x.quantite_ouverte * x.prix_unitaire) as total,
          sum(x.quantite) filter (where xt.nom_libre_requis and xs.libelle = 'Booster ouvert'
@@ -693,11 +732,12 @@ left join (
   join public.produit xp   on xp.id_produit = x.id_produit
   join public.type_item xt on xt.id_type_item = xp.id_type_item
   join public.source xs    on xs.id_source = x.id_source
-  where x.type_operation = 'achat' and x.flux = 'collection' and x.id_serie is not null
-  group by x.id_user, x.id_serie
-) b on b.id_user = o.id_user and b.id_serie = o.id_serie and b.total > 0
-   -- Trop peu de cartes notées pour ce qui a été ouvert : le prix par carte n'aurait pas de sens.
-   and b.cartes >= 5 * b.ouverts
+  left join public.operation xo on xo.id_operation = x.id_ouverture
+  where x.type_operation = 'achat' and x.flux = 'collection'
+  group by 1, 2
+) b on b.id_user = o.id_user and b.groupe = coalesce(ouv.id_serie, ouv.id_operation, o.id_serie) and b.total > 0
+   -- Trop peu de cartes notées pour ce qui a été ouvert dans la série : le prix par carte n'aurait pas de sens.
+   and (b.cartes >= 5 * b.ouverts or b.groupe = ouv.id_operation)
    and o.type_operation = 'achat' and o.flux = 'collection' and t.nom_libre_requis
    and src.libelle = 'Booster ouvert' and o.prix_unitaire = o.prix_gradation;
 
@@ -1343,16 +1383,16 @@ $$;
 
 -- Valeur de ma collection, un point par jour où elle change : chaque article en stock ce jour-là, au dernier prix
 -- connu (cote ou estimation), sinon à son prix d'achat. achat = les mêmes articles à leur prix d'achat.
--- Carte de booster : achat = son prix calculé (prix_booster) ; sans prix du marché, elle ne vaut rien de plus que sa
--- gradation (une commune ne vaut pas sa part du coffret).
+-- Carte de booster : elle ne compte jamais dans achat (sauf sa gradation). Sa part des articles ouverts est à part, dans
+-- ouvert : gain réel = valeur - achat - ouvert. Sans prix du marché, elle ne vaut rien de plus que sa gradation.
 -- Les articles ouverts ne comptent pas (leur date d'ouverture n'est pas enregistrée).
 create function public.valeur_collection()
-returns table (jour date, valeur numeric, achat numeric, avec_prix boolean)
+returns table (jour date, valeur numeric, achat numeric, avec_prix boolean, ouvert numeric)
 language sql stable security invoker set search_path = ''
 as $$
   with lots as (
     select o.id_operation as id, o.date_operation, o.quantite - o.quantite_ouverte as quantite, o.prix_unitaire,
-           coalesce(o.prix_booster, o.prix_unitaire) as prix_achat, o.id_gradation,
+           coalesce(o.booster_total / o.booster_cartes, 0) as part_ouverte, o.id_gradation,
            public.cle_cote(o.type_libelle, o.id_produit, o.nom_libre, o.id_serie, o.langue, o.id_gradation, o.image_url) as cle
     from public.operation_detail o
     where o.id_user = (select auth.uid())
@@ -1385,23 +1425,26 @@ as $$
   valeurs as (
     select s.jour, s.nouveau_prix and s.en_stock > 0 as nouveau_prix, s.id,
            s.en_stock * coalesce(max(s.prix) over (partition by s.id, s.rang), l.prix_unitaire) as valeur,
-           s.en_stock * l.prix_achat as achat
+           s.en_stock * l.prix_unitaire as achat,
+           s.en_stock * l.part_ouverte as ouvert
     from suivi s join lots l on l.id = s.id
   ),
   ecarts as (
     select v.jour, v.nouveau_prix,
            v.valeur - lag(v.valeur, 1, 0::numeric) over (partition by v.id order by v.jour) as valeur,
-           v.achat - lag(v.achat, 1, 0::numeric) over (partition by v.id order by v.jour) as achat
+           v.achat - lag(v.achat, 1, 0::numeric) over (partition by v.id order by v.jour) as achat,
+           v.ouvert - lag(v.ouvert, 1, 0::numeric) over (partition by v.id order by v.jour) as ouvert
     from valeurs v
   ),
   par_jour as (
-    select e.jour, sum(e.valeur) as valeur, sum(e.achat) as achat, bool_or(e.nouveau_prix) as nouveau_prix
+    select e.jour, sum(e.valeur) as valeur, sum(e.achat) as achat, sum(e.ouvert) as ouvert, bool_or(e.nouveau_prix) as nouveau_prix
     from ecarts e group by e.jour
   )
   select p.jour,
          round(sum(p.valeur) over (order by p.jour), 2),
          round(sum(p.achat) over (order by p.jour), 2),
-         bool_or(p.nouveau_prix) over (order by p.jour)
+         bool_or(p.nouveau_prix) over (order by p.jour),
+         round(sum(p.ouvert) over (order by p.jour), 2)
   from par_jour p
   order by p.jour;
 $$;
