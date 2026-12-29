@@ -28,6 +28,9 @@ Puis ouvrir http://localhost:3000.
    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/main`
    pour que la confirmation marche depuis n'importe quel appareil.
 
+Les clés facultatives (prix du marché, scan par IA) sont décrites dans `.env.example`. Sans elles, l'app fonctionne, mais sans
+ces deux fonctions.
+
 ## Types de la base
 
 `src/types/database.types.ts` décrit le schéma pour TypeScript. Après chaque changement de la base :
@@ -39,8 +42,9 @@ pnpm update-types
 
 ## Widget iPhone
 
-Chaque niveau a trois logos dans `public/ranks` : `<clé>.svg` (app), `<clé>.png` (petit widget) et `<clé>-blanc.png` (écran
-verrouillé, où iOS efface les couleurs). Un nouveau niveau a besoin des trois.
+Chaque niveau a ses images dans `public/ranks` : `<clé>.svg` (app), `<clé>.png` (petit widget) et `<clé>-blanc.png` (écran
+verrouillé, où iOS efface les couleurs), plus `<clé>-aura.webp` pour le duel (480 px, le Pokémon au centre à la moitié de la
+taille). Un nouveau niveau a besoin des quatre.
 
 `public/widget-iphone.js` est un script pour l'app Scriptable ; l'installation est expliquée en bas du profil (`/profil`) et dans le guide (`/guide`), partie « Widget iPhone ».
 Il lit `GET /api/widget` avec un jeton personnel en lecture seule (section 13 de `supabase/schema.sql`), qui ne donne
@@ -60,7 +64,9 @@ src/
     (auth)/                connexion / inscription
     auth/confirm/          lien de confirmation d'email
     (app)/                 application connectée (sidebar, menu mobile, bouton +)
-      main/ stock/ historique/ dashboard/ profil/ operations/nouvelle/
+      main/ stock/ blocs/ historique/ dashboard/ amis/ profil/ guide/ admin/ operations/
+    api/cotes/             relevé des prix et notifications, chaque matin (horaires dans vercel.json)
+    api/widget/            totaux du widget iPhone
   components/
     ui/                    composants shadcn (ne pas modifier à la main sauf besoin)
     layout/                sidebar, header mobile, navigation, en-têtes de page

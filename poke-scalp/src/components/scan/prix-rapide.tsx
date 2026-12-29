@@ -97,7 +97,10 @@ function Prix({ vues, onVue, onAjouter }: { vues: CartePrix[]; onVue: (carte: Ca
       {champFichier}
       <Alertes attente={attente} erreur={erreur} />
       <div aria-live="polite" className={cn("flex flex-col gap-2 transition-opacity empty:hidden", lecture && "opacity-40")}>
-        {etat.vue === "carte" && <Resultat key={cleCarte(etat.carte)} carte={etat.carte} onAjouter={onAjouter} />}
+        {etat.vue === "carte" && (
+          // La fenêtre ne s'ouvre que dans le navigateur : l'adresse est toujours connue ici.
+          <Resultat key={cleCarte(etat.carte)} carte={etat.carte} retour={adresse()} onAjouter={onAjouter} />
+        )}
         {etat.vue === "choix" && (
           <>
             <p className="font-medium">Laquelle est-ce ?</p>
@@ -126,7 +129,8 @@ function Prix({ vues, onVue, onAjouter }: { vues: CartePrix[]; onVue: (carte: Ca
 
 const texteDuPrix = (prix: number | null) => (prix === null ? "Pas de prix" : `≈ ${formatEuro(prix)}`);
 
-function Resultat({ carte, onAjouter }: { carte: CartePrix; onAjouter: () => void }) {
+// Servi aussi d'exemple dans le guide. retour : la page où revenir après l'ajout.
+export function Resultat({ carte, retour, onAjouter }: { carte: CartePrix; retour: string; onAjouter: () => void }) {
   const photo = usePhotoCatalogue(carte.photo);
   return (
     <div className="flex gap-3 rounded-xl border border-primary/40 bg-card p-3">
@@ -149,8 +153,7 @@ function Resultat({ carte, onAjouter }: { carte: CartePrix; onAjouter: () => voi
                 serie: carte.id_serie,
                 langue: carte.langue,
                 image: photo.url ?? undefined,
-                // La fenêtre ne s'ouvre que dans le navigateur : l'adresse est toujours connue ici.
-                retour: adresse(),
+                retour,
               })}
               onClick={onAjouter}
               className={buttonVariants({ variant: "outline", size: "sm" })}

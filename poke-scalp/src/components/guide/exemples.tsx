@@ -1,10 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { DuelVue } from "@/components/amis/duel-vue";
 import { CarteSet } from "@/components/blocs/carte-set";
 import { DepensesCard } from "@/components/dashboard/depenses-card";
 import { ChoixType } from "@/components/operations/choix-type";
 import { EnteteEtape } from "@/components/operations/etapes";
+import { Resultat } from "@/components/scan/prix-rapide";
 import { Scanner } from "@/components/scan/scanner";
 import { SegmentedControl } from "@/components/segmented";
 import { LigneTuile } from "@/components/stock/ligne-tuile";
@@ -12,6 +14,7 @@ import { PrixMarche } from "@/components/stock/prix-marche";
 import type { Cote } from "@/lib/cote";
 import { FLUX_LABEL, TYPE_LABEL } from "@/lib/labels";
 import { type LigneStock, type LotStock, grouperStock } from "@/lib/stock";
+import type { Duel, StatsPeriode } from "@/schemas/ami.schema";
 
 // Exemples du guide : les vrais composants de l'app, avec des articles inventés. Ils suivent donc l'interface.
 // Ils ne se touchent pas (inert) : rien n'est enregistré, et la légende dit la même chose aux lecteurs d'écran.
@@ -218,6 +221,48 @@ export function ExempleDashboard() {
     <Exemple legende="Où est passé l'argent dépensé">
       <div className="grid grid-cols-2 lg:grid-cols-3">
         <DepensesCard depenses={100} nbAchats={8} repartition={{ vendu: 40, ouvert: 25, restant: 35 }} benefice={15} />
+      </div>
+    </Exemple>
+  );
+}
+
+export function ExemplePrixRapide() {
+  return (
+    <Exemple legende="Ce qui s'affiche après le scan">
+      <Resultat
+        carte={{
+          photo: { id: "sv03.5-199", nom: "Dracaufeu-ex", numero: "199", url: photo("199") },
+          id_serie: "exemple",
+          serie_nom: "Pokémon 151",
+          langue: "fr",
+          prix: 195,
+        }}
+        retour="/guide"
+        onAjouter={RIEN}
+      />
+    </Exemple>
+  );
+}
+
+const periodes = (stats: StatsPeriode) => ({ mois: stats, annee: stats, tout: stats });
+const DUEL: Duel = {
+  moi: {
+    pseudo: "Toi",
+    collection: 1450,
+    periodes: periodes({ benefice: 640, marge: 0.38, vendus: 24, meilleure: { nom: "Dracaufeu-ex 199", gain: 95 } }),
+  },
+  ami: {
+    pseudo: "Sacha",
+    collection: 1120,
+    periodes: periodes({ benefice: 820, marge: 0.31, vendus: 19, meilleure: { nom: "Bundle Pokémon 151", gain: 60 } }),
+  },
+};
+export function ExempleDuel() {
+  return (
+    <Exemple legende="Un duel contre un ami">
+      {/* Petit téléphone : le duel est réduit, il a moins de place que sur sa page. */}
+      <div className="max-[374px]:[zoom:0.75]">
+        <DuelVue duel={DUEL} />
       </div>
     </Exemple>
   );

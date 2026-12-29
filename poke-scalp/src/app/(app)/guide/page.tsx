@@ -14,21 +14,27 @@ import {
   PaletteIcon,
   PlusIcon,
   RocketIcon,
+  RefreshCwIcon,
   ScanLineIcon,
   SearchIcon,
   ShapesIcon,
   ShoppingCartIcon,
   SmartphoneIcon,
   SparklesIcon,
+  SwordsIcon,
   TagIcon,
   TrendingUpIcon,
   TrophyIcon,
   UserIcon,
+  UserPlusIcon,
+  UsersIcon,
 } from "lucide-react";
 import {
   ExempleAjout,
   ExempleDashboard,
+  ExempleDuel,
   ExemplePrix,
+  ExemplePrixRapide,
   ExemplePrixVise,
   ExempleSet,
   ExempleStock,
@@ -209,6 +215,41 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
     ),
   },
   {
+    icone: ScanLineIcon,
+    titre: "Prix rapide",
+    resume: "En brocante : scanne une carte, vois son prix",
+    contenu: (
+      <>
+        <ExemplePrixRapide />
+        <Points>
+          <Point icone={ScanLineIcon} titre="Scanner une carte">
+            Sur téléphone, touche cette icône en haut à droite, à côté du menu. Mets la carte dans le cadre, le numéro du bas
+            bien net, puis <Nom>Voir le prix</Nom>.
+          </Point>
+          <Point icone={RefreshCwIcon} titre="Enchaîner les cartes">
+            La caméra reste ouverte. Les cartes déjà vues restent en dessous avec leur prix.
+          </Point>
+          <Point icone={PlusIcon} titre="Tu l'achètes ?">
+            Touche <Nom>Scalp</Nom> ou <Nom>Collection</Nom> sous le prix : la carte est déjà remplie. Sinon, rien n&apos;est
+            ajouté.
+          </Point>
+        </Points>
+        <Questions>
+          <Question titre="Le prix est-il fiable ?">
+            C&apos;est un ordre d&apos;idée : la tendance Cardmarket, toutes langues mélangées, pour une carte en bon état. Une
+            carte abîmée vaut moins.
+          </Question>
+          <Question titre="Ma carte n'est pas trouvée">
+            Pose-la bien à plat, sans reflet, et réessaie. Si plusieurs cartes sont proposées, touche la tienne.
+          </Question>
+          <Question titre="Combien de scans par jour ?">
+            {SCANS_PAR_JOUR}, partagés entre tous les utilisateurs, avec les scans faits pour ajouter une carte.
+          </Question>
+        </Questions>
+      </>
+    ),
+  },
+  {
     icone: RocketIcon,
     titre: "Prix visé",
     resume: "Savoir quand vendre",
@@ -301,6 +342,40 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
     ),
   },
   {
+    icone: UsersIcon,
+    titre: "Amis et duel",
+    resume: "Compare tes statistiques avec tes amis",
+    contenu: (
+      <>
+        <ExempleDuel />
+        <Points>
+          <Point icone={UserPlusIcon} titre="Ajouter un ami">
+            Dans <Nom>Amis</Nom>, appuie sur <Nom>Ajouter</Nom> et choisis la personne. Elle doit accepter ta demande.
+          </Point>
+          <Point icone={CheckCheckIcon} titre="Répondre à une demande">
+            Elle s&apos;affiche en haut de ton accueil : vert pour accepter, rouge pour refuser.
+          </Point>
+          <Point icone={SwordsIcon} titre="Lancer un duel">
+            Appuie sur <Nom>Duel</Nom> à côté de ton ami. Il y a 5 statistiques : la meilleure des deux gagne un point.
+          </Point>
+        </Points>
+        <Questions>
+          <Question titre="Que voient mes amis ?">
+            Ton niveau et les statistiques du duel : bénéfice, marge, articles vendus, meilleure vente (son nom et ton gain) et
+            valeur de ta collection. Ils ne voient ni ton stock ni ton historique.
+          </Question>
+          <Question titre="Je reçois une notification pour une demande ?">
+            Oui, si tu les actives dans <Nom>Profil</Nom>.
+          </Question>
+          <Question titre="Retirer un ami">
+            Touche la croix à côté de son nom. Vous ne voyez plus vos statistiques.
+          </Question>
+        </Questions>
+        <Ouvrir href="/amis">Voir mes amis</Ouvrir>
+      </>
+    ),
+  },
+  {
     icone: UserIcon,
     titre: "Profil",
     resume: "Niveau, couleurs, Random et widget",
@@ -314,7 +389,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
             Ton pseudo, ton mot de passe et la couleur du fond.
           </Point>
           <Point icone={LockIcon} titre="C'est privé">
-            Les autres ne voient pas tes opérations.
+            Les autres ne voient pas tes opérations. Seuls tes amis voient tes statistiques.
           </Point>
         </Points>
         <Questions>
