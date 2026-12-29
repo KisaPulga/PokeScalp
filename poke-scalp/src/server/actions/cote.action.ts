@@ -11,7 +11,7 @@ import { releveService } from "../services/releve.service";
 import { requireUser } from "../services/user.service";
 import { validated } from "./validated";
 
-// Valeur d'une de mes cartes gradées (la base vérifie qu'elle est à moi).
+// Valeur d'un de mes articles, écrite à la main (la base vérifie qu'il est à moi).
 export async function estimerAction(input: unknown): Promise<ActionResult> {
   await requireUser();
   const result = await validated(estimationSchema, input, ({ id_operation, valeur }) => coteService.estimer(id_operation, valeur));

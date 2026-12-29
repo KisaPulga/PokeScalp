@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useMemo, useState } from "react";
-import { MegaphoneIcon, ShoppingCartIcon } from "lucide-react";
+import { MegaphoneIcon, ShoppingCartIcon, XIcon } from "lucide-react";
 import type { SelectOption } from "@/components/forms/select-field";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -34,7 +34,6 @@ export function SelectionStock({
   const quantite = (l: LigneStock) => Math.min(quantites[l.cle] ?? 1, l.quantite);
   const changerQuantite = (l: LigneStock, q: number) => setQuantites((tous) => ({ ...tous, [l.cle]: q }));
 
-  if (lignes.length === 0) return null;
   return (
     <>
       <div
@@ -42,19 +41,27 @@ export function SelectionStock({
         aria-label="Articles sélectionnés"
         className="sticky bottom-[calc(6.25rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-2 rounded-xl border border-primary/60 bg-popover p-3 shadow-lg bas:bottom-3 sm:flex-row sm:items-center lg:bottom-4"
       >
-        <p aria-live="polite" className="text-sm font-medium sm:flex-1">
-          {pluriel(lignes.length, "article sélectionné", "articles sélectionnés")}
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant="outline" size="lg" className="h-11 px-2 md:h-10" onClick={() => setFenetre("annonce")}>
-            <MegaphoneIcon className="max-[22rem]:hidden" />
-            Créer une annonce
-          </Button>
-          <Button type="button" variant="vente" size="lg" className="h-11 md:h-10" onClick={() => setFenetre("vente")}>
-            <ShoppingCartIcon />
-            Vendre
+        <div className="flex items-center justify-between gap-2 sm:flex-1">
+          <p aria-live="polite" className="text-sm font-medium">
+            {lignes.length === 0 ? "Touche les articles" : pluriel(lignes.length, "article sélectionné", "articles sélectionnés")}
+          </p>
+          {/* Le bouton « Annuler » est en haut de la page : on peut aussi arrêter d'ici. */}
+          <Button type="button" variant="ghost" size="icon-sm" aria-label="Annuler la sélection" onClick={onFin}>
+            <XIcon />
           </Button>
         </div>
+        {lignes.length > 0 && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" variant="outline" size="lg" className="h-11 px-2 md:h-10" onClick={() => setFenetre("annonce")}>
+              <MegaphoneIcon className="max-[22rem]:hidden" />
+              Créer une annonce
+            </Button>
+            <Button type="button" variant="vente" size="lg" className="h-11 md:h-10" onClick={() => setFenetre("vente")}>
+              <ShoppingCartIcon />
+              Vendre
+            </Button>
+          </div>
+        )}
       </div>
       <Dialog open={fenetre !== null} onOpenChange={(open) => !open && setFenetre(null)}>
         <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-lg">

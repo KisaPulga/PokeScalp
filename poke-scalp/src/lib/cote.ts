@@ -12,12 +12,12 @@ export type Cote = {
   ebay_fr: number | null;
   ebay_fr_date: string | null;
   ebay_fr_ventes: number | null;
-  // Carte gradée : valeur estimée à la main par l'utilisateur.
+  // Carte gradée, ou article sans prix en ligne : valeur estimée à la main par l'utilisateur.
   estimation: number | null;
   estimation_date: string | null;
 };
 
-// Prix d'un article : l'estimation de l'utilisateur pour une carte gradée, sinon le prix du marché.
+// Prix d'un article : l'estimation de l'utilisateur (carte gradée ou article sans prix en ligne), sinon le prix du marché.
 export const prixDe = (cote: Cote | null): number | null => cote?.estimation ?? cote?.prix ?? null;
 
 export const dateDuPrix = (cote: Cote): string | null =>

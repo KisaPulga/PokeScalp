@@ -1318,7 +1318,7 @@ create table public.cote_historique (
   primary key (cle, jour)
 );
 
--- Carte gradée : valeur estimée à la main par son propriétaire (une par jour au plus).
+-- Carte gradée, ou article sans prix en ligne : valeur estimée à la main par son propriétaire (une par jour au plus).
 create table public.estimation (
   id_operation uuid not null references public.operation (id_operation) on delete cascade,
   jour         date not null default (now() at time zone 'Europe/Paris')::date,
@@ -1344,7 +1344,7 @@ grant select, insert, update, delete on public.estimation to authenticated;
 
 create policy cote_select on public.cote for select to authenticated using (true);
 create policy cote_historique_select on public.cote_historique for select to authenticated using (true);
--- Seulement ses propres cartes gradées, encore achetées.
+-- Seulement sur ses propres achats.
 create policy estimation_all on public.estimation for all to authenticated
   using (exists (
     select 1 from public.operation o
@@ -1353,7 +1353,7 @@ create policy estimation_all on public.estimation for all to authenticated
   with check (exists (
     select 1 from public.operation o
     where o.id_operation = estimation.id_operation and o.id_user = (select auth.uid())
-      and o.type_operation = 'achat' and o.id_gradation is not null
+      and o.type_operation = 'achat'
   ));
 
 -- Prix visé : à combien l'utilisateur veut vendre un article (à l'unité). Privé.
@@ -1393,7 +1393,7 @@ as $$
   end;
 $$;
 
--- Prix de mes articles en stock : la cote, ou ma dernière estimation pour une carte gradée.
+-- Prix de mes articles en stock : la cote, ou ma dernière estimation pour une carte gradée ou un article sans cote.
 create function public.mes_cotes()
 returns table (
   id_operation uuid, prix numeric, prix_fr numeric, prix_fr_date date, tendance numeric, tendance_date date,
@@ -1409,7 +1409,7 @@ as $$
   left join lateral (
     select x.valeur, x.jour from public.estimation x
     where x.id_operation = o.id_operation order by x.jour desc limit 1
-  ) e on o.id_gradation is not null
+  ) e on o.id_gradation is not null or c.prix is null
   where o.id_user = (select auth.uid())
     and o.type_operation = 'achat' and o.quantite_restante > 0
     and (c.prix is not null or c.tendance is not null or c.ebay_fr is not null or e.valeur is not null)
@@ -1445,7 +1445,9 @@ as $$
     union all
     select l.id, e.jour, 0, e.valeur
     from lots l join public.estimation e on e.id_operation = l.id
+    -- Une estimation ne compte plus dès qu'un prix est trouvé en ligne.
     where l.id_gradation is not null
+       or not exists (select 1 from public.cote_historique h where h.cle = l.cle and h.jour <= e.jour)
   ),
   -- Un seul évènement par lot et par jour.
   jours as (

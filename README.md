@@ -80,7 +80,7 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 - Relevé automatique chaque matin pour les articles en stock.
 - Articles français : annonce française la moins chère sur Cardmarket.
 - Cartes anglaises et japonaises : tendance Cardmarket, toutes langues confondues.
-- Cartes gradées : valeur saisie à la main, avec un lien vers les ventes eBay pour se repérer.
+- Cartes gradées et articles sans prix en ligne : valeur saisie à la main, avec un lien vers les ventes eBay pour se repérer.
 - Prix visé sur chaque article : l'accueil et la page Stock signalent ceux dont le prix du marché l'a atteint.
 - Notifications (facultatives, par appareil) : le matin, quand un article atteint son prix visé.
 - Sur chaque article, le prix s'affiche en vert au-dessus du prix d'achat, en rouge en dessous, et en gris s'il est
@@ -88,7 +88,7 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 
 Limites : le nombre de recherches par jour et par mois est plafonné, donc un nouvel article peut attendre quelques jours et
 certaines cartes peu chères rester sans prix. Les lots de cartes, les scellés anglais ou japonais et les articles « Autre »
-ou Random n'en ont jamais.
+ou Random n'en ont jamais : sauf pour Random, on peut écrire la valeur soi-même.
 
 ## Accueil et dashboard
 
