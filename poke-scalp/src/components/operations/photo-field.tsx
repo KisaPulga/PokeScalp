@@ -165,8 +165,23 @@ export function PhotoField({
   return (
     <Field ref={champRef}>
       <div className="flex items-end justify-center gap-6">
-        <Vignette preparation={perso.preparation} url={affichee} legende={dosVisible ? "Avant" : undefined} />
-        {dosVisible && <Vignette preparation={dos.preparation} url={dos.apercu} legende="Dos" />}
+        <Vignette
+          preparation={perso.preparation}
+          url={affichee}
+          legende={dosVisible ? "Avant" : undefined}
+          retirer="Retirer la photo"
+          // La photo du produit, elle, ne se retire pas.
+          onRetirer={disabled || !(perso.presente || value) ? undefined : () => (perso.presente ? perso.retirer() : onChange(null))}
+        />
+        {dosVisible && (
+          <Vignette
+            preparation={dos.preparation}
+            url={dos.apercu}
+            legende="Dos"
+            retirer="Retirer le dos"
+            onRetirer={disabled ? undefined : dos.retirer}
+          />
+        )}
       </div>
       {perso.input}
       <div className="flex flex-wrap justify-center gap-2">
@@ -180,36 +195,19 @@ export function PhotoField({
             Catalogue
           </Button>
         )}
-        {(perso.presente || value) && (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => (perso.presente ? perso.retirer() : onChange(null))}
-            disabled={disabled || perso.preparation}
-          >
-            <XIcon />
-            Retirer
-          </Button>
-        )}
         {dos && !dosVisible && (
           <Button type="button" variant="outline" aria-label="Ajouter le dos" onClick={dos.choisirFichier} disabled={disabled}>
             <PlusIcon />
             Dos
           </Button>
         )}
-      </div>
-      {dosVisible && (
-        <div className="flex flex-wrap justify-center gap-2">
+        {dosVisible && (
           <Button type="button" variant="outline" onClick={dos.choisirFichier} disabled={disabled || dos.preparation}>
             <CameraIcon />
             Changer le dos
           </Button>
-          <Button type="button" variant="ghost" onClick={dos.retirer} disabled={disabled || dos.preparation}>
-            <XIcon />
-            Retirer le dos
-          </Button>
-        </div>
-      )}
+        )}
+      </div>
       {dos?.input}
       {!idSerie && !sansCatalogue && (
         <FieldDescription className="text-center">Choisis la série pour ouvrir le catalogue.</FieldDescription>
@@ -293,7 +291,20 @@ function PhotoChoix({
   );
 }
 
-function Vignette({ preparation, url, legende }: { preparation: boolean; url: string | null; legende?: string }) {
+// onRetirer : croix en haut à droite de la photo.
+function Vignette({
+  preparation,
+  url,
+  legende,
+  retirer,
+  onRetirer,
+}: {
+  preparation: boolean;
+  url: string | null;
+  legende?: string;
+  retirer: string;
+  onRetirer?: () => void;
+}) {
   return (
     <div className="flex shrink-0 flex-col items-center gap-1">
       <div className={cn("relative flex items-center justify-center rounded-xl bg-muted/40", url ? "h-44 w-32" : "h-28 w-20")}>
@@ -303,6 +314,17 @@ function Vignette({ preparation, url, legende }: { preparation: boolean; url: st
           <ArticlePhoto url={url} className="items-center justify-center p-1" />
         ) : (
           <ImageIcon className="size-6 text-muted-foreground" aria-hidden />
+        )}
+        {onRetirer && !preparation && (
+          <button
+            type="button"
+            aria-label={retirer}
+            onClick={onRetirer}
+            // La zone à toucher dépasse la croix, pour le doigt.
+            className="absolute -top-2 -right-2 flex size-7 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-md transition-colors outline-none after:absolute after:-inset-2 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <XIcon className="size-4" />
+          </button>
         )}
       </div>
       {legende && <span className="text-xs text-muted-foreground">{legende}</span>}
