@@ -7,6 +7,7 @@ import {
   LayoutDashboardIcon,
   LockIcon,
   type LucideIcon,
+  MegaphoneIcon,
   MinusIcon,
   PackageIcon,
   PackageOpenIcon,
@@ -134,9 +135,35 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
             Seulement en Collection. Il quitte ton stock, mais reste dans tes dépenses.
           </Point>
         </Points>
+        <div className="flex flex-col gap-2 rounded-lg border border-primary/40 p-3">
+          <p className="flex items-center gap-2 font-medium text-primary">
+            <MegaphoneIcon aria-hidden className="size-4 shrink-0" />
+            Vendre ou annoncer plusieurs articles
+          </p>
+          <p>
+            Appuie sur <Nom>Sélectionner</Nom>, puis touche tes articles. Ensuite, au choix :
+          </p>
+          <ul className="flex list-disc flex-col gap-1 pl-5">
+            <li>
+              <Nom>Créer une annonce</Nom> : mets tes prix souhaités, puis copie le texte pour Facebook ou ailleurs. Tes prix
+              d&apos;achat n&apos;y sont jamais.
+            </li>
+            <li>
+              <Nom>Vendre</Nom> : une date et une source pour tous, un prix par article, puis <Nom>Confirmer</Nom>.
+            </li>
+          </ul>
+          <p className="text-xs">L&apos;annonce ne change rien à ton stock, et l&apos;app ne la garde pas : copie-la avant de quitter.</p>
+        </div>
         <Questions>
           <Question titre="Ajouter les cartes que j'ai tirées">
             Touche <Nom>Ouverts · hors stock</Nom>, puis <Nom>Ajouter les cartes tirées</Nom>.
+          </Question>
+          <Question titre="Le prix souhaité est déjà rempli">
+            C&apos;est ton prix visé, si tu en as mis un sur l&apos;article. Tu peux le changer juste pour l&apos;annonce.
+          </Question>
+          <Question titre="Je me suis trompé dans une vente groupée">
+            Chaque article a sa propre vente dans <Nom>Historique</Nom> : modifie-la, ou supprime-la pour remettre l&apos;article
+            en stock.
           </Question>
         </Questions>
         <Ouvrir href="/stock">Voir mon stock</Ouvrir>
