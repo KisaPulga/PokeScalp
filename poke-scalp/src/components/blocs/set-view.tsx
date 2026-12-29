@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { type CSSProperties, memo, useDeferredValue, useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Loader2Icon, MinusIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
@@ -39,6 +39,22 @@ const FILTRES = [
   { value: "manquantes", label: "Manquantes" },
 ] as const satisfies readonly { value: Filtre; label: string }[];
 
+type Groupe = { cartes: CarteDuSet<LotStock>[]; total: number; possedees: number };
+
+// Cartes dessinées tout de suite en arrivant (de quoi remplir l'écran) ; les autres suivent, sans bloquer la page.
+const PREMIERES_CARTES = 18;
+
+function premieresCartes(groupes: [string, Groupe][]): [string, Groupe][] {
+  let place = PREMIERES_CARTES;
+  return groupes.flatMap(([nom, groupe]) => {
+    const cartes = groupe.cartes.slice(0, Math.max(0, place));
+    place -= cartes.length;
+    return cartes.length > 0 ? [[nom, { ...groupe, cartes }] as [string, Groupe]] : [];
+  });
+}
+
+const nbCartes = (groupes: [string, Groupe][]) => groupes.reduce((n, [, g]) => n + g.cartes.length, 0);
+
 // Toutes les cartes de l'extension : en gris celles qu'on n'a pas, en couleur celles en stock (Scalp ou Collection).
 // Le bouton « + » d'une carte mène au formulaire d'ajout, pré-rempli avec son nom, sa série et sa photo
 // (on y saisit le prix et la date, ou on indique qu'elle sort d'un booster).
@@ -62,16 +78,22 @@ export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; l
   }, [etat, recherche, filtre]);
   // Cartes principales d'abord, puis chaque sous-set sous son titre, avec sa progression.
   const groupes = useMemo(() => {
-    const parSousSet = new Map<string, { cartes: CarteDuSet<LotStock>[]; total: number; possedees: number }>();
+    const parSousSet = new Map<string, Groupe>();
+    const montrees = new Set(visibles);
     for (const c of etat.cartes) {
       const groupe = parSousSet.get(c.sous_set ?? "") ?? { cartes: [], total: 0, possedees: 0 };
       groupe.total++;
       if (c.quantite > 0) groupe.possedees++;
-      if (visibles.includes(c)) groupe.cartes.push(c);
+      if (montrees.has(c)) groupe.cartes.push(c);
       parSousSet.set(c.sous_set ?? "", groupe);
     }
     return [...parSousSet].filter(([, g]) => g.cartes.length > 0);
   }, [etat, visibles]);
+  // En arrivant : les premières cartes, puis toutes. Ensuite, un filtre ou une recherche répond tout de suite et la liste suit.
+  const debut = useMemo(() => premieresCartes(groupes), [groupes]);
+  const affiches = useDeferredValue(groupes, debut);
+  // Place des cartes qui arrivent : un retour en arrière retrouve sa position dans la page.
+  const reste = affiches === debut ? nbCartes(groupes) - nbCartes(debut) : 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -108,18 +130,25 @@ export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; l
         <p className="py-8 text-center text-sm text-muted-foreground">Aucune carte ne correspond.</p>
       ) : (
         <div className="flex flex-col gap-6">
-          {groupes.map(([sousSet, groupe]) => (
+          {affiches.map(([sousSet, groupe]) => (
             <section key={sousSet} aria-label={sousSet || "Cartes de l'extension"} className="flex flex-col gap-3">
               {sousSet && (
                 <Progression libelle={sousSet} possedees={groupe.possedees} total={groupe.total} petite />
               )}
               <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6">
                 {groupe.cartes.map((carte) => (
-                  <CarteSet key={carte.id} carte={carte} idSerie={idSerie} onAchetee={() => setAchetee(carte)} onDetail={() => setDetailId(carte.id)} />
+                  <CarteSet key={carte.id} carte={carte} idSerie={idSerie} onAchetee={setAchetee} onDetail={setDetailId} />
                 ))}
               </ul>
             </section>
           ))}
+          {reste > 0 && (
+            <div
+              aria-hidden
+              style={{ "--reste": reste } as CSSProperties}
+              className="h-[calc(var(--reste)*64px)] sm:h-[calc(var(--reste)*58px)] lg:h-[calc(var(--reste)*42px)]"
+            />
+          )}
         </div>
       )}
       <DetailCarte
@@ -251,7 +280,7 @@ function BadgePrix({ lots }: { lots: LotStock[] }) {
   );
 }
 
-function CarteSet({
+const CarteSet = memo(function CarteSet({
   carte,
   idSerie,
   onAchetee,
@@ -259,8 +288,8 @@ function CarteSet({
 }: {
   carte: CarteDuSet<LotStock>;
   idSerie: string;
-  onAchetee: () => void;
-  onDetail: () => void;
+  onAchetee: (carte: CarteDuSet<LotStock>) => void;
+  onDetail: (id: string) => void;
 }) {
   const [pending, startTransition] = useTransition();
   const possedee = carte.quantite > 0;
@@ -269,7 +298,7 @@ function CarteSet({
 
   const retirer = () => {
     const ajout = carte.lots.find(estAjoutSimple);
-    if (!ajout) return onAchetee();
+    if (!ajout) return onAchetee(carte);
     startTransition(async () => {
       const result = await deleteOperationAction(ajout.id_operation);
       if (!result.ok) {
@@ -316,7 +345,7 @@ function CarteSet({
           {possedee && (
             <button
               type="button"
-              onClick={onDetail}
+              onClick={() => onDetail(carte.id)}
               aria-label={`Voir ${titre}`}
               className="absolute inset-0 cursor-pointer rounded-[4%] outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             />
@@ -371,4 +400,4 @@ function CarteSet({
       </span>
     </li>
   );
-}
+});
