@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LienEnCours } from "@/components/lien-en-cours";
 import { cn } from "@/lib/utils";
-import { ADMIN_NAV_ITEM, NAV_ITEMS, type NavItem, isActivePath } from "@/lib/navigation";
+import { ADMIN_NAV_ITEM, NAV_ITEMS, NOUVEAUTES_ITEM, type NavItem, isActivePath } from "@/lib/navigation";
 
 type NavLinksProps = { onNavigate?: () => void; items?: NavItem[] };
 
@@ -33,18 +33,23 @@ function NavList({ onNavigate, items = NAV_ITEMS, pathname }: NavLinksProps & { 
   );
 }
 
-// Onglet Admin, ajouté seulement pour les administrateurs. Sans props : un composant serveur ne peut pas
-// passer l'icône (une fonction) à un composant client.
-export function AdminNavLink() {
+// Liens hors de la liste. Leur page est fixée ici : un composant serveur ne peut pas passer l'icône (une fonction) à un
+// composant client.
+// Onglet Admin, ajouté seulement pour les administrateurs.
+export const AdminNavLink = () => <LienSeul item={ADMIN_NAV_ITEM} />;
+// Nouveautés, au-dessus de la déconnexion.
+export const NouveautesNavLink = ({ onNavigate }: { onNavigate?: () => void }) => <LienSeul item={NOUVEAUTES_ITEM} onNavigate={onNavigate} />;
+
+function LienSeul(props: { item: NavItem; onNavigate?: () => void }) {
   return (
-    <Suspense fallback={<NavItemLink item={ADMIN_NAV_ITEM} pathname={null} />}>
-      <ActiveNavLink item={ADMIN_NAV_ITEM} />
+    <Suspense fallback={<NavItemLink {...props} pathname={null} />}>
+      <ActiveNavLink {...props} />
     </Suspense>
   );
 }
 
-function ActiveNavLink({ item }: { item: NavItem }) {
-  return <NavItemLink item={item} pathname={usePathname()} />;
+function ActiveNavLink(props: { item: NavItem; onNavigate?: () => void }) {
+  return <NavItemLink {...props} pathname={usePathname()} />;
 }
 
 function NavItemLink({

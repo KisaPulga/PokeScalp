@@ -9,6 +9,7 @@ import {
   UserIcon,
   UsersIcon,
   type LucideIcon,
+  ScrollTextIcon,
 } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
@@ -30,6 +31,9 @@ export const NAV_ITEMS: NavItem[] = [
 const ONGLETS_MOBILE = ["/main", "/stock", "/historique", "/dashboard"];
 export const TAB_ITEMS = NAV_ITEMS.filter((item) => ONGLETS_MOBILE.includes(item.href));
 export const MENU_ITEMS = NAV_ITEMS.filter((item) => !ONGLETS_MOBILE.includes(item.href));
+
+// À part, juste au-dessus de la déconnexion.
+export const NOUVEAUTES_ITEM: NavItem = { href: "/nouveautes", label: "Nouveautés", icon: ScrollTextIcon };
 
 // Onglet affiché seulement aux administrateurs.
 export const ADMIN_NAV_ITEM: NavItem = { href: "/admin", label: "Admin", icon: ShieldCheckIcon };

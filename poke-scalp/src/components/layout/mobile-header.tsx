@@ -4,12 +4,12 @@ import { useState, type ReactNode } from "react";
 import { MENU_ITEMS, NAV_ITEMS } from "@/lib/navigation";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Logo } from "./logo";
-import { NavLinks } from "./nav-links";
+import { NavLinks, NouveautesNavLink } from "./nav-links";
 import { cn } from "@/lib/utils";
 import { NewOperationButton } from "./new-operation-button";
 import { SignOutButton } from "./sign-out-button";
 
-// Barre du haut sur mobile : logo, et à droite le menu burger (Blocs, Amis, Profil, Guide débutant, Admin, déconnexion).
+// Barre du haut sur mobile : logo, et à droite le menu burger (Blocs, Amis, Profil, Guide débutant, Admin, Nouveautés, déconnexion).
 // Les pages courantes sont dans la barre d'onglets du bas (MobileTabBar). Écran très bas (variante `bas`) : cette barre
 // disparaît, et le menu contient aussi l'ajout et toutes les pages.
 // prixRapide : bouton de scan à gauche du menu (rendu côté serveur, seulement si le scan est disponible).
@@ -45,7 +45,8 @@ export function MobileHeader({ adminLink, prixRapide }: { adminLink?: ReactNode;
             {/* le clic sur l'onglet Admin remonte ici : le menu se ferme aussi */}
             <div onClick={() => setOpen(false)}>{adminLink}</div>
           </div>
-          <div className="mt-auto">
+          <div className="mt-auto flex flex-col gap-1">
+            <NouveautesNavLink onNavigate={() => setOpen(false)} />
             <SignOutButton />
           </div>
           {/* Posé exactement sur le bouton du haut, qu'il remplace menu ouvert. Le panneau glisse de 2,5rem en s'ouvrant et
