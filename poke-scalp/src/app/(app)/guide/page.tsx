@@ -26,40 +26,38 @@ import {
   UserIcon,
 } from "lucide-react";
 import {
-  DemoDashboard,
-  DemoOuverture,
-  DemoPrincipe,
-  DemoPrix,
-  DemoPrixVise,
-  DemoRandom,
-  DemoSet,
-} from "@/components/guide/demos";
+  ExempleAjout,
+  ExempleDashboard,
+  ExemplePrix,
+  ExemplePrixVise,
+  ExempleSet,
+  ExempleStock,
+} from "@/components/guide/exemples";
 import { GuidePartie, Nom, Ouvrir, Point, Points, Question, Questions } from "@/components/guide/guide-partie";
 import { PageHeader } from "@/components/layout/page-header";
+import { FluxBadge } from "@/components/operations/operation-badges";
 import { WidgetContenu } from "@/components/widgets/widget-contenu";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
 import { SCANS_PAR_JOUR } from "@/lib/scan";
 
-// Une partie par sujet, avec l'icône du menu : un exemple à toucher, l'essentiel en quelques lignes,
+// Une partie par sujet, avec l'icône du menu : un exemple tiré de l'app, l'essentiel en quelques lignes,
 // et trois questions au plus.
 const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: ReactNode }[] = [
   {
     icone: PlusIcon,
     titre: "Acheter et vendre",
-    resume: "Le principe, en 2 clics",
+    resume: "Le principe, en 3 étapes",
     contenu: (
       <>
-        <DemoPrincipe />
-        <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-lg border border-scalp/40 p-3">
-            <p className="font-medium text-scalp">Scalp</p>
-            <p>Tu achètes pour revendre.</p>
-          </div>
-          <div className="rounded-lg border border-collection/40 p-3">
-            <p className="font-medium text-collection">Collection</p>
-            <p>Tu gardes pour toi.</p>
-          </div>
-        </div>
+        <ExempleAjout />
+        <ul className="flex flex-col gap-2">
+          <li className="flex items-center gap-2">
+            <FluxBadge flux="scalp" /> Tu achètes pour revendre.
+          </li>
+          <li className="flex items-center gap-2">
+            <FluxBadge flux="collection" /> Tu gardes pour toi.
+          </li>
+        </ul>
         <Points>
           <Point icone={PlusIcon} titre="Noter un achat">
             Appuie sur <Nom>+</Nom>, choisis ton article, puis le prix d&apos;un seul.
@@ -123,7 +121,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
     resume: "Tout ce que tu possèdes encore",
     contenu: (
       <>
-        <DemoOuverture />
+        <ExempleStock />
         <Points>
           <Point icone={SearchIcon} titre="Retrouver un article">
             Touche <Nom>Carte</Nom> pour ne voir que les cartes, ou plusieurs boutons à la fois. Rien d&apos;allumé : tu vois
@@ -177,7 +175,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
     resume: "Combien valent tes articles",
     contenu: (
       <>
-        <DemoPrix />
+        <ExemplePrix />
         <Points>
           <Point icone={TagIcon} titre="Le petit prix sous ton prix d'achat">
             <span className="font-medium text-success">Vert</span> : ça vaut plus.{" "}
@@ -215,7 +213,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
     resume: "Savoir quand vendre",
     contenu: (
       <>
-        <DemoPrixVise />
+        <ExemplePrixVise />
         <Points>
           <Point icone={RocketIcon} titre="Choisir ton prix">
             Touche un article dans <Nom>Stock</Nom>, écris ton prix à côté de la fusée, puis <Nom>OK</Nom>.
@@ -244,7 +242,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
     resume: "Complète tes sets de cartes",
     contenu: (
       <>
-        <DemoSet />
+        <ExempleSet />
         <Points>
           <Point icone={PlusIcon} titre="Ajouter une carte">
             Ouvre une extension, onglet <Nom>Set</Nom>, puis appuie sur le <Nom>+</Nom> de la carte.
@@ -274,7 +272,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
     resume: "Tes chiffres et tes opérations",
     contenu: (
       <>
-        <DemoDashboard />
+        <ExempleDashboard />
         <Points>
           <Point icone={TrendingUpIcon} titre="Bénéfice">
             Tes ventes, moins ce que t&apos;avaient coûté les articles vendus.
@@ -324,7 +322,6 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
                 Active <span className="font-medium text-random">Random</span> dans <Nom>Profil</Nom> : un vélo, une console, des
                 vêtements… Ça compte dans ton bénéfice et ton niveau.
               </p>
-              <DemoRandom />
               <p>
                 Pour l&apos;éteindre, supprime d&apos;abord tes opérations Random dans <Nom>Historique</Nom>. Leur bénéfice
                 disparaît aussi.
@@ -346,7 +343,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
 export default function GuidePage() {
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Guide débutant" description="Touche une partie, puis essaie : les exemples ne changent rien à tes données." />
+      <PageHeader title="Guide débutant" description="Touche une partie pour l'ouvrir." />
       <div className="flex flex-col gap-3">
         {PARTIES.map(({ contenu, ...partie }) => (
           <GuidePartie key={partie.titre} {...partie}>

@@ -140,7 +140,7 @@ Le bénéfice total, tous flux confondus, débloque un des 13 niveaux.
   guide.
 - Trois couleurs de fond : bleu nuit, pétrole et violet.
 - Pseudo et mot de passe modifiables à tout moment.
-- Guide intégré, avec des exemples à manipuler qui ne touchent pas aux vraies données.
+- Guide intégré, avec des exemples faits des vrais écrans de l'app.
 - Les opérations de chacun sont privées.
 
 ## Installation et widget iPhone
