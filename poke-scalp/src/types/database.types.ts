@@ -416,6 +416,10 @@ export type Database = {
       retirer_appareil: { Args: { p_endpoint: string }; Returns: undefined };
       scans_restants: { Args: never; Returns: number };
       utiliser_scan: { Args: never; Returns: number };
+      mes_amis: { Args: never; Returns: { id_user: string; pseudo: string; etat: string }[] };
+      demander_ami: { Args: { p_id_user: string }; Returns: boolean };
+      accepter_ami: { Args: { p_id_user: string }; Returns: undefined };
+      retirer_ami: { Args: { p_id_user: string }; Returns: undefined };
       cles_notifications: { Args: { p_jeton: string; p_publique?: string; p_privee?: string }; Returns: Json };
       prix_atteints: { Args: { p_jeton: string }; Returns: Json };
       notifications_envoyees: { Args: { p_jeton: string; p_ids: string[]; p_perimes: string[] }; Returns: undefined };

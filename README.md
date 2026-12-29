@@ -143,7 +143,8 @@ Le bénéfice total, tous flux confondus, débloque un des 13 niveaux.
 - Trois couleurs de fond : bleu nuit, pétrole et violet.
 - Pseudo et mot de passe modifiables à tout moment.
 - Guide intégré, avec des exemples faits des vrais écrans de l'app.
-- Les opérations de chacun sont privées.
+- Amis : on choisit quelqu'un dans la liste des utilisateurs, et il accepte ou refuse la demande.
+- Les opérations de chacun sont privées, même entre amis.
 
 ## Installation et widget iPhone
 
