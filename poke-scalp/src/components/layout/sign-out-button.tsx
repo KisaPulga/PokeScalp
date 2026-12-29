@@ -3,12 +3,14 @@
 import { useFormStatus } from "react-dom";
 import { Loader2Icon, LogOutIcon } from "lucide-react";
 import { oublierParcours } from "@/lib/parcours";
+import { oublierPositions } from "@/lib/position";
 import { abonnementActuel, oublierPlusTard } from "@/lib/notifications";
 import { signOutAction } from "@/server/actions/auth.action";
 
 export function SignOutButton() {
   const oublier = () => {
     oublierParcours();
+    oublierPositions();
     oublierPlusTard();
   };
   return (

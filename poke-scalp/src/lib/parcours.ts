@@ -1,3 +1,5 @@
+import { annoncerPosition } from "./position";
+
 // Chemin suivi dans l'application, pour que « Retour » ramène toujours à la page d'où l'on vient.
 // L'historique du navigateur ne suffit pas : après une modification ou une suppression, l'entrée précédente peut être la
 // page qu'on vient de quitter, une autre page de la même liste, ou même un autre site.
@@ -75,6 +77,7 @@ export function pagePrecedente(): string | null {
 let retourAttendu: string | null = null;
 export function annoncerRetour(url: string | null) {
   retourAttendu = url;
+  annoncerPosition(url !== null);
 }
 export function consommerRetour(url: string): boolean {
   const attendu = retourAttendu !== null && chemin(retourAttendu) === chemin(url);

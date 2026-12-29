@@ -109,7 +109,7 @@ export const CarteSet = memo(function CarteSet({
             <span className="pointer-events-none absolute inset-x-1 top-1 flex flex-wrap items-start justify-between gap-1">
               <BadgePrix lots={carte.lots} />
               {carte.quantite > 1 && (
-                <span className="rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums">
+                <span className="rounded-full fond-or px-1.5 text-xs font-semibold text-primary-foreground tabular-nums">
                   ×{carte.quantite}
                 </span>
               )}
@@ -131,7 +131,7 @@ export const CarteSet = memo(function CarteSet({
             retour: `/blocs/${idSerie}?flux=set`,
           })}
           aria-label={`Ajouter ${titre}`}
-          className={cn(buttonVariants({ size: "icon" }), "absolute right-1 bottom-1 rounded-full shadow-md")}
+          className={cn(buttonVariants({ variant: "or", size: "icon" }), "absolute right-1 bottom-1 rounded-full shadow-md")}
         >
           <PlusIcon />
         </Link>
