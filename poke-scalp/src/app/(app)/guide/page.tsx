@@ -63,7 +63,8 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
             Appuie sur <Nom>+</Nom>, choisis ton article, puis le prix d&apos;un seul.
           </Point>
           <Point icone={ShoppingCartIcon} titre="Noter une vente">
-            Touche l&apos;article dans <Nom>Stock</Nom>, puis <Nom>Vendre</Nom>. Ton bénéfice se calcule tout seul.
+            Touche l&apos;article dans <Nom>Stock</Nom>, puis <Nom>Vendre</Nom>. Mets le prix, la date et où tu l&apos;as
+            vendu : ton achat est déjà relié et ton bénéfice s&apos;affiche tout de suite.
           </Point>
         </Points>
         <div className="flex flex-col gap-2 rounded-lg border border-primary/40 p-3">
@@ -94,8 +95,19 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
           <Question titre="Mon produit n'existe pas">
             Appuie sur <Nom>Nouveau produit</Nom>, au-dessus du champ.
           </Question>
+          <Question titre="J'ai acheté le même article plusieurs fois">
+            Quand tu le vends, allume l&apos;achat que tu veux vendre : l&apos;autre s&apos;éteint. Si tu en vends plusieurs à la
+            fois, change la quantité, puis choisis autant d&apos;articles dans tes achats.
+          </Question>
+          <Question titre="Je vends une carte tirée d'un booster">
+            Son prix calculé s&apos;affiche pour info, mais il n&apos;est pas retiré de ton bénéfice : il est déjà compté dans tes
+            coffrets ouverts. Seul le prix de la gradation est retiré, si tu l&apos;as fait grader.
+          </Question>
+          <Question titre="Je vends un article que je n'ai jamais noté">
+            Passe par <Nom>+</Nom>, puis <Nom>Vente</Nom>. Sans achat relié, tout le prix de vente compte en bénéfice.
+          </Question>
           <Question titre="Aucun achat n'est proposé pour ma vente">
-            Tout doit être pareil qu&apos;à l&apos;achat : Scalp ou Collection, le produit, la série et la langue. La vente ne
+            Avec <Nom>+</Nom>, tout doit être pareil qu&apos;à l&apos;achat : Scalp ou Collection, le produit, la série et la langue. La vente ne
             peut pas être datée avant l&apos;achat.
           </Question>
         </Questions>
