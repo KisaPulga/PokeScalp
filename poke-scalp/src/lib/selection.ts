@@ -3,6 +3,7 @@ import { type Lien, arrondi, proposerFifo } from "./fifo";
 import { libelleGradation } from "./gradation";
 import { TYPE_AUTRE, TYPE_RANDOM } from "./labels";
 import { LANGUE_LABEL } from "./langue";
+import { numeroCourt } from "./set";
 import { type LigneStock, type LotStock, coutUnitaire, grouperStock } from "./stock";
 
 // Tuiles choisies : clé de la ligne -> ses achats, tels qu'affichés au moment du choix.
@@ -40,17 +41,29 @@ export const coutAffiche = (vendus: Vendus): number =>
 export const coutPaye = (vendus: Vendus): number =>
   arrondi(vendus.reduce((s, v) => s + v.quantite * v.lot.prix_unitaire, 0));
 
-export type ArticleAnnonce = { ligne: LigneStock; quantite: number; prix: number };
+// imprime : numéro écrit sur la carte (121/088) ; catalogue : celui qui est dans le nom de l'article (121).
+export type NumeroCarte = { imprime: string; catalogue: string };
+export type ArticleAnnonce = { ligne: LigneStock; quantite: number; prix: number; numero?: NumeroCarte | null };
+
+// « Miaouss-ex 121 Gradée » -> « Miaouss-ex Gradée » : le numéro est écrit juste après, en entier.
+function nomSansNumero(nom: string, { imprime, catalogue }: NumeroCarte): string {
+  const mots = nom.split(/\s+/);
+  const i = mots.findLastIndex((m) => [imprime, catalogue].some((n) => numeroCourt(m) === numeroCourt(n)));
+  return i > 0 ? mots.toSpliced(i, 1).join(" ") : nom;
+}
 
 // 15 -> « 15 € », 12.5 -> « 12,50 € » (espaces simples : le texte est collé dans d'autres applications).
 function prixTexte(prix: number): string {
   return `${Number.isInteger(prix) ? prix : prix.toFixed(2).replace(".", ",")} €`;
 }
 
-function ligneAnnonce({ ligne, quantite, prix }: ArticleAnnonce): string {
+function ligneAnnonce({ ligne, quantite, prix, numero }: ArticleAnnonce): string {
   const gradation = libelleGradation(ligne);
   const sansLangue = ligne.type_libelle === TYPE_RANDOM || ligne.type_libelle === TYPE_AUTRE;
-  const infos = [ligne.nom, !sansLangue && LANGUE_LABEL[ligne.langue], gradation && `Gradée ${gradation}`].filter(Boolean).join(" - ");
+  const nom = numero ? nomSansNumero(ligne.nom, numero) : ligne.nom;
+  const infos = [nom, numero?.imprime, !sansLangue && LANGUE_LABEL[ligne.langue], gradation && `Gradée ${gradation}`]
+    .filter(Boolean)
+    .join(" - ");
   return quantite > 1
     ? `• ${infos} (x${quantite}) : ${prixTexte(arrondi(prix * quantite))} (${prixTexte(prix)} l'unité)`
     : `• ${infos} : ${prixTexte(prix)}`;
@@ -66,10 +79,7 @@ export function texteAnnonce(articles: ArticleAnnonce[]): string {
   );
   return [
     "Bonjour, j'aimerais mettre tous ces items en vente.",
-    ...groupes.map(([serie, liste]) => {
-      const nom = serie || "Autres articles";
-      return [nom.toUpperCase(), ...liste.map(ligneAnnonce), `Total ${nom} : ${prixTexte(total(liste))}`].join("\n");
-    }),
+    ...groupes.map(([serie, liste]) => [(serie || "Autres articles").toUpperCase(), ...liste.map(ligneAnnonce)].join("\n")),
     `TOTAL : ${prixTexte(total(articles))}`,
     "Contactez-moi en message privé.",
   ].join("\n\n");

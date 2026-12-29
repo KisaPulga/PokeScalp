@@ -1,17 +1,52 @@
 "use client";
 
-import { useState } from "react";
-import { CopyIcon, FileTextIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CopyIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { achatsVendus, texteAnnonce } from "@/lib/selection";
+import { type NumeroCarte, achatsVendus, texteAnnonce } from "@/lib/selection";
 import type { LigneStock } from "@/lib/stock";
+import { numerosCartesAction } from "@/server/actions/photo.action";
 import { LigneArticle } from "./ligne-article";
 
 const prixValide = (prix: number) => Number.isFinite(prix) && prix > 0;
 
-// Annonce des articles choisis : un prix souhaité par article, puis le texte à copier ou à garder en fichier.
+// Numéros écrits sur les cartes (clé de la ligne -> numéro), ou null tant qu'ils ne sont pas lus.
+function useNumeros(lignes: LigneStock[]): Record<string, NumeroCarte | null> | null {
+  const [numeros, setNumeros] = useState<Record<string, NumeroCarte | null> | null>(null);
+  // Les articles ne changent pas tant que la fenêtre est ouverte.
+  const [cartes] = useState(() =>
+    lignes.flatMap((l) =>
+      l.type_libelle === "Carte" && l.id_serie
+        ? [
+            {
+              cle: l.cle,
+              id_serie: l.id_serie,
+              langue: l.langue,
+              nom_libre: l.nom_libre,
+              image_catalogue: l.lots.find((lot) => lot.image_catalogue)?.image_catalogue ?? null,
+            },
+          ]
+        : []
+    )
+  );
+  useEffect(() => {
+    let actif = true;
+    const lire = async () => {
+      // Numéros indisponibles : l'annonce garde les noms tels quels.
+      const res = cartes.length > 0 ? await numerosCartesAction(cartes).catch(() => null) : null;
+      if (actif) setNumeros(res?.ok ? Object.fromEntries(cartes.map((c, i) => [c.cle, res.data[i]])) : {});
+    };
+    void lire();
+    return () => {
+      actif = false;
+    };
+  }, [cartes]);
+  return numeros;
+}
+
+// Annonce des articles choisis : un prix souhaité par article, puis le texte à copier.
 export function Annonce({
   lignes,
   quantites,
@@ -27,44 +62,25 @@ export function Annonce({
 }) {
   // Copie demandée alors qu'il manque des prix : ils sont signalés.
   const [verifie, setVerifie] = useState(false);
+  const numeros = useNumeros(lignes);
   const complet = lignes.every((l) => prixValide(prix(l)));
-  const texte = complet
-    ? texteAnnonce(lignes.map((ligne) => ({ ligne, quantite: quantites(ligne), prix: prix(ligne) })))
-    : null;
+  const texte =
+    complet && numeros
+      ? texteAnnonce(lignes.map((ligne) => ({ ligne, quantite: quantites(ligne), prix: prix(ligne), numero: numeros[ligne.cle] })))
+      : null;
 
-  const exiger = () => {
+  const copier = async () => {
     if (texte === null) {
       setVerifie(true);
       toast.error("Mets un prix souhaité à chaque article");
+      return;
     }
-    return texte;
-  };
-  const copier = async () => {
-    const annonce = exiger();
-    if (annonce === null) return;
     try {
-      await navigator.clipboard.writeText(annonce);
+      await navigator.clipboard.writeText(texte);
       toast.success("Annonce copiée");
     } catch {
       toast.error("Copie impossible : sélectionne le texte à la main");
     }
-  };
-  const enregistrer = async () => {
-    const annonce = exiger();
-    if (annonce === null) return;
-    const fichier = new File([annonce], "annonce.txt", { type: "text/plain" });
-    // Téléphone : la feuille de partage permet d'enregistrer le fichier ou de l'envoyer directement.
-    if (window.matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [fichier] })) {
-      // Partage annulé : rien à signaler.
-      await navigator.share({ files: [fichier] }).catch(() => {});
-      return;
-    }
-    const url = URL.createObjectURL(fichier);
-    const lien = document.createElement("a");
-    lien.href = url;
-    lien.download = fichier.name;
-    lien.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (
@@ -100,11 +116,7 @@ export function Annonce({
         )}
       </div>
       <DialogFooter className="flex-row">
-        <Button type="button" variant="outline" size="lg" className="h-11 flex-1 md:h-9" onClick={enregistrer}>
-          <FileTextIcon />
-          Fichier
-        </Button>
-        <Button type="button" size="lg" className="h-11 flex-1 md:h-9" onClick={copier}>
+        <Button type="button" size="lg" className="h-11 flex-1 md:h-9" disabled={numeros === null} onClick={copier}>
           <CopyIcon />
           Copier le texte
         </Button>
