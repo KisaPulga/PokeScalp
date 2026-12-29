@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { AdminNav } from "@/components/layout/admin-nav";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { BoutonPrixRapide } from "@/components/layout/bouton-prix-rapide";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { PositionPage } from "@/components/layout/position-page";
@@ -15,6 +16,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileHeader
+          prixRapide={
+            <Suspense fallback={null}>
+              <BoutonPrixRapide />
+            </Suspense>
+          }
           adminLink={
             <Suspense fallback={null}>
               <AdminNav />

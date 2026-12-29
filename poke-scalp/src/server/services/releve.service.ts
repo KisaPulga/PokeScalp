@@ -1,5 +1,4 @@
 import "server-only";
-import { z } from "zod";
 import type { PhotoCatalogue } from "@/lib/photo";
 import { trouverCarte } from "@/lib/set";
 import {
@@ -19,6 +18,7 @@ import type { Json } from "@/types/database.types";
 import { throwIfDbError } from "../error";
 import { coteRepository } from "../repositories/cote.repository";
 import { cartesDeSerie } from "./photo.service";
+import { type SetsJaponais, tendanceService } from "./tendance.service";
 
 // Relevé des prix du marché, lancé par /api/cotes (tous les matins) ou par un admin. Tout est gratuit, donc compté :
 // - TCGdex (toutes les cartes) : la tendance toutes langues, sans limite de nombre ;
@@ -61,37 +61,6 @@ async function parGroupes<T>(liste: T[], ensemble: number, faire: (element: T) =
 
 // ---------- TCGdex ----------
 
-const carteTcgdexSchema = z.object({
-  name: z.string(),
-  pricing: z
-    .object({
-      cardmarket: z
-        .object({ updated: z.string(), unit: z.string(), trend: z.number().nullish(), "trend-holo": z.number().nullish() })
-        .nullish(),
-    })
-    .nullish(),
-});
-const setJaponaisSchema = z.object({ id: z.string(), cards: z.array(z.object({ id: z.string(), localId: z.string() })) });
-
-async function lireTcgdex(chemin: string): Promise<unknown | null> {
-  try {
-    const res = await fetch(`https://api.tcgdex.net/v2/${chemin}`, { signal: AbortSignal.timeout(10_000) });
-    return res.ok ? await res.json() : null;
-  } catch {
-    return null;
-  }
-}
-
-// Identifiant TCGdex d'une carte japonaise : même code d'extension et même numéro.
-async function idJaponais(article: ArticleACoter, carte: PhotoCatalogue, sets: Map<string, Promise<unknown | null>>) {
-  const code = article.serie?.code;
-  if (!code || !carte.numero) return null;
-  if (!sets.has(code)) sets.set(code, lireTcgdex(`ja/sets/${encodeURIComponent(code)}`));
-  const set = setJaponaisSchema.safeParse(await sets.get(code));
-  const numero = numeroValo(carte.numero);
-  return (set.success && set.data.cards.find((c) => numeroValo(c.localId) === numero)?.id) || null;
-}
-
 // Carte du catalogue de l'app correspondant à chaque article (cle -> carte), une seule lecture par extension et langue.
 async function reconnaitre(articles: ArticleACoter[]): Promise<Map<string, PhotoCatalogue>> {
   const groupes = new Map<string, ArticleACoter[]>();
@@ -113,33 +82,22 @@ async function reconnaitre(articles: ArticleACoter[]): Promise<Map<string, Photo
 
 async function releverTcgdex(articles: ArticleACoter[], cartes: Map<string, PhotoCatalogue>): Promise<CoteAEcrire[]> {
   const cotes: CoteAEcrire[] = [];
-  const sets = new Map<string, Promise<unknown | null>>();
+  const sets: SetsJaponais = new Map();
   await parGroupes(
     articles.filter((a) => a.type === "Carte" && age(a.tcgdex_releve_le) > FRAICHEUR_MS),
     8,
     async (a) => {
       const carte = cartes.get(a.cle);
-      const id =
-        a.id_tcgdex ??
-        (!carte
-          ? null
-          : a.langue === "ja"
-            ? await idJaponais(a, carte, sets)
-            : // Une carte venue de TCGplayer (extension absente de TCGdex) n'a qu'un numéro.
-              carte.id.includes("-")
-              ? carte.id
-              : null);
+      const id = a.id_tcgdex ?? (carte ? await tendanceService.idTcgdex(carte, a.langue, a.serie?.code, sets) : null);
       if (!id) return;
-      const lue = carteTcgdexSchema.safeParse(await lireTcgdex(`${a.langue}/cards/${encodeURIComponent(id)}`));
-      if (!lue.success) return;
-      const cm = lue.data.pricing?.cardmarket;
-      const tendance = cm?.unit === "EUR" ? cm.trend || cm["trend-holo"] || null : null;
+      const lue = await tendanceService.lire(id, a.langue);
+      if (!lue) return;
       cotes.push({
         cle: a.cle,
         id_tcgdex: id,
-        nom_trouve: lue.data.name,
+        nom_trouve: lue.nom,
         tcgdex_releve_le: new Date().toISOString(),
-        ...(tendance ? { tendance, tendance_date: cm!.updated.slice(0, 10) } : {}),
+        ...(lue.prix ? { tendance: lue.prix, tendance_date: lue.date } : {}),
       });
     }
   );
