@@ -16,7 +16,7 @@ import { nomDeCarte } from "@/lib/photo";
 import { etatDuSet } from "@/lib/set";
 import { type LotStock, peutOuvrir } from "@/lib/stock";
 import { type Ouverture, calculBooster, estTiree } from "@/lib/prix-booster";
-import type { AchatsDisponiblesInput, ListeFiltres, LienOuvertureInput, OperationValues, OuvertureInput, SetCompletInput } from "@/schemas/operation.schema";
+import type { AchatsDisponiblesInput, ListeFiltres, LienOuvertureInput, OperationValues, OuvertureInput, SetCompletInput, VentesInput } from "@/schemas/operation.schema";
 import type { Views } from "@/types/database.types";
 
 export type OperationDetail = Views<"operation_detail">;
@@ -352,6 +352,13 @@ export const operationService = {
     const { data, error } = await operationRepository.getLiensDeVente(idVente);
     throwIfDbError(error);
     return data ?? [];
+  },
+
+  // Plusieurs ventes d'un coup, en une seule transaction. Renvoie leur nombre.
+  async vendre({ id_source, date_operation, ventes }: VentesInput): Promise<number> {
+    const { data, error } = await operationRepository.enregistrerVentes(id_source, date_operation, ventes);
+    throwIfDbError(error);
+    return data ?? 0;
   },
 
   async achatsDisponibles(input: AchatsDisponiblesInput): Promise<AchatDisponible[]> {

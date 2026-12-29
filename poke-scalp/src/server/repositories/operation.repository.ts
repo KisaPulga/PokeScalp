@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { toutesLesLignes } from "./pagination";
-import type { Database, Enums, TablesInsert, TablesUpdate } from "@/types/database.types";
+import type { Database, Enums, Json, TablesInsert, TablesUpdate } from "@/types/database.types";
 
 type VenteArgs = Database["public"]["Functions"]["enregistrer_vente"]["Args"];
 
@@ -192,6 +192,11 @@ export const operationRepository = {
   async enregistrerVente(args: VenteArgs) {
     const supabase = await createClient();
     return supabase.rpc("enregistrer_vente", args);
+  },
+
+  async enregistrerVentes(idSource: string, date: string, ventes: Json) {
+    const supabase = await createClient();
+    return supabase.rpc("enregistrer_ventes", { p_id_source: idSource, p_date_operation: date, p_ventes: ventes });
   },
 
   // Articles ouverts de la Collection, le plus récent d'abord.

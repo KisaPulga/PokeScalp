@@ -17,6 +17,12 @@ export const lienSchema = z.object({
   quantite: z.number().int().min(1),
 });
 
+const prixSchema = z
+  .number({ error: "Indique un prix" })
+  .min(0, "Le prix ne peut pas être négatif")
+  .max(99_999_999.99, "Prix trop grand")
+  .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "2 décimales maximum");
+
 // Formulaire d'ajout / de modification d'une opération.
 // Pour un achat, `liens` est ignoré.
 export const operationSchema = z
@@ -48,11 +54,7 @@ export const operationSchema = z
       .int("Nombre entier attendu")
       .min(1, "Au moins 1")
       .max(100_000, "Quantité trop grande"),
-    prix_unitaire: z
-      .number({ error: "Indique un prix" })
-      .min(0, "Le prix ne peut pas être négatif")
-      .max(99_999_999.99, "Prix trop grand")
-      .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "2 décimales maximum"),
+    prix_unitaire: prixSchema,
     // Achat d'une carte gradée : prix de la gradation, ajouté au prix unitaire à l'enregistrement.
     prix_gradation: z
       .number({ error: "Indique le prix de la gradation (0 si aucun)" })
@@ -87,6 +89,24 @@ export const operationSchema = z
 
 export type OperationInput = z.input<typeof operationSchema>;
 export type OperationValues = z.output<typeof operationSchema>;
+
+// Vente de plusieurs articles du stock d'un coup : même date et même source, une vente par article.
+export const MAX_SELECTION = 100;
+export const ventesSchema = z
+  .object({
+    date_operation: z.iso.date("Date invalide"),
+    id_source: z.uuid({ error: "Choisis une source" }),
+    ventes: z
+      .array(z.object({ prix_unitaire: prixSchema, liens: z.array(lienSchema).min(1).max(500) }))
+      .min(1, "Aucun article à vendre")
+      .max(MAX_SELECTION, `${MAX_SELECTION} articles maximum à la fois`),
+  })
+  .refine(({ ventes }) => {
+    const ids = ventes.flatMap((v) => v.liens.map((l) => l.id_operation_achat));
+    return new Set(ids).size === ids.length;
+  }, "Un achat est lié deux fois");
+
+export type VentesInput = z.input<typeof ventesSchema>;
 
 // Recherche des achats qu'une vente peut utiliser.
 export const achatsDisponiblesSchema = z.object({

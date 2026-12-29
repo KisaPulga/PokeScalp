@@ -17,7 +17,7 @@ export type AchatDisponible = {
 
 // FIFO : on prend dans les achats les plus anciens d'abord, jusqu'à couvrir la quantité vendue.
 // `achats` doit être trié du plus ancien au plus récent.
-export function proposerFifo(achats: AchatDisponible[], quantite: number): Lien[] {
+export function proposerFifo(achats: Pick<AchatDisponible, "id_operation" | "disponible">[], quantite: number): Lien[] {
   const liens: Lien[] = [];
   let reste = Math.max(0, Math.floor(quantite));
   for (const achat of achats) {

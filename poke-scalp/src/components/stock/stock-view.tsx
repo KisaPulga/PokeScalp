@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDownIcon, PackageIcon, PackageOpenIcon, RocketIcon, SearchIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, PackageIcon, PackageOpenIcon, RocketIcon, SearchIcon, XIcon } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Drapeau } from "@/components/drapeau";
 import { ArticlePhoto } from "@/components/article-photo";
@@ -28,10 +30,14 @@ import {
 } from "@/lib/stock";
 import { atteintsDAbord, lignesVisees, prixVise } from "@/lib/prix-vise";
 import type { InfosManquantes } from "@/lib/info-manquante";
+import { type Selection, basculer } from "@/lib/selection";
 import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { SetView } from "@/components/blocs/set-view";
 import type { PhotoCatalogue } from "@/lib/photo";
+import type { SelectOption } from "@/components/forms/select-field";
+import { MAX_SELECTION } from "@/schemas/operation.schema";
+import { SelectionStock } from "./selection/selection-stock";
 import { IconeInfoManquante } from "./info-manquante";
 import { OuvertsDialog } from "./ouverts-dialog";
 import { LignePrixVise } from "./prix-vise";
@@ -52,6 +58,7 @@ const OPTIONS_AVEC_SET: { value: OngletStock; label: string }[] = [
 export function StockView({
   lots,
   infos,
+  sources,
   fluxInitial,
   randomActif = false,
   chemin = "/stock",
@@ -62,6 +69,8 @@ export function StockView({
   lots: LotStock[];
   // Articles auxquels il manque une info pour chercher leur prix (arrive après la page).
   infos: Promise<InfosManquantes>;
+  // Sources proposées pour une vente groupée (arrivent après la page).
+  sources: Promise<SelectOption[]>;
   fluxInitial: OngletStock;
   // Onglet Random (option du profil).
   randomActif?: boolean;
@@ -84,6 +93,8 @@ export function StockView({
   const [voirOuverts, setVoirOuverts] = useState(ouvertsInitial);
   const [viseActif, setViseActif] = useState(viseInitial);
   const [tri, setTri] = useTriStock();
+  // Articles choisis (null : on ne sélectionne pas). Gardés en changeant de filtre ou de recherche.
+  const [selection, setSelection] = useState<Selection | null>(null);
 
   const types = useMemo(() => typesPresents(lots), [lots]);
   // Onglet Random : un seul type, donc pas de boutons de types.
@@ -142,6 +153,19 @@ export function StockView({
   };
   const basculerType = (type: string) =>
     setTypesChoisis((c) => (c.includes(type) ? c.filter((t) => t !== type) : [...c, type]));
+
+  // Toucher une tuile : la choisir pendant une sélection, sinon ouvrir son détail.
+  const toucher = (ligne: LigneStock) => {
+    if (!selection) {
+      setDetailCle(ligne.cle);
+      return;
+    }
+    if (selection.size >= MAX_SELECTION && !selection.has(ligne.cle)) {
+      toast.error(`${MAX_SELECTION} articles maximum à la fois`);
+      return;
+    }
+    setSelection(basculer(selection, ligne));
+  };
 
   const onglets = avecSet ? (
     <SegmentedControl label="Flux" options={OPTIONS_AVEC_SET} value={onglet} onChange={changerFlux} />
@@ -232,6 +256,16 @@ export function StockView({
         <StatCard label="Articles en stock" value={String(quantite + (seulementVises ? 0 : setSeul))} hint={setSeul > 0 && !seulementVises ? `dont ${setSeul} dans le set` : undefined} />
       </div>
 
+      {(lignes.length > 0 || selection) && (
+        <div className="flex min-h-9 items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">{selection && "Touche les articles à sélectionner."}</p>
+          <Button type="button" variant="outline" size="lg" className="shrink-0" onClick={() => setSelection(selection ? null : new Map())}>
+            {selection ? <XIcon /> : <CheckIcon />}
+            {selection ? "Annuler" : "Sélectionner"}
+          </Button>
+        </div>
+      )}
+
       {rien && setSeul > 0 && !seulementVises ? (
         <EmptyState icon={PackageIcon} title="Tes cartes sont dans le set" description="Ouvre l'onglet « Set » pour les voir." />
       ) : rien ? (
@@ -243,7 +277,9 @@ export function StockView({
               <button
                 type="button"
                 onClick={() => setVoirOuverts(true)}
-                className="flex h-full w-full flex-col rounded-xl border border-dashed border-border p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                // Déjà ouverts : rien à vendre.
+                disabled={selection !== null}
+                className="flex h-full w-full flex-col rounded-xl border border-dashed border-border p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="truncate text-xs text-muted-foreground">Ouverts · hors stock</span>
@@ -293,7 +329,7 @@ export function StockView({
             </li>
           )}
           {(regroupees ? regroupees.autres : lignes).map((ligne) => (
-            <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecReste={seulementVises} avecFlux={flux === "tout"} onClick={() => setDetailCle(ligne.cle)} />
+            <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecReste={seulementVises} avecFlux={flux === "tout"} choisi={selection?.has(ligne.cle)} onClick={() => toucher(ligne)} />
           ))}
         </ul>
       )}
@@ -303,12 +339,13 @@ export function StockView({
           <h3 className="text-sm font-semibold text-muted-foreground">Cartes</h3>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {regroupees.cartes.map((ligne) => (
-              <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecFlux={flux === "tout"} onClick={() => setDetailCle(ligne.cle)} />
+              <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecFlux={flux === "tout"} choisi={selection?.has(ligne.cle)} onClick={() => toucher(ligne)} />
             ))}
           </ul>
         </section>
       )}
 
+      {selection && <SelectionStock lots={lots} selection={selection} sources={sources} onFin={() => setSelection(null)} />}
       <StockDetailDialog infos={infos} ligne={detail} onClose={() => setDetailCle(null)} retour={retour} />
       <OuvertsDialog
         open={voirOuverts}
@@ -337,6 +374,7 @@ function LigneTuile({
   infos,
   avecFlux,
   avecReste = false,
+  choisi,
   onClick,
 }: {
   ligne: LigneStock;
@@ -344,6 +382,8 @@ function LigneTuile({
   avecFlux: boolean;
   // Ce qu'il manque pour atteindre le prix visé.
   avecReste?: boolean;
+  // Pendant une sélection : la tuile est choisie, ou pas (undefined : pas de sélection en cours).
+  choisi?: boolean;
   onClick: () => void;
 }) {
   const marche = valeurMarche(ligne);
@@ -355,13 +395,26 @@ function LigneTuile({
       <button
         type="button"
         onClick={onClick}
+        aria-pressed={choisi}
         className={cn(
           "relative flex h-full w-full flex-col rounded-xl border px-3 pt-[15px] pb-[9px] text-left transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
           atteint
             ? "tuile-or border-or-vif text-primary-foreground hover:brightness-105 [&_[data-slot=badge]]:border-primary-foreground/50 [&_[data-slot=badge]]:text-primary-foreground"
-            : "border-border bg-card hover:border-primary/40 hover:bg-muted/40"
+            : "border-border bg-card hover:border-primary/40 hover:bg-muted/40",
+          choisi && "border-primary ring-2 ring-primary"
         )}
       >
+        {choisi !== undefined && (
+          <span
+            aria-hidden
+            className={cn(
+              "absolute -top-2 -left-2 z-10 flex size-6 items-center justify-center rounded-full border-2",
+              choisi ? "border-background bg-primary text-primary-foreground" : "border-muted-foreground bg-background"
+            )}
+          >
+            {choisi && <CheckIcon className="size-3.5" strokeWidth={3} />}
+          </span>
+        )}
         {/* Date d'achat dans la marge du haut : elle ne prend aucune place, la tuile garde sa taille. */}
         <span className={cn("absolute top-[3px] right-3 text-[0.625rem] leading-none tabular-nums", discret)}>
           <span className="sr-only">Acheté le </span>
