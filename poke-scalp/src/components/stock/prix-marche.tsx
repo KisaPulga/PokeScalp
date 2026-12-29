@@ -14,15 +14,14 @@ import { cn } from "@/lib/utils";
 import { estimerAction } from "@/server/actions/cote.action";
 
 // Prix du marché d'un article, dans sa fenêtre de détail : annonce française la moins chère, tendance toutes langues
-// et ventes eBay, en vert au-dessus du prix d'achat et en rouge en dessous. Carte gradée : valeur saisie à la main.
+// et ventes eBay, en vert au-dessus du prix d'achat et en rouge en dessous. Carte gradée, ou article
+// sans prix en ligne : valeur saisie à la main.
 export function PrixMarche({ ligne }: { ligne: LigneStock }) {
-  if (ligne.id_gradation !== null) return <Estimation key={ligne.cle} ligne={ligne} />;
+  // Random n'a pas de prix du marché.
+  if (ligne.flux === "random") return null;
   const cote = coteDeLigne(ligne);
-  if (!cote) {
-    // Autre et Random n'ont pas de prix du marché.
-    if (!["Carte", "Scellé", "Booster"].includes(ligne.type_libelle)) return null;
-    return <p className="text-xs text-muted-foreground">Pas encore de prix du marché.</p>;
-  }
+  // Un prix trouvé en ligne plus tard remplace la valeur écrite à la main.
+  if (ligne.id_gradation !== null || !cote || cote.prix === null) return <Estimation key={ligne.cle} ligne={ligne} />;
   const lignes = [
     // L'annonce française n'a de sens que pour un article français. Remplacée par la tendance, elle est trop ancienne.
     ...(ligne.langue === "fr" && (cote.prix_fr === null || retientFr(cote)) ? [{ nom: "Annonce FR la moins chère", prix: cote.prix_fr, precision: null }] : []),
@@ -91,9 +90,14 @@ function Estimation({ ligne }: { ligne: LigneStock }) {
   const nom = ligne.nom.replace(/grad[ée]e?/gi, "").trim();
   const ventes = `https://www.ebay.fr/sch/i.html?${new URLSearchParams({ _nkw: `${nom} ${gradation ?? ""}`.trim(), LH_Sold: "1", LH_Complete: "1" })}`;
 
+  const gradee = ligne.id_gradation !== null;
+
   const enregistrer = () => {
-    const valeur = Number(saisie.replace(/\s/g, "").replace(",", "."));
-    if (!saisie.trim() || !Number.isFinite(valeur)) {
+    const texte = saisie.replace(/\s/g, "").replace(",", ".");
+    // Sans gradation, vider le champ efface la valeur.
+    const effacer = !texte && !gradee && actuelle !== null;
+    const valeur = effacer ? null : Number(texte);
+    if ((!texte && !effacer) || !Number.isFinite(valeur ?? 0)) {
       toast.error("Montant invalide");
       return;
     }
@@ -106,7 +110,7 @@ function Estimation({ ligne }: { ligne: LigneStock }) {
           return;
         }
       }
-      toast.success("Valeur enregistrée");
+      toast.success(effacer ? "Valeur effacée" : "Valeur enregistrée");
     });
   };
 
@@ -118,6 +122,7 @@ function Estimation({ ligne }: { ligne: LigneStock }) {
         enregistrer();
       }}
     >
+      {!gradee && actuelle === null && <p className="text-xs text-muted-foreground">Pas de prix en ligne. Écris le tien :</p>}
       <label className="flex flex-col gap-1 text-xs text-muted-foreground">
         {ligne.quantite > 1 ? "Valeur estimée à l'unité (€)" : "Valeur estimée (€)"}
         <span className="flex gap-2">

@@ -42,7 +42,8 @@ export function StockDetailDialog({
   const booster = tirees.find((lot) => lot.booster !== null)?.booster ?? null;
   return (
     <Dialog open={ligne !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      {/* grid-cols-1 : le contenu ne dépasse pas de la fenêtre sur un petit téléphone. */}
+      <DialogContent className="grid-cols-1">
         {ligne && (
           <>
             <DialogHeader>

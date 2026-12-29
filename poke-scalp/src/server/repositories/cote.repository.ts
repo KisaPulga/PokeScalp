@@ -15,9 +15,10 @@ export const coteRepository = {
     return toutesLesLignes((from, to) => supabase.rpc("valeur_collection").range(from, to));
   },
 
-  // Une estimation par jour : la même journée, la nouvelle remplace l'ancienne.
-  async estimer(id_operation: string, valeur: number, jour: string) {
+  // Une estimation par jour : la même journée, la nouvelle remplace l'ancienne. null : elles sont toutes effacées.
+  async estimer(id_operation: string, valeur: number | null, jour: string) {
     const supabase = await createClient();
+    if (valeur === null) return supabase.from("estimation").delete().eq("id_operation", id_operation);
     return supabase.from("estimation").upsert({ id_operation, valeur, jour });
   },
 

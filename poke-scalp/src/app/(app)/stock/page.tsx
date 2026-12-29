@@ -9,12 +9,16 @@ import { requireUser } from "@/server/services/user.service";
 
 export default function StockPage({ searchParams }: PageProps<"/stock">) {
   return (
-    <>
-      <PageHeader title="Stock" />
-      <Suspense fallback={<ListeSkeleton lignes={3} />}>
-        <Stock searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense
+      fallback={
+        <>
+          <PageHeader title="Stock" />
+          <ListeSkeleton lignes={3} />
+        </>
+      }
+    >
+      <Stock searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -27,5 +31,5 @@ async function Stock({ searchParams }: Pick<PageProps<"/stock">, "searchParams">
   // ?vise=1 (encadré de l'accueil) : seulement les prix visés atteints.
   const vise = params.vise === "1";
   // key : arriver sur /stock avec un autre flux (lien du dashboard, menu) repart de ce flux.
-  return <StockView key={`${flux}|${ouverts}|${vise}`} lots={lots} infos={lireInfosManquantes()} sources={lireSourcesVente()} fluxInitial={flux} randomActif={randomActif} ouvertsInitial={ouverts} viseInitial={vise} />;
+  return <StockView titre="Stock" key={`${flux}|${ouverts}|${vise}`} lots={lots} infos={lireInfosManquantes()} sources={lireSourcesVente()} fluxInitial={flux} randomActif={randomActif} ouvertsInitial={ouverts} viseInitial={vise} />;
 }

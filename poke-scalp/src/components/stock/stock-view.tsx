@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { ArticlePhoto } from "@/components/article-photo";
 import { EmptyState } from "@/components/empty-state";
+import { PageHeader } from "@/components/layout/page-header";
 import { SegmentedControl } from "@/components/segmented";
 import { StatCard } from "@/components/stat-card";
 import { ToggleChips } from "@/components/toggle-chips";
@@ -60,6 +61,7 @@ export function StockView({
   fluxInitial,
   randomActif = false,
   chemin = "/stock",
+  titre,
   set,
   ouvertsInitial = false,
   viseInitial = false,
@@ -73,6 +75,8 @@ export function StockView({
   // Onglet Random (option du profil).
   randomActif?: boolean;
   chemin?: string;
+  // Titre de la page, avec le bouton « Sélectionner » à sa droite (sans titre : le bouton est au-dessus de la liste).
+  titre?: string;
   // Arrivée depuis la carte « Ouvert » du dashboard : la liste des articles ouverts est déjà affichée.
   ouvertsInitial?: boolean;
   // Arrivée depuis l'accueil : seulement les articles qui ont un prix visé.
@@ -192,186 +196,192 @@ export function StockView({
 
   if (lots.length === 0) {
     return (
-      <div className="flex flex-col gap-4">
-        {avecSet && onglets}
-        <EmptyState icon={PackageIcon} title="Aucun article en stock" />
-      </div>
+      <>
+        {titre && <PageHeader title={titre} />}
+        <div className="flex flex-col gap-4">
+          {avecSet && onglets}
+          <EmptyState icon={PackageIcon} title="Aucun article en stock" />
+        </div>
+      </>
     );
   }
 
   const rien = lignes.length === 0 && (ouverts.quantite === 0 || seulementVises);
   const retour = hrefAvec(chemin, {}, { flux: onglet }, { flux: "tout" });
 
+  // -my-1 : le bouton ne pousse pas la page en arrivant.
+  const selectionner = (lignes.length > 0 || selection) && (
+    <Button type="button" variant="outline" size="lg" className={cn("shrink-0", titre && "-my-1")} onClick={() => setSelection(selection ? null : new Map())}>
+      {selection ? <XIcon /> : <CheckIcon />}
+      {selection ? "Annuler" : "Sélectionner"}
+    </Button>
+  );
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3">
-        {onglets}
-        {(flux !== "random" || visees.length > 0) && (
-          <div className="flex items-center gap-3">
-            {flux !== "random" && (
-              <div className="min-w-0 flex-1">
-                <ToggleChips
-                  label="Types d'article"
-                  options={typesProposes}
-                  actifs={(t) => typesFiltres.includes(t)}
-                  indisponibles={(t) => seulementVises && !typesVises.has(t)}
-                  onToggle={basculerType}
-                />
-              </div>
-            )}
-            {visees.length > 0 && (
-              <button
-                type="button"
-                aria-pressed={seulementVises}
-                aria-label={pluriel(visees.length, "prix visé", "prix visés")}
-                onClick={basculerVises}
-                className="ml-auto flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-primary/60 px-3 text-sm font-medium whitespace-nowrap text-primary transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-              >
-                <RocketIcon aria-hidden className="size-4" />
-                {visees.length}
-                <span className="hidden sm:inline">{visees.length > 1 ? "prix visés" : "prix visé"}</span>
-              </button>
-            )}
-          </div>
-        )}
-        <div className="flex gap-2">
-          <InputGroup className="h-11 md:h-10">
-            <InputGroupAddon>
-              <SearchIcon />
-            </InputGroupAddon>
-            <InputGroupInput
-              type="search"
-              aria-label="Rechercher dans le stock"
-              placeholder={flux === "random" ? "Rechercher un objet" : "Produit, carte ou série"}
-              value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
-              maxLength={100}
-            />
-            {recherche && (
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton size="icon-xs" aria-label="Effacer la recherche" onClick={() => setRecherche("")}>
-                  <XIcon />
-                </InputGroupButton>
-              </InputGroupAddon>
-            )}
-          </InputGroup>
-          <TriStockMenu tri={tri} onChange={setTri} />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Valeur du stock" value={formatEuro(valeur)} hint="Au prix d'achat" />
-        <StatCard label="Articles en stock" value={String(quantite + (seulementVises ? 0 : setSeul))} hint={setSeul > 0 && !seulementVises ? `dont ${setSeul} dans le set` : undefined} />
-      </div>
-
-      {(lignes.length > 0 || selection) && (
-        <div className="flex min-h-9 items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">{selection && "Touche les articles"}</p>
-          <Button type="button" variant="outline" size="lg" className="shrink-0" onClick={() => setSelection(selection ? null : new Map())}>
-            {selection ? <XIcon /> : <CheckIcon />}
-            {selection ? "Annuler" : "Sélectionner"}
-          </Button>
-        </div>
-      )}
-
-      {rien && setSeul > 0 && !seulementVises ? (
-        <EmptyState icon={PackageIcon} title="Tes cartes sont dans le set" description="Ouvre l'onglet « Set »." />
-      ) : rien ? (
-        <EmptyState icon={PackageIcon} title="Aucun article ne correspond" />
-      ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {ouverts.quantite > 0 && !seulementVises && (
-            <li>
-              <button
-                type="button"
-                onClick={() => setVoirOuverts(true)}
-                // Déjà ouverts : rien à vendre.
-                disabled={selection !== null}
-                className="flex h-full w-full flex-col rounded-xl border border-dashed border-border p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs text-muted-foreground">Ouverts · hors stock</span>
-                  <PackageOpenIcon aria-hidden className="size-4 text-muted-foreground" />
-                </span>
-                <span className="mt-auto pt-3 text-lg font-semibold tabular-nums">{formatEuro(ouverts.valeur)}</span>
-                <span className="text-xs text-muted-foreground">{pluriel(ouverts.quantite, "article")}</span>
-              </button>
-            </li>
-          )}
-          {regroupees && regroupees.cartes.length > 0 && (
-            <li>
-              <button
-                type="button"
-                onClick={() => setCartesOuvertes((o) => !o)}
-                aria-expanded={cartesOuvertes}
-                aria-controls="cartes-en-stock"
-                className="flex h-full w-full flex-col rounded-xl border border-border bg-card p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:border-primary/60"
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs text-muted-foreground">Cartes</span>
-                  <IconeInfoManquante lots={regroupees.cartes.flatMap((l) => l.lots)} infos={infos} className="ml-auto" />
-                  <ChevronDownIcon
-                    aria-hidden
-                    className={cn("size-4 text-muted-foreground transition-transform", cartesOuvertes && "rotate-180")}
+    <>
+      {titre && <PageHeader title={titre} actions={selectionner} />}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
+          {onglets}
+          {(flux !== "random" || visees.length > 0) && (
+            <div className="flex items-center gap-3">
+              {flux !== "random" && (
+                <div className="min-w-0 flex-1">
+                  <ToggleChips
+                    label="Types d'article"
+                    options={typesProposes}
+                    actifs={(t) => typesFiltres.includes(t)}
+                    indisponibles={(t) => seulementVises && !typesVises.has(t)}
+                    onToggle={basculerType}
                   />
-                </span>
-                <span className="mt-1 text-sm font-medium">{pluriel(regroupees.cartes.length, "carte différente", "cartes différentes")}</span>
-                <span className="flex flex-1 items-end gap-2">
-                  <span className="flex shrink-0 flex-col pt-3">
-                    <span className="text-lg font-semibold tabular-nums">{formatEuro(regroupees.valeur)}</span>
-                    <span className="text-xs text-muted-foreground">{pluriel(regroupees.quantite, "carte")}</span>
-                  </span>
-                  {regroupees.photos.length > 0 && (
-                    <span className="relative -mr-1 -mb-1 flex-1 self-stretch">
-                      {regroupees.photos.map((url, i) => (
-                        <ArticlePhoto
-                          key={url}
-                          url={url}
-                          className={cn(i === 1 && "-translate-x-3 -rotate-6", i === 2 && "-translate-x-6 -rotate-12")}
-                        />
-                      )).reverse()}
-                    </span>
-                  )}
-                </span>
-              </button>
-            </li>
+                </div>
+              )}
+              {visees.length > 0 && (
+                <button
+                  type="button"
+                  aria-pressed={seulementVises}
+                  aria-label={pluriel(visees.length, "prix visé", "prix visés")}
+                  onClick={basculerVises}
+                  className="ml-auto flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-primary/60 px-3 text-sm font-medium whitespace-nowrap text-primary transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                >
+                  <RocketIcon aria-hidden className="size-4" />
+                  {visees.length}
+                  <span className="hidden sm:inline">{visees.length > 1 ? "prix visés" : "prix visé"}</span>
+                </button>
+              )}
+            </div>
           )}
-          <Tuiles liste={liste} infos={infos} selection={selection} onToucher={onToucher} />
-        </ul>
-      )}
+          <div className="flex gap-2">
+            <InputGroup className="h-11 md:h-10">
+              <InputGroupAddon>
+                <SearchIcon />
+              </InputGroupAddon>
+              <InputGroupInput
+                type="search"
+                aria-label="Rechercher dans le stock"
+                placeholder={flux === "random" ? "Rechercher un objet" : "Produit, carte ou série"}
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                maxLength={100}
+              />
+              {recherche && (
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton size="icon-xs" aria-label="Effacer la recherche" onClick={() => setRecherche("")}>
+                    <XIcon />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              )}
+            </InputGroup>
+            <TriStockMenu tri={tri} onChange={setTri} />
+          </div>
+        </div>
 
-      {regroupees && regroupees.cartes.length > 0 && cartesOuvertes && (
-        <section id="cartes-en-stock" aria-label="Cartes en stock" className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-muted-foreground">Cartes</h3>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatCard label="Valeur du stock" value={formatEuro(valeur)} hint="Au prix d'achat" />
+          <StatCard label="Articles en stock" value={String(quantite + (seulementVises ? 0 : setSeul))} hint={setSeul > 0 && !seulementVises ? `dont ${setSeul} dans le set` : undefined} />
+        </div>
+
+        {!titre && selectionner && <div className="flex justify-end">{selectionner}</div>}
+
+        {rien && setSeul > 0 && !seulementVises ? (
+          <EmptyState icon={PackageIcon} title="Tes cartes sont dans le set" description="Ouvre l'onglet « Set »." />
+        ) : rien ? (
+          <EmptyState icon={PackageIcon} title="Aucun article ne correspond" />
+        ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {regroupees.cartes.map((ligne) => (
-              <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecFlux={avecFlux} choisi={selection?.has(ligne.cle)} onToucher={onToucher} />
-            ))}
+            {ouverts.quantite > 0 && !seulementVises && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => setVoirOuverts(true)}
+                  // Déjà ouverts : rien à vendre.
+                  disabled={selection !== null}
+                  className="flex h-full w-full flex-col rounded-xl border border-dashed border-border p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs text-muted-foreground">Ouverts · hors stock</span>
+                    <PackageOpenIcon aria-hidden className="size-4 text-muted-foreground" />
+                  </span>
+                  <span className="mt-auto pt-3 text-lg font-semibold tabular-nums">{formatEuro(ouverts.valeur)}</span>
+                  <span className="text-xs text-muted-foreground">{pluriel(ouverts.quantite, "article")}</span>
+                </button>
+              </li>
+            )}
+            {regroupees && regroupees.cartes.length > 0 && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => setCartesOuvertes((o) => !o)}
+                  aria-expanded={cartesOuvertes}
+                  aria-controls="cartes-en-stock"
+                  className="flex h-full w-full flex-col rounded-xl border border-border bg-card p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:border-primary/60"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs text-muted-foreground">Cartes</span>
+                    <IconeInfoManquante lots={regroupees.cartes.flatMap((l) => l.lots)} infos={infos} className="ml-auto" />
+                    <ChevronDownIcon
+                      aria-hidden
+                      className={cn("size-4 text-muted-foreground transition-transform", cartesOuvertes && "rotate-180")}
+                    />
+                  </span>
+                  <span className="mt-1 text-sm font-medium">{pluriel(regroupees.cartes.length, "carte différente", "cartes différentes")}</span>
+                  <span className="flex flex-1 items-end gap-2">
+                    <span className="flex shrink-0 flex-col pt-3">
+                      <span className="text-lg font-semibold tabular-nums">{formatEuro(regroupees.valeur)}</span>
+                      <span className="text-xs text-muted-foreground">{pluriel(regroupees.quantite, "carte")}</span>
+                    </span>
+                    {regroupees.photos.length > 0 && (
+                      <span className="relative -mr-1 -mb-1 flex-1 self-stretch">
+                        {regroupees.photos.map((url, i) => (
+                          <ArticlePhoto
+                            key={url}
+                            url={url}
+                            className={cn(i === 1 && "-translate-x-3 -rotate-6", i === 2 && "-translate-x-6 -rotate-12")}
+                          />
+                        )).reverse()}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            )}
+            <Tuiles liste={liste} infos={infos} selection={selection} onToucher={onToucher} />
           </ul>
-        </section>
-      )}
+        )}
 
-      {selection && <SelectionStock lots={lots} selection={selection} sources={sources} onFin={() => setSelection(null)} />}
-      <StockDetailDialog infos={infos} ligne={detail} onClose={() => setDetailCle(null)} retour={retour} />
-      <OuvertsDialog
-        open={voirOuverts}
-        onClose={() => {
-          setVoirOuverts(false);
-          // Retire ?ouverts=1 de l'adresse : recharger la page ne rouvre pas la liste.
-          if (ouvertsInitial) window.history.replaceState(null, "", hrefAvec(chemin, {}, { flux: onglet }, { flux: "tout" }));
-        }}
-        lots={ouverts.lots}
-        retour={retour}
-        voirSet={
-          avecSet
-            ? () => {
-                setVoirOuverts(false);
-                changerFlux("set");
-              }
-            : undefined
-        }
-      />
-    </div>
+        {regroupees && regroupees.cartes.length > 0 && cartesOuvertes && (
+          <section id="cartes-en-stock" aria-label="Cartes en stock" className="flex flex-col gap-3">
+            <h3 className="text-sm font-semibold text-muted-foreground">Cartes</h3>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {regroupees.cartes.map((ligne) => (
+                <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecFlux={avecFlux} choisi={selection?.has(ligne.cle)} onToucher={onToucher} />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {selection && <SelectionStock lots={lots} selection={selection} sources={sources} onFin={() => setSelection(null)} />}
+        <StockDetailDialog infos={infos} ligne={detail} onClose={() => setDetailCle(null)} retour={retour} />
+        <OuvertsDialog
+          open={voirOuverts}
+          onClose={() => {
+            setVoirOuverts(false);
+            // Retire ?ouverts=1 de l'adresse : recharger la page ne rouvre pas la liste.
+            if (ouvertsInitial) window.history.replaceState(null, "", hrefAvec(chemin, {}, { flux: onglet }, { flux: "tout" }));
+          }}
+          lots={ouverts.lots}
+          retour={retour}
+          voirSet={
+            avecSet
+              ? () => {
+                  setVoirOuverts(false);
+                  changerFlux("set");
+                }
+              : undefined
+          }
+        />
+      </div>
+    </>
   );
 }
 

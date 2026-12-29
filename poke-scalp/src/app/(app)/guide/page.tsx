@@ -196,7 +196,8 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
           </Question>
           <Question titre="Mon article n'a pas de prix">
             S&apos;il est nouveau, attends quelques jours. Pour une carte, vérifie son extension et choisis sa photo dans le
-            catalogue. Les lots, les scellés anglais ou japonais, Autre et Random n&apos;ont jamais de prix.
+            catalogue. Les lots, les scellés anglais ou japonais et Autre n&apos;ont jamais de prix en ligne : touche
+            l&apos;article et écris sa valeur toi-même. Si un prix est trouvé plus tard, il la remplace.
           </Question>
           <Question titre="Et une carte gradée ?">
             Tu écris sa valeur toi-même : touche la carte, regarde <Nom>Voir les ventes eBay</Nom>, note le montant, puis{" "}
@@ -228,7 +229,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
         <Questions>
           <Question titre="Je reçois une notification ?">
             Oui, si tu les actives dans <Nom>Profil</Nom>. Elle part le matin, une seule fois par prix visé. Sur iPhone, il faut
-            d&apos;abord ajouter PokeScalp à l&apos;écran d&apos;accueil. Les cartes gradées et les articles sans prix du marché ne
+            d&apos;abord ajouter PokeScalp à l&apos;écran d&apos;accueil. Les cartes gradées et les articles sans prix en ligne ne
             peuvent pas te prévenir.
           </Question>
         </Questions>

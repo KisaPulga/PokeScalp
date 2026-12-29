@@ -42,9 +42,9 @@ export const coteService = {
     return points;
   },
 
-  async estimer(idOperation: string, valeur: number): Promise<void> {
+  async estimer(idOperation: string, valeur: number | null): Promise<void> {
     const { error } = await coteRepository.estimer(idOperation, valeur, aujourdhuiParis());
-    throwIfDbError(error, { [DB_ERROR.INSUFFICIENT_PRIVILEGE]: "Seule une de tes cartes gradées peut être estimée." });
+    throwIfDbError(error, { [DB_ERROR.INSUFFICIENT_PRIVILEGE]: "Seul un de tes achats peut être estimé." });
   },
 
   // Prix visés (id de l'achat -> prix à l'unité). Comme les prix du marché, leur panne ne bloque pas le stock.

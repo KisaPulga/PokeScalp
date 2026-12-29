@@ -57,8 +57,8 @@ export const prixViseSchema = z.object({
     .nullable(),
 });
 
-// Valeur d'une carte gradée, saisie à la main.
+// Valeur d'un article à l'unité, saisie à la main. null = effacée.
 export const estimationSchema = z.object({
   id_operation: z.uuid(),
-  valeur: z.number({ error: "Montant invalide" }).min(0, "Montant invalide").max(999_999, "Montant trop grand"),
+  valeur: z.number({ error: "Montant invalide" }).min(0, "Montant invalide").max(999_999, "Montant trop grand").nullable(),
 });
