@@ -63,8 +63,8 @@ export function peutOuvrir(achat: { flux: Flux; nom_libre_requis: boolean }): bo
 
 export type FiltresStock = {
   flux: FluxFiltre;
-  // Types d'article masqués (boutons désactivés).
-  typesMasques: string[];
+  // Types d'article choisis (vide : tous).
+  types: string[];
   recherche: string;
 };
 
@@ -78,12 +78,12 @@ function motsGradation(lot: LotStock): string[] {
   return gradation ? [`Carte gradée ${gradation}`, "Cartes gradées"] : [];
 }
 
-export function filtrerLots(lots: LotStock[], { flux, typesMasques, recherche }: FiltresStock): LotStock[] {
+export function filtrerLots(lots: LotStock[], { flux, types, recherche }: FiltresStock): LotStock[] {
   const q = normaliser(recherche);
   return lots.filter(
     (lot) =>
       (flux === "tout" || lot.flux === flux) &&
-      !typesMasques.includes(lot.type_libelle) &&
+      (types.length === 0 || types.includes(lot.type_libelle)) &&
       (!q ||
         [
           lot.produit_nom,

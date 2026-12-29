@@ -58,7 +58,7 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 ## Stock
 
 - Tous les articles encore possédés, avec la valeur totale au prix d'achat.
-- Filtres par flux et par type, recherche par nom, carte ou extension. Taper « gradée » affiche les cartes gradées.
+- Filtres par flux et par type (rien de choisi : tout est affiché), recherche par nom, carte ou extension. Taper « gradée » affiche les cartes gradées.
 - Tri par date ou par prix. L'ordre choisi est conservé sur l'appareil.
 - Fiche d'un article : chacun de ses achats avec sa date et son prix, et les raccourcis pour vendre ou modifier.
 - Point d'exclamation sur les articles dont le prix ne peut pas être cherché (série absente, carte non reconnue), avec
