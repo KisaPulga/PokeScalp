@@ -12,7 +12,7 @@ import { SegmentedControl } from "@/components/segmented";
 import { StatCard } from "@/components/stat-card";
 import { ToggleChips } from "@/components/toggle-chips";
 import { FluxBadge } from "@/components/operations/operation-badges";
-import { couleurCote, valeurMarche } from "@/lib/cote";
+import { couleurCote, estTendance, valeurMarche } from "@/lib/cote";
 import { formatDateMini, formatEuro, pluriel } from "@/lib/format";
 import { libelleGradation } from "@/lib/gradation";
 import { TYPE_RANDOM, optionsFlux } from "@/lib/labels";
@@ -447,7 +447,7 @@ function LigneTuile({
                 )}
               >
                 <span className="sr-only">Prix du marché : </span>
-                {marche === null ? "— €" : formatEuro(marche)}
+                {marche === null ? "— €" : `${estTendance(ligne.lots) ? "≈ " : ""}${formatEuro(marche)}`}
                 <IconeInfoManquante lots={ligne.lots} infos={infos} className={atteint ? "text-primary-foreground" : undefined} />
               </span>
             )}

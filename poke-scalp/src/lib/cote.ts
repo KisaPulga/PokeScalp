@@ -3,7 +3,7 @@ import { arrondi } from "./fifo";
 import { type LigneStock, type LotStock, coutUnitaire } from "./stock";
 
 export type Cote = {
-  // Prix retenu : l'annonce française la moins chère (article français), sinon la tendance toutes langues.
+  // Prix retenu par la base : l'annonce française la moins chère (article français), sinon la tendance toutes langues.
   prix: number | null;
   prix_fr: number | null;
   prix_fr_date: string | null;
@@ -21,7 +21,14 @@ export type Cote = {
 export const prixDe = (cote: Cote | null): number | null => cote?.estimation ?? cote?.prix ?? null;
 
 export const dateDuPrix = (cote: Cote): string | null =>
-  cote.estimation !== null ? cote.estimation_date : cote.prix_fr !== null ? cote.prix_fr_date : cote.tendance_date;
+  cote.estimation !== null ? cote.estimation_date : retientFr(cote) ? cote.prix_fr_date : cote.tendance_date;
+
+// Le prix retenu est celui de l'annonce française, et non la tendance.
+export const retientFr = (cote: Cote): boolean => cote.prix_fr !== null && cote.prix === cote.prix_fr;
+
+// Article français dont le prix est la tendance toutes langues : il est annoncé comme tel (« ≈ »).
+export const estTendance = (lots: Pick<LotStock, "cote" | "langue">[]): boolean =>
+  lots.some(({ cote, langue }) => langue === "fr" && cote !== null && cote.estimation === null && cote.prix !== null && !retientFr(cote));
 
 // Valeur au prix du marché de tous les articles d'une ligne, à comparer à sa valeur d'achat.
 // null : au moins un achat de la ligne n'a pas de prix (la comparaison serait fausse).

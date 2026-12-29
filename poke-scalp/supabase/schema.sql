@@ -1292,7 +1292,7 @@ create table public.cote (
   id_tcgdex        text,
   -- Nom de l'article trouvé, pour pouvoir vérifier.
   nom_trouve       text,
-  -- Prix retenu : l'annonce française la moins chère (article français), sinon la tendance.
+  -- Prix retenu, voir prix_retenu().
   prix             numeric(10, 2) check (prix >= 0),
   -- Annonce Cardmarket la moins chère, en français.
   prix_fr          numeric(10, 2) check (prix_fr >= 0),
@@ -1549,6 +1549,22 @@ begin
 end;
 $$;
 
+-- Prix retenu pour un article. L'annonce française d'abord ; la tendance toutes langues la remplace :
+--   quand il n'y a pas d'annonce française, ou qu'elle n'est plus relue depuis une semaine (limite de Valo.Data) ;
+--   pour une carte dont la tendance est sous 1 €, qui n'est pas cherchée chez Valo.Data (même seuil dans releve.service.ts).
+-- La tendance d'un scellé vient de Valo.Data comme son annonce : elle ne la remplace que si l'annonce manque.
+create function public.prix_retenu(p_prix_fr numeric, p_tendance numeric, p_valo_le timestamptz, p_tcgdex_le timestamptz)
+returns numeric language sql stable set search_path = ''
+as $$
+  select case
+    when p_prix_fr is not null
+      and (p_tendance is null or p_tcgdex_le is null or (p_tendance >= 1 and p_valo_le > p_tcgdex_le - interval '7 days'))
+    then p_prix_fr
+    else p_tendance
+  end;
+$$;
+revoke execute on function public.prix_retenu(numeric, numeric, timestamptz, timestamptz) from public, anon, authenticated;
+
 -- p_cotes : tableau de cotes. Une valeur absente garde l'ancienne : un service en panne n'efface jamais un prix.
 create function public.enregistrer_cotes(p_jeton text, p_cotes jsonb)
 returns integer language plpgsql security definer set search_path = ''
@@ -1566,7 +1582,6 @@ begin
     id_valo          = coalesce(excluded.id_valo, c.id_valo),
     id_tcgdex        = coalesce(excluded.id_tcgdex, c.id_tcgdex),
     nom_trouve       = coalesce(excluded.nom_trouve, c.nom_trouve),
-    prix             = coalesce(excluded.prix, c.prix),
     prix_fr          = coalesce(excluded.prix_fr, c.prix_fr),
     prix_fr_date     = coalesce(excluded.prix_fr_date, c.prix_fr_date),
     tendance         = coalesce(excluded.tendance, c.tendance),
@@ -1578,6 +1593,10 @@ begin
     valo_releve_le   = coalesce(excluded.valo_releve_le, c.valo_releve_le),
     tcgdex_releve_le = coalesce(excluded.tcgdex_releve_le, c.tcgdex_releve_le);
   get diagnostics v_nb = row_count;
+
+  update public.cote c
+  set prix = coalesce(public.prix_retenu(c.prix_fr, c.tendance, c.valo_releve_le, c.tcgdex_releve_le), c.prix)
+  where c.cle in (select x ->> 'cle' from jsonb_array_elements(p_cotes) x);
 
   insert into public.cote_historique as h (cle, jour, prix)
   select c.cle, v_jour, c.prix

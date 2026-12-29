@@ -5,7 +5,7 @@ import { ClockIcon, ExternalLinkIcon, Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { couleurCote, coteDeLigne, dateDuPrix } from "@/lib/cote";
+import { couleurCote, coteDeLigne, dateDuPrix, retientFr } from "@/lib/cote";
 import { arrondi } from "@/lib/fifo";
 import { formatDate, formatEuro, pluriel } from "@/lib/format";
 import { libelleGradation } from "@/lib/gradation";
@@ -24,8 +24,8 @@ export function PrixMarche({ ligne }: { ligne: LigneStock }) {
     return <p className="text-xs text-muted-foreground">Pas encore de prix du marché pour cet article.</p>;
   }
   const lignes = [
-    // L'annonce française n'a de sens que pour un article français.
-    ...(ligne.langue === "fr" ? [{ nom: "Annonce FR la moins chère", prix: cote.prix_fr, precision: null }] : []),
+    // L'annonce française n'a de sens que pour un article français. Remplacée par la tendance, elle est trop ancienne.
+    ...(ligne.langue === "fr" && (cote.prix_fr === null || retientFr(cote)) ? [{ nom: "Annonce FR la moins chère", prix: cote.prix_fr, precision: null }] : []),
     { nom: "Tendance toutes langues", prix: cote.tendance, precision: null },
     ...(ligne.langue === "fr"
       ? [{ nom: "Ventes eBay FR", prix: cote.ebay_fr, precision: cote.ebay_fr_ventes ? pluriel(cote.ebay_fr_ventes, "vente") : null }]
@@ -53,9 +53,12 @@ export function PrixMarche({ ligne }: { ligne: LigneStock }) {
           </div>
         ))}
       </dl>
+      {ligne.langue === "fr" && cote.prix !== null && !retientFr(cote) && (
+        <p className="text-xs text-muted-foreground">Prix utilisé : la tendance, un ordre d&apos;idée.</p>
+      )}
       {date && <DatePrix texte={`Prix du ${formatDate(date)}`} />}
       <p className="text-[0.6875rem] text-muted-foreground">
-        {ligne.langue === "fr" ? (
+        {ligne.type_libelle !== "Carte" || retientFr(cote) ? (
           <>
             Data:{" "}
             <a href="https://valotcg.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">
