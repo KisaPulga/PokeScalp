@@ -1,10 +1,12 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Controller, type Control, type FieldValues, type Path } from "react-hook-form";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export type SelectOption = { value: string; label: string };
+// icone : dessin devant le texte (ex. drapeau de la langue).
+export type SelectOption = { value: string; label: string; icone?: ReactNode };
 
 // Liste déroulante simple (valeur texte).
 export function SimpleSelect({
@@ -27,6 +29,7 @@ export function SimpleSelect({
   disabled?: boolean;
   invalid?: boolean;
 }) {
+  const choisie = options.find((option) => option.value === value);
   return (
     <Select
       items={options}
@@ -35,11 +38,19 @@ export function SimpleSelect({
       disabled={disabled}
     >
       <SelectTrigger id={id} aria-label={label} aria-invalid={invalid} className="w-full data-[size=default]:h-11 md:data-[size=default]:h-10">
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={placeholder}>
+          {choisie?.icone && (
+            <>
+              {choisie.icone}
+              {choisie.label}
+            </>
+          )}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
+            {option.icone}
             {option.label}
           </SelectItem>
         ))}

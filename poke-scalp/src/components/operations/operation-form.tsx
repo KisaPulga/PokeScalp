@@ -24,6 +24,7 @@ import { type Lien, totalLie } from "@/lib/fifo";
 import { aujourdhui, formatEuro } from "@/lib/format";
 import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation, libelleGradation } from "@/lib/gradation";
 import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_AUTRE, TYPE_LABEL, TYPE_RANDOM } from "@/lib/labels";
+import { Drapeau } from "@/components/drapeau";
 import { LANGUES, LANGUE_LABEL, type Langue, memesExtensions, seriesDeLangue } from "@/lib/langue";
 import { PHOTO_AVANT, PHOTO_DOS, type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
 import { type CalculBooster, texteCalcul } from "@/lib/prix-booster";
@@ -64,7 +65,12 @@ const rangType = (libelle: string) => (ORDRE_TYPES.indexOf(libelle) + ORDRE_TYPE
 const SANS_LABEL = "aucun";
 const NOTE_OPTIONS = NOTES_GRADATION.map((n) => ({ value: String(n), label: formatNote(n) }));
 const LABEL_OPTIONS = [{ value: SANS_LABEL, label: "Aucun" }, ...LABELS_GRADATION];
-const LANGUE_OPTIONS = LANGUES.map((value) => ({ value, label: LANGUE_LABEL[value] }));
+const LANGUE_OPTIONS = LANGUES.map((value) => ({
+  value,
+  label: LANGUE_LABEL[value],
+  // size-auto : sinon la liste impose sa taille carrée aux icônes.
+  icone: <Drapeau langue={value} muet className="size-auto h-3.5 w-[1.3125rem]" />,
+}));
 const ETAT_OPTIONS = [
   { value: "loose", label: "Non gradée" },
   { value: "gradee", label: "Gradée" },
