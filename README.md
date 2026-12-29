@@ -15,6 +15,7 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 ## Sommaire
 
 - [Achats et ventes](#achats-et-ventes)
+- [Scan des cartes](#scan-des-cartes)
 - [Stock](#stock)
 - [Blocs et sets](#blocs-et-sets)
 - [Prix du marché](#prix-du-marché)
@@ -22,6 +23,7 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 - [Historique](#historique)
 - [Catégorie Random](#catégorie-random)
 - [Niveaux](#niveaux)
+- [Amis et duel](#amis-et-duel)
 - [Compte et personnalisation](#compte-et-personnalisation)
 - [Installation et widget iPhone](#installation-et-widget-iphone)
 - [Administration](#administration)
@@ -33,11 +35,6 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 
 - Scellés (ETB, display, coffret), boosters, cartes, et « Autre » pour le reste (un classeur, par exemple).
 - Versions française, anglaise et japonaise.
-- Scan d'une carte avec l'appareil photo, ou depuis une photo de la galerie : une IA lit son nom et son numéro, l'app la
-  retrouve dans le catalogue et remplit la fiche. La photo scannée devient celle de l'article.
-- « Prix rapide » (icône de scan à côté du menu, sur téléphone) : on scanne une carte pour voir son prix approximatif
-  (tendance Cardmarket, toutes langues), sans rien ajouter. Pratique en brocante.
-- 210 scans par jour, partagés entre tous les utilisateurs. Si l'IA est débordée, un minuteur indique quand réessayer.
 - Cartes brutes ou gradées : PSA, PCA, CCC ou CollectAura, avec la note. Le prix de la gradation s'ajoute au prix de la carte.
 - Cartes tirées d'un booster : leur prix se calcule tout seul, en divisant ce qui a été ouvert dans l'extension par le
   nombre de cartes de booster. Il baisse à chaque carte ajoutée, monte à chaque ouverture, et ne compte jamais deux fois dans
@@ -47,15 +44,30 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 
 **Saisie**
 
+- En trois étapes : le type d'article, puis lequel, puis le prix.
 - Recherche du produit par extension. Un produit absent de la liste peut être créé depuis le formulaire.
 - Quantité, prix unitaire, date et source : Cardmarket, eBay, Vinted, Leboncoin, boutique, etc.
 - Photo prise avec le téléphone, choisie dans la galerie, ou reprise du catalogue de l'extension.
 
 **Ventes**
 
-- Vente lancée depuis un article du stock, avec le formulaire déjà rempli.
+- Vente lancée depuis un article du stock : le formulaire est déjà rempli et l'achat déjà relié. Il reste à mettre le prix, la
+  date et la source, et le bénéfice s'affiche tout de suite.
+- Vente de plusieurs articles à la fois : une date et une source pour tous, un prix par article.
 - Chaque vente est liée aux achats dont elle provient. Les plus anciens sont pris en premier, et le choix reste modifiable.
 - Le bénéfice est donc calculé vente par vente, sur le vrai prix d'achat et non sur une moyenne.
+
+## Scan des cartes
+
+Une IA lit le nom et le numéro de la carte, avec l'appareil photo ou depuis une photo de la galerie. L'app la retrouve ensuite
+dans le catalogue.
+
+- **Ajouter une carte** : la fiche se remplit toute seule, et la photo scannée devient celle de l'article.
+- **Prix rapide** (icône de scan à côté du menu, sur téléphone) : le prix approximatif de la carte s'affiche, sans rien
+  ajouter. Pratique en brocante : la caméra reste ouverte d'une carte à l'autre, les dernières cartes vues restent affichées, et
+  celle qu'on achète s'ajoute en Scalp ou en Collection. Ce prix est la tendance Cardmarket, toutes langues confondues.
+
+210 scans par jour, partagés entre tous les utilisateurs. Si l'IA est débordée, un minuteur indique quand réessayer.
 
 ## Stock
 
@@ -63,6 +75,8 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 - Filtres par flux et par type (rien de choisi : tout est affiché), recherche par nom, carte ou extension. Taper « gradée » affiche les cartes gradées.
 - Tri par date ou par prix. L'ordre choisi est conservé sur l'appareil.
 - Fiche d'un article : chacun de ses achats avec sa date et son prix, et les raccourcis pour vendre ou modifier.
+- Sélection de plusieurs articles, pour les vendre ensemble ou créer une annonce : on met un prix souhaité par article, et l'app
+  prépare le texte à copier (nom, numéro, langue, gradation, prix). Le prix d'achat n'y figure jamais.
 - Point d'exclamation sur les articles dont le prix ne peut pas être cherché (série absente, carte non reconnue), avec
   l'explication dans la fiche.
 - Ouverture d'un scellé ou d'un booster de la Collection : il quitte le stock, et les cartes tirées peuvent être ajoutées
@@ -80,10 +94,12 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 ## Prix du marché
 
 - Relevé automatique chaque matin pour les articles en stock.
-- Articles français : annonce française la moins chère sur Cardmarket.
+- Articles français : annonce française la moins chère sur Cardmarket. Pour une carte sans annonce récente ou à quelques
+  centimes, la tendance toutes langues, précédée de « ≈ ».
 - Cartes anglaises et japonaises : tendance Cardmarket, toutes langues confondues.
 - Cartes gradées et articles sans prix en ligne : valeur saisie à la main, avec un lien vers les ventes eBay pour se repérer.
 - Prix visé sur chaque article : l'accueil et la page Stock signalent ceux dont le prix du marché l'a atteint.
+  Une fusée au-dessus de la recherche du stock n'affiche que ces articles, avec ce qu'il manque à chacun.
 - Notifications (facultatives, par appareil) : le matin, quand un article atteint son prix visé, et à chaque demande d'ami.
 - Sur chaque article, le prix s'affiche en vert au-dessus du prix d'achat, en rouge en dessous, et en gris s'il est
   identique ou encore inconnu. La date du dernier relevé est indiquée dans la fiche.
@@ -96,6 +112,7 @@ ou Random n'en ont jamais : sauf pour Random, on peut écrire la valeur soi-mêm
 
 **Accueil**
 
+- En haut, les demandes d'amis reçues et les articles qui ont atteint leur prix visé.
 - Bilan rapide : bénéfice et argent encore immobilisé, par flux.
 - Niveau actuel et progression vers le suivant.
 - Courbe de la valeur de la collection, au prix du marché.
@@ -135,6 +152,14 @@ Le bénéfice total, tous flux confondus, débloque un des 13 niveaux.
 | Dracaufeu | 400 € | Arceus | 5 000 € |
 | Mewtwo | 700 € | | |
 
+## Amis et duel
+
+- On choisit quelqu'un dans la liste des utilisateurs, et il accepte ou refuse la demande, qui s'affiche en haut de son accueil.
+- Duel : ses statistiques face à celles d'un ami, sur le mois, l'année ou depuis le début. Bénéfice, marge, articles
+  vendus, meilleure vente et valeur de la collection rapportent chacun un point.
+- Chaque joueur est représenté par le Pokémon de son niveau, entouré d'une aura de sa couleur.
+- Un ami voit seulement ces statistiques et le niveau. Le stock, l'historique et les prix d'achat restent privés.
+
 ## Compte et personnalisation
 
 - Inscription par email avec lien de confirmation, et réinitialisation du mot de passe.
@@ -143,11 +168,7 @@ Le bénéfice total, tous flux confondus, débloque un des 13 niveaux.
 - Trois couleurs de fond : bleu nuit, pétrole et violet.
 - Pseudo et mot de passe modifiables à tout moment.
 - Guide intégré, avec des exemples faits des vrais écrans de l'app.
-- Amis : on choisit quelqu'un dans la liste des utilisateurs, et il accepte ou refuse la demande, qui
-  s'affiche en haut de son accueil.
-- Duel : ses statistiques face à celles d'un ami, sur le mois, l'année ou depuis le début. Bénéfice, marge, articles
-  vendus, meilleure vente et valeur de la collection rapportent chacun un point.
-- Un ami voit seulement ces statistiques et le niveau. Le stock, l'historique et les prix d'achat restent privés.
+- Après un ajout, une modification ou un rechargement, la page se rouvre là où on l'avait laissée.
 
 ## Installation et widget iPhone
 
