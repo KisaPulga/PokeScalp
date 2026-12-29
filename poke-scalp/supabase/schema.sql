@@ -1920,6 +1920,68 @@ grant execute on function
   public.mes_amis(), public.demander_ami(uuid), public.accepter_ami(uuid), public.retirer_ami(uuid)
 to authenticated;
 
+-- Demandes d'amis déjà annoncées sur le téléphone. Gardé même si la demande est annulée : demander et annuler en
+-- boucle ne fait pas sonner le téléphone de l'autre, une notification par jour au plus entre deux personnes.
+create table public.demande_annoncee (
+  id_demandeur    uuid not null references public.profil (id_user) on delete cascade,
+  id_destinataire uuid not null references public.profil (id_user) on delete cascade,
+  annoncee_le     timestamptz not null default now(),
+  primary key (id_demandeur, id_destinataire)
+);
+create index demande_annoncee_destinataire_idx on public.demande_annoncee (id_destinataire);
+
+alter table public.demande_annoncee enable row level security;
+revoke all on public.demande_annoncee from public, anon, authenticated;
+
+-- Demandes en attente et pas encore annoncées, par personne ayant au moins un appareil. Sans p_destinataire : tout le monde.
+create function public.demandes_a_annoncer(p_jeton text, p_destinataire uuid default null)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  perform public.verifier_jeton_cotes(p_jeton);
+  return (
+    with demandes as (
+      select a.id_destinataire,
+             jsonb_agg(jsonb_build_object('id_user', a.id_demandeur, 'pseudo', p.pseudo) order by a.created_at) as demandeurs
+      from public.amitie a
+      join public.profil p on p.id_user = a.id_demandeur
+      where not a.acceptee and (p_destinataire is null or a.id_destinataire = p_destinataire)
+        and not exists (
+          select 1 from public.demande_annoncee d
+          where d.id_demandeur = a.id_demandeur and d.id_destinataire = a.id_destinataire
+            and (d.annoncee_le >= a.created_at or d.annoncee_le > now() - interval '1 day'))
+      group by a.id_destinataire
+    )
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'destinataire', d.id_destinataire, 'demandeurs', d.demandeurs, 'appareils', t.appareils)), '[]'::jsonb)
+    from demandes d
+    cross join lateral (
+      select jsonb_agg(jsonb_build_object('endpoint', x.endpoint, 'p256dh', x.p256dh, 'auth', x.auth)) as appareils
+      from public.appareil x where x.id_user = d.id_destinataire
+    ) t
+    where t.appareils is not null
+  );
+end;
+$$;
+
+-- Après l'envoi.
+create function public.demandes_annoncees(p_jeton text, p_destinataire uuid, p_demandeurs uuid[])
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform public.verifier_jeton_cotes(p_jeton);
+  insert into public.demande_annoncee (id_demandeur, id_destinataire)
+  select p.id_user, p_destinataire from public.profil p
+  where p.id_user = any (p_demandeurs) and exists (select 1 from public.profil where id_user = p_destinataire)
+  on conflict (id_demandeur, id_destinataire) do update set annoncee_le = now();
+end;
+$$;
+
+revoke execute on function public.demandes_a_annoncer(text, uuid), public.demandes_annoncees(text, uuid, uuid[])
+from public, anon, authenticated;
+-- Appelées par le serveur sans session : c'est le jeton qui autorise.
+grant execute on function public.demandes_a_annoncer(text, uuid), public.demandes_annoncees(text, uuid, uuid[]) to anon;
+
 -- =====================================================================
 -- 18. Données de référence
 -- =====================================================================

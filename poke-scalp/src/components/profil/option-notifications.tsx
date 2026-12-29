@@ -8,11 +8,11 @@ const AIDES = {
   impossible: "Navigateur non compatible. Sur iPhone : iOS 16.4 minimum.",
   "a-installer": "Sur iPhone, ouvre PokeScalp depuis l'écran d'accueil.",
   bloquees: "Bloquées : autorise PokeScalp dans les réglages de ton appareil.",
-  coupees: "Quand un article atteint ton prix visé.",
-  activees: "Quand un article atteint ton prix visé.",
+  coupees: "Prix visé atteint ou demande d'ami reçue.",
+  activees: "Prix visé atteint ou demande d'ami reçue.",
 };
 
-// Option du profil : notifications des prix visés, réglées appareil par appareil.
+// Option du profil : notifications (prix visés, demandes d'amis), réglées appareil par appareil.
 export function OptionNotifications() {
   const { etat, enCours, activer, couper } = useNotifications();
   const active = etat === "activees";

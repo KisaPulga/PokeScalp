@@ -84,7 +84,7 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 - Cartes anglaises et japonaises : tendance Cardmarket, toutes langues confondues.
 - Cartes gradées et articles sans prix en ligne : valeur saisie à la main, avec un lien vers les ventes eBay pour se repérer.
 - Prix visé sur chaque article : l'accueil et la page Stock signalent ceux dont le prix du marché l'a atteint.
-- Notifications (facultatives, par appareil) : le matin, quand un article atteint son prix visé.
+- Notifications (facultatives, par appareil) : le matin, quand un article atteint son prix visé, et à chaque demande d'ami.
 - Sur chaque article, le prix s'affiche en vert au-dessus du prix d'achat, en rouge en dessous, et en gris s'il est
   identique ou encore inconnu. La date du dernier relevé est indiquée dans la fiche.
 
@@ -143,7 +143,8 @@ Le bénéfice total, tous flux confondus, débloque un des 13 niveaux.
 - Trois couleurs de fond : bleu nuit, pétrole et violet.
 - Pseudo et mot de passe modifiables à tout moment.
 - Guide intégré, avec des exemples faits des vrais écrans de l'app.
-- Amis : on choisit quelqu'un dans la liste des utilisateurs, et il accepte ou refuse la demande.
+- Amis : on choisit quelqu'un dans la liste des utilisateurs, et il accepte ou refuse la demande, qui
+  s'affiche en haut de son accueil.
 - Les opérations de chacun sont privées, même entre amis.
 
 ## Installation et widget iPhone

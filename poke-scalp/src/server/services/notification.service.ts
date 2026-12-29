@@ -3,7 +3,7 @@ import { cache } from "react";
 import { generateVAPIDKeys, sendNotification } from "web-push";
 import { formatEuro } from "@/lib/format";
 import { jetonCotesSchema } from "@/schemas/cote.schema";
-import { type Appareil, type Cles, type PrixAtteints, clesSchema, prixAtteintsSchema } from "@/schemas/notification.schema";
+import { type Appareil, type Cles, type PrixAtteints, clesSchema, demandesAAnnoncerSchema, prixAtteintsSchema } from "@/schemas/notification.schema";
 import { BusinessError, throwIfDbError } from "../error";
 import { notificationRepository } from "../repositories/notification.repository";
 
@@ -53,6 +53,13 @@ async function envoyer(cles: Cles, { endpoint, p256dh, auth }: Appareil, message
   }
 }
 
+// Envoie à tous les appareils d'une personne. true : au moins un l'a reçu. Les appareils disparus s'ajoutent à perimes.
+async function envoyerATous(cles: Cles, appareils: Appareil[], message: Message, perimes: string[]): Promise<boolean> {
+  const envois = await Promise.all(appareils.map((a) => envoyer(cles, a, message)));
+  perimes.push(...appareils.filter((_, i) => envois[i] === "perime").map((a) => a.endpoint));
+  return envois.includes("recu");
+}
+
 export function messagePrixAtteints(articles: PrixAtteints["articles"]): Message {
   const url = "/stock?vise=1";
   if (articles.length === 1) {
@@ -68,6 +75,17 @@ export function messagePrixAtteints(articles: PrixAtteints["articles"]): Message
   };
 }
 
+export function messageDemandes(pseudos: string[]): Message {
+  const url = "/amis";
+  if (pseudos.length === 1) return { titre: "👋 Demande d'ami", texte: `${pseudos[0]} veut t'ajouter en ami.`, url };
+  const reste = pseudos.length - NOMS_MAX;
+  return {
+    titre: `👋 ${pseudos.length} demandes d'amis`,
+    texte: pseudos.slice(0, NOMS_MAX).join(", ") + (reste > 0 ? ` et ${reste} de plus` : ""),
+    url,
+  };
+}
+
 export const notificationService = {
   async clePublique(): Promise<string> {
     return (await lireCles(jetonServeur())).publique;
@@ -79,8 +97,8 @@ export const notificationService = {
     if (!accueil) return;
     const envoi = await envoyer(cles, appareil, {
       titre: "🚀 C'est activé !",
-      texte: "Tu seras prévenu ici quand un article atteint ton prix visé.",
-      url: "/stock?vise=1",
+      texte: "Tu seras prévenu ici pour tes prix visés et tes demandes d'amis.",
+      url: "/main",
     });
     if (envoi === "perime") {
       await this.retirer(appareil.endpoint);
@@ -106,15 +124,35 @@ export const notificationService = {
     let prevenues = 0;
     await Promise.all(
       personnes.map(async ({ articles, appareils }) => {
-        const message = messagePrixAtteints(articles);
-        const envois = await Promise.all(appareils.map((a) => envoyer(cles, a, message)));
-        perimes.push(...appareils.filter((_, i) => envois[i] === "perime").map((a) => a.endpoint));
-        if (!envois.includes("recu")) return;
+        if (!(await envoyerATous(cles, appareils, messagePrixAtteints(articles), perimes))) return;
         prevenues++;
         ids.push(...articles.flatMap((a) => a.ids));
       })
     );
     throwIfDbError((await notificationRepository.envoyees(jeton, ids, perimes)).error);
     return prevenues;
+  },
+
+  // Demandes d'amis pas encore annoncées : juste après l'envoi d'une demande (à cette personne seulement), et chaque
+  // matin pour celles qui n'ont pas pu partir.
+  async annoncerDemandes(jeton: string = jetonServeur(), destinataire?: string): Promise<number> {
+    const { data, error } = await notificationRepository.demandesAAnnoncer(jeton, destinataire);
+    throwIfDbError(error);
+    const personnes = demandesAAnnoncerSchema.parse(data);
+    if (personnes.length === 0) return 0;
+
+    const cles = await lireCles(jeton);
+    const perimes: string[] = [];
+    const recues = await Promise.all(
+      personnes.map(async ({ destinataire, demandeurs, appareils }) => {
+        const message = messageDemandes(demandeurs.map((d) => d.pseudo));
+        if (!(await envoyerATous(cles, appareils, message, perimes))) return false;
+        const ids = demandeurs.map((d) => d.id_user);
+        throwIfDbError((await notificationRepository.demandesAnnoncees(jeton, destinataire, ids)).error);
+        return true;
+      })
+    );
+    if (perimes.length > 0) throwIfDbError((await notificationRepository.envoyees(jeton, [], perimes)).error);
+    return recues.filter(Boolean).length;
   },
 };

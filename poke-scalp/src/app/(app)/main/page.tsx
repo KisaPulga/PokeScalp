@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { BookOpenIcon, LayoutDashboardIcon, PlusIcon } from "lucide-react";
 import { BilanCarte } from "@/components/accueil/bilan-carte";
+import { DemandesAmis } from "@/components/accueil/demandes-amis";
 import { PrixAtteints } from "@/components/accueil/prix-atteints";
 import { CarteCollection } from "@/components/carte-collection";
 import { RankCard } from "@/components/ranks/rank-card";
@@ -10,13 +11,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
 import { lignesAtteintes } from "@/lib/prix-vise";
 import { cn } from "@/lib/utils";
-import { lireBilan, lireProfil, lireStock } from "@/server/lectures";
+import { lireAmis, lireBilan, lireProfil, lireStock } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 // Page d'accueil : la carte de bienvenue et ses raccourcis, le niveau, puis le bilan (dashboard simplifié). Les explications sont dans le guide (/guide).
 export default function MainPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
+      <Suspense fallback={null}>
+        <Demandes />
+      </Suspense>
       <Suspense fallback={null}>
         <Atteints />
       </Suspense>
@@ -59,6 +63,13 @@ async function Salutation() {
   const user = await requireUser();
   const { pseudo } = await lireProfil(user.id);
   return <p className="text-sm font-medium text-primary">Salut {pseudo} 👋</p>;
+}
+
+// Rien sans demande d'ami reçue.
+async function Demandes() {
+  await requireUser();
+  const recues = (await lireAmis()).filter((u) => u.etat === "recue");
+  return recues.length > 0 ? <DemandesAmis recues={recues} /> : null;
 }
 
 // Rien tant qu'aucun prix visé n'est atteint.
