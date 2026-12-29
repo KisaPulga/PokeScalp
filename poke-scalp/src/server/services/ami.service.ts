@@ -1,6 +1,6 @@
 import "server-only";
 import { after } from "next/server";
-import { type Utilisateur, utilisateursSchema } from "@/schemas/ami.schema";
+import { type Duel, type Utilisateur, duelSchema, utilisateursSchema } from "@/schemas/ami.schema";
 import { throwIfDbError } from "../error";
 import { amiRepository } from "../repositories/ami.repository";
 import { notificationService } from "./notification.service";
@@ -10,6 +10,13 @@ export const amiService = {
     const { data, error } = await amiRepository.liste();
     throwIfDbError(error);
     return utilisateursSchema.parse(data ?? []);
+  },
+
+  // null : on n'est pas (ou plus) amis.
+  async duel(idUser: string): Promise<Duel | null> {
+    const { data, error } = await amiRepository.duel(idUser);
+    throwIfDbError(error);
+    return duelSchema.parse(data);
   },
 
   // true : cette personne avait déjà demandé, on est amis tout de suite.

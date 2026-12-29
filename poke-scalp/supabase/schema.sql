@@ -1829,7 +1829,7 @@ grant execute on function public.scans_restants(), public.utiliser_scan() to aut
 -- =====================================================================
 -- 17. Amis
 --     On envoie une demande, l'autre l'accepte. Table fermée : tout passe par les fonctions ci-dessous. Des autres
---     utilisateurs, on ne voit que le pseudo.
+--     utilisateurs, on ne voit que le pseudo ; de ses amis, aussi les statistiques du duel.
 -- =====================================================================
 create table public.amitie (
   id_demandeur    uuid not null references public.profil (id_user) on delete cascade,
@@ -1847,22 +1847,96 @@ create index amitie_destinataire_idx on public.amitie (id_destinataire);
 alter table public.amitie enable row level security;
 revoke all on public.amitie from public, anon, authenticated;
 
+-- Ce qu'un ami voit d'une personne, et rien d'autre. Mêmes règles que le dashboard (src/lib/stats.ts), tous flux
+-- confondus : bénéfice, marge (bénéfice / coût des articles vendus), nombre d'articles vendus, vente au plus gros gain ;
+-- et la valeur de sa collection aujourd'hui (le dernier point de valeur_collection()). Interne : jamais appelée par l'app.
+create function public.statistiques_duel(p_id_user uuid)
+returns jsonb language sql stable security definer set search_path = ''
+as $$
+  with jour as (select (now() at time zone 'Europe/Paris')::date as j),
+  periodes as (
+    select 'mois' as cle, date_trunc('month', j)::date as debut, (date_trunc('month', j) + interval '1 month - 1 day')::date as fin from jour
+    union all
+    select 'annee', date_trunc('year', j)::date, (date_trunc('year', j) + interval '1 year - 1 day')::date from jour
+    union all
+    select 'tout', '-infinity', j from jour
+  ),
+  ventes as (
+    select o.id_operation, o.date_operation, o.quantite, coalesce(o.nom_libre, p.nom) as nom,
+           coalesce(c.total, 0) as cout, o.quantite * o.prix_unitaire - coalesce(c.total, 0) as gain
+    from public.operation o
+    join public.produit p on p.id_produit = o.id_produit
+    left join lateral (
+      select sum(l.quantite * a.prix_unitaire) as total
+      from public.lier l
+      join public.operation a on a.id_operation = l.id_operation_achat
+      where l.id_operation_vente = o.id_operation
+    ) c on true
+    where o.id_user = p_id_user and o.type_operation = 'vente'
+  )
+  select jsonb_build_object(
+    'pseudo', (select pseudo from public.profil where id_user = p_id_user),
+    'collection', (
+      select coalesce(round(sum(o.quantite_restante * coalesce(d.prix, o.prix_unitaire)), 2), 0)
+      from public.operation_detail o
+      cross join lateral (select public.cle_cote(
+        o.type_libelle, o.id_produit, o.nom_libre, o.id_serie, o.langue, o.id_gradation, o.image_url) as cle) k
+      -- Dernier prix connu : la cote, ou l'estimation d'une carte gradée ou d'un article encore sans cote ce jour-là.
+      left join lateral (
+        select x.prix from (
+          select h.jour, h.prix from public.cote_historique h where h.cle = k.cle
+          union all
+          select e.jour, e.valeur from public.estimation e
+          where e.id_operation = o.id_operation
+            and (o.id_gradation is not null
+                 or not exists (select 1 from public.cote_historique h where h.cle = k.cle and h.jour <= e.jour))
+        ) x order by x.jour desc, x.prix desc limit 1
+      ) d on true
+      where o.id_user = p_id_user and o.type_operation = 'achat' and o.flux = 'collection' and o.quantite_restante > 0
+    ),
+    'periodes', (
+      select jsonb_object_agg(p.cle, (
+        select jsonb_build_object(
+          'benefice', coalesce(round(sum(v.gain), 2), 0),
+          'marge', round(sum(v.gain) / nullif(sum(v.cout), 0), 4),
+          'vendus', coalesce(sum(v.quantite), 0),
+          'meilleure', (array_agg(jsonb_build_object('nom', v.nom, 'gain', round(v.gain, 2))
+                                  order by v.gain desc, v.date_operation, v.id_operation))[1])
+        from ventes v where v.date_operation between p.debut and p.fin))
+      from periodes p
+    )
+  );
+$$;
+
 -- Tous les autres utilisateurs, et où on en est avec chacun : ami, recue (il m'a demandé), envoyee (j'ai demandé), aucun.
+-- benefice : seulement celui des amis, depuis le début, pour leur niveau.
 create function public.mes_amis()
-returns table (id_user uuid, pseudo text, etat text)
+returns table (id_user uuid, pseudo text, etat text, benefice numeric)
 language sql stable security definer set search_path = ''
 as $$
   select p.id_user, p.pseudo,
          case when a.acceptee then 'ami'
               when a.id_demandeur = p.id_user then 'recue'
               when a.id_destinataire = p.id_user then 'envoyee'
-              else 'aucun' end
+              else 'aucun' end,
+         case when a.acceptee then (public.statistiques_duel(p.id_user) #>> '{periodes,tout,benefice}')::numeric end
   from public.profil p
   left join public.amitie a
     on (a.id_demandeur = p.id_user and a.id_destinataire = (select auth.uid()))
     or (a.id_destinataire = p.id_user and a.id_demandeur = (select auth.uid()))
   where (select auth.uid()) is not null and p.id_user <> (select auth.uid())
   order by lower(p.pseudo);
+$$;
+
+-- Duel avec un ami : mes statistiques et les siennes. null si on n'est pas amis.
+create function public.duel(p_ami uuid)
+returns jsonb language sql stable security definer set search_path = ''
+as $$
+  select jsonb_build_object('moi', public.statistiques_duel((select auth.uid())), 'ami', public.statistiques_duel(p_ami))
+  from public.amitie a
+  where a.acceptee
+    and ((a.id_demandeur = p_ami and a.id_destinataire = (select auth.uid()))
+      or (a.id_destinataire = p_ami and a.id_demandeur = (select auth.uid())));
 $$;
 
 -- Envoie une demande. Si l'autre avait déjà demandé, les deux deviennent amis. Renvoie true si c'est le cas.
@@ -1914,10 +1988,11 @@ as $$
 $$;
 
 revoke execute on function
-  public.mes_amis(), public.demander_ami(uuid), public.accepter_ami(uuid), public.retirer_ami(uuid)
+  public.mes_amis(), public.duel(uuid), public.statistiques_duel(uuid),
+  public.demander_ami(uuid), public.accepter_ami(uuid), public.retirer_ami(uuid)
 from public, anon, authenticated;
 grant execute on function
-  public.mes_amis(), public.demander_ami(uuid), public.accepter_ami(uuid), public.retirer_ami(uuid)
+  public.mes_amis(), public.duel(uuid), public.demander_ami(uuid), public.accepter_ami(uuid), public.retirer_ami(uuid)
 to authenticated;
 
 -- Demandes d'amis déjà annoncées sur le téléphone. Gardé même si la demande est annulée : demander et annuler en

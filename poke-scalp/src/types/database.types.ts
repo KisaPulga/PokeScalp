@@ -416,7 +416,8 @@ export type Database = {
       retirer_appareil: { Args: { p_endpoint: string }; Returns: undefined };
       scans_restants: { Args: never; Returns: number };
       utiliser_scan: { Args: never; Returns: number };
-      mes_amis: { Args: never; Returns: { id_user: string; pseudo: string; etat: string }[] };
+      mes_amis: { Args: never; Returns: { id_user: string; pseudo: string; etat: string; benefice: number | null }[] };
+      duel: { Args: { p_ami: string }; Returns: Json };
       demander_ami: { Args: { p_id_user: string }; Returns: boolean };
       accepter_ami: { Args: { p_id_user: string }; Returns: undefined };
       retirer_ami: { Args: { p_id_user: string }; Returns: undefined };
