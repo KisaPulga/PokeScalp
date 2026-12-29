@@ -31,6 +31,10 @@ Puis ouvrir http://localhost:3000.
 Les clés facultatives (prix du marché, scan par IA) sont décrites dans `.env.example`. Sans elles, l'app fonctionne, mais sans
 ces deux fonctions.
 
+## Nouvelle version
+
+À chaque fusion dans `main`, ajouter une ligne en haut de `src/lib/nouveautes.ts` : c'est la page « Nouveautés » de l'app.
+
 ## Types de la base
 
 `src/types/database.types.ts` décrit le schéma pour TypeScript. Après chaque changement de la base :
@@ -64,7 +68,7 @@ src/
     (auth)/                connexion / inscription
     auth/confirm/          lien de confirmation d'email
     (app)/                 application connectée (sidebar, menu mobile, bouton +)
-      main/ stock/ blocs/ historique/ dashboard/ amis/ profil/ guide/ admin/ operations/
+      main/ stock/ blocs/ historique/ dashboard/ amis/ profil/ guide/ nouveautes/ admin/ operations/
     api/cotes/             relevé des prix et notifications, chaque matin (horaires dans vercel.json)
     api/widget/            totaux du widget iPhone
   components/
