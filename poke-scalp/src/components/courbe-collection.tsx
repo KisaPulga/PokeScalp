@@ -1,7 +1,7 @@
 "use client";
 
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { PointValeur } from "@/lib/cote";
+import { type PointValeur, coutTotal } from "@/lib/cote";
 import { formatDate, formatEuro, formatEuroCompact, formatMois } from "@/lib/format";
 
 const AXE = { fill: "var(--muted-foreground)", fontSize: 12 };
@@ -28,20 +28,15 @@ function InfoBulle({ active, payload }: BulleProps) {
         Valeur : <span className="font-medium text-foreground tabular-nums">{formatEuro(point.valeur)}</span>
       </p>
       <p className="text-muted-foreground">
-        Prix d&apos;achat : <span className="font-medium text-foreground tabular-nums">{formatEuro(point.achat)}</span>
+        Coût total : <span className="font-medium text-foreground tabular-nums">{formatEuro(coutTotal(point))}</span>
       </p>
-      {point.ouvert > 0 && (
-        <p className="text-muted-foreground">
-          Ouvert : <span className="font-medium text-foreground tabular-nums">{formatEuro(point.ouvert)}</span>
-        </p>
-      )}
     </div>
   );
 }
 
 // En escalier : la valeur ne change que les jours d'achat, de vente ou de nouveau prix.
 export function CourbeCollection({ points }: { points: PointValeur[] }) {
-  const donnees = points.map((p) => ({ ...p, t: Date.parse(p.jour) }));
+  const donnees = points.map((p) => ({ ...p, cout: coutTotal(p), t: Date.parse(p.jour) }));
   const duree = donnees[donnees.length - 1].t - donnees[0].t;
   // Moins de trois mois : le jour ; au-delà : le mois.
   const parMois = duree >= 90 * JOUR_MS;
@@ -75,7 +70,7 @@ export function CourbeCollection({ points }: { points: PointValeur[] }) {
           dot={donnees.length === 1}
         />
         <Line
-          dataKey="achat"
+          dataKey="cout"
           type="stepAfter"
           stroke="var(--muted-foreground)"
           strokeWidth={2}
