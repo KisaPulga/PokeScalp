@@ -103,7 +103,7 @@ function Scan({ onCarte }: { onCarte: OnCarte }) {
   const compteur =
     restants === null ? null : (
       <p className="text-center text-xs text-muted-foreground" aria-live="polite">
-        {epuise ? "Plus de scan aujourd'hui" : `${restants} scan${restants > 1 ? "s" : ""} restant${restants > 1 ? "s" : ""} aujourd'hui`}
+        {epuise ? "Plus de scan aujourd'hui" : `${restants} scan${restants > 1 ? "s" : ""} restant${restants > 1 ? "s" : ""} aujourd'hui pour tous les utilisateurs`}
       </p>
     );
 

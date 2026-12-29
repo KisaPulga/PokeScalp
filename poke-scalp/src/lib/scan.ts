@@ -2,7 +2,8 @@
 import type { Langue } from "./langue";
 import type { PhotoCatalogue } from "./photo";
 
-export const SCANS_PAR_JOUR = 30;
+// Partagés par tous les utilisateurs. La limite est tenue par la base (utiliser_scan) : changer les deux ensemble.
+export const SCANS_PAR_JOUR = 210;
 // Champ de la photo dans l'envoi (FormData).
 export const PHOTO_SCAN = "photo";
 // Au-delà, l'écran deviendrait une liste à fouiller : la saisie à la main est plus rapide.

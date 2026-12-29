@@ -38,6 +38,7 @@ import { GuidePartie, Nom, Ouvrir, Point, Points, Question, Questions } from "@/
 import { PageHeader } from "@/components/layout/page-header";
 import { WidgetContenu } from "@/components/widgets/widget-contenu";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
+import { SCANS_PAR_JOUR } from "@/lib/scan";
 
 // Une partie par sujet, avec l'icône du menu : un exemple à toucher, l'essentiel en quelques lignes,
 // et trois questions au plus.
@@ -80,7 +81,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
             <li>Remplis le cadre avec la carte, le numéro du bas bien net.</li>
             <li>Choisis ta carte : son nom, sa série et sa photo se remplissent. Il te reste à mettre le prix.</li>
           </ol>
-          <p className="text-xs">30 scans par jour. Seulement pour les cartes, pas les boosters ni les scellés.</p>
+          <p className="text-xs">{SCANS_PAR_JOUR} scans par jour, partagés entre tous les utilisateurs. Seulement pour les cartes, pas les boosters ni les scellés.</p>
         </div>
         <Questions>
           <Question titre="J'ai tiré la carte d'un booster">

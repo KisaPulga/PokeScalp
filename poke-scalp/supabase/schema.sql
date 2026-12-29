@@ -1778,13 +1778,13 @@ to anon;
 
 -- =====================================================================
 -- 16. Scan d'une carte par IA
---     30 scans par personne et par jour : le quota gratuit de l'IA est partagé par toute l'application. Table fermée :
+--     210 scans par jour, partagés par toute l'application comme le quota gratuit des IA (environ 230). Table fermée :
 --     tout passe par les fonctions ci-dessous. Une seule ligne par personne, rien sur les photos ni sur les cartes.
 -- =====================================================================
 create table public.scan_du_jour (
   id_user uuid primary key references public.profil (id_user) on delete cascade,
   jour    date not null,
-  nombre  integer not null check (nombre between 1 and 30)
+  nombre  integer not null check (nombre between 1 and 210)
 );
 alter table public.scan_du_jour enable row level security;
 revoke all on public.scan_du_jour from public, anon, authenticated;
@@ -1792,31 +1792,32 @@ revoke all on public.scan_du_jour from public, anon, authenticated;
 create function public.scans_restants()
 returns integer language sql stable security definer set search_path = ''
 as $$
-  select 30 - coalesce((select s.nombre from public.scan_du_jour s
-    where s.id_user = (select auth.uid()) and s.jour = (now() at time zone 'Europe/Paris')::date), 0);
+  select 210 - coalesce(sum(s.nombre), 0)::integer from public.scan_du_jour s
+  where s.jour = (now() at time zone 'Europe/Paris')::date;
 $$;
 
--- Compte un scan, et renvoie le nombre de scans qui restent aujourd'hui.
+-- Compte un scan, et renvoie le nombre de scans qui restent aujourd'hui pour tous.
 create function public.utiliser_scan()
 returns integer language plpgsql security definer set search_path = ''
 as $$
 declare
-  v_user   uuid := auth.uid();
-  v_jour   date := (now() at time zone 'Europe/Paris')::date;
-  v_nombre integer;
+  v_user     uuid := auth.uid();
+  v_jour     date := (now() at time zone 'Europe/Paris')::date;
+  v_restants integer;
 begin
   if v_user is null then
     raise exception 'Connexion requise' using errcode = '42501';
   end if;
+  -- Un scan à la fois : deux personnes ne peuvent pas prendre le dernier ensemble.
+  perform pg_advisory_xact_lock(hashtext('scan_du_jour'));
+  v_restants := public.scans_restants();
+  if v_restants <= 0 then
+    raise exception 'Les 210 scans du jour sont utilisés. Reviens demain, ou ajoute la carte à la main.';
+  end if;
   insert into public.scan_du_jour as s (id_user, jour, nombre) values (v_user, v_jour, 1)
   on conflict (id_user) do update
-    set nombre = case when s.jour = v_jour then s.nombre + 1 else 1 end, jour = v_jour
-    where s.jour <> v_jour or s.nombre < 30
-  returning s.nombre into v_nombre;
-  if v_nombre is null then
-    raise exception 'Tu as utilisé tes 30 scans du jour. Reviens demain, ou ajoute la carte à la main.';
-  end if;
-  return 30 - v_nombre;
+    set nombre = case when s.jour = v_jour then s.nombre + 1 else 1 end, jour = v_jour;
+  return v_restants - 1;
 end;
 $$;
 
