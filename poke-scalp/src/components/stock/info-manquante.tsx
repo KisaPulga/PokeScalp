@@ -43,7 +43,7 @@ function Texte({ lots, infos }: Props) {
     <p className="flex gap-2 rounded-lg border border-alerte/50 bg-alerte/10 p-3 text-sm">
       <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-alerte" />
       <span>
-        <b className="font-semibold">Prix impossible à chercher.</b> {TEXTE_INFO[info]}
+        <b className="font-semibold">Pas de prix :</b> {TEXTE_INFO[info]}
       </span>
     </p>
   );

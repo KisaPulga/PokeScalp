@@ -199,7 +199,7 @@ export function StockView({
     return (
       <div className="flex flex-col gap-4">
         {avecSet && onglets}
-        <EmptyState icon={PackageIcon} title="Aucun article en stock" description="Tes achats non vendus apparaîtront ici." />
+        <EmptyState icon={PackageIcon} title="Aucun article en stock" />
       </div>
     );
   }
@@ -247,7 +247,7 @@ export function StockView({
             <InputGroupInput
               type="search"
               aria-label="Rechercher dans le stock"
-              placeholder={flux === "random" ? "Rechercher un objet…" : "Rechercher un produit, une carte, une série…"}
+              placeholder={flux === "random" ? "Rechercher un objet" : "Produit, carte ou série"}
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
               maxLength={100}
@@ -271,7 +271,7 @@ export function StockView({
 
       {(lignes.length > 0 || selection) && (
         <div className="flex min-h-9 items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">{selection && "Touche les articles à sélectionner."}</p>
+          <p className="text-sm text-muted-foreground">{selection && "Touche les articles"}</p>
           <Button type="button" variant="outline" size="lg" className="shrink-0" onClick={() => setSelection(selection ? null : new Map())}>
             {selection ? <XIcon /> : <CheckIcon />}
             {selection ? "Annuler" : "Sélectionner"}
@@ -280,9 +280,9 @@ export function StockView({
       )}
 
       {rien && setSeul > 0 && !seulementVises ? (
-        <EmptyState icon={PackageIcon} title="Tes cartes sont dans le set" description="Ouvre l'onglet « Set » pour les voir." />
+        <EmptyState icon={PackageIcon} title="Tes cartes sont dans le set" description="Ouvre l'onglet « Set »." />
       ) : rien ? (
-        <EmptyState icon={PackageIcon} title="Aucun article ne correspond" description="Change de flux, de type ou de recherche." />
+        <EmptyState icon={PackageIcon} title="Aucun article ne correspond" />
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {ouverts.quantite > 0 && !seulementVises && (

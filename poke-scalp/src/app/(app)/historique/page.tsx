@@ -19,7 +19,7 @@ import { requireUser } from "@/server/services/user.service";
 export default function HistoriquePage({ searchParams }: PageProps<"/historique">) {
   return (
     <>
-      <PageHeader title="Historique" description="Tous tes achats et ventes." />
+      <PageHeader title="Historique" />
       <Suspense fallback={<ListeSkeleton />}>
         <Historique searchParams={searchParams} />
       </Suspense>
@@ -42,7 +42,6 @@ async function Historique({ searchParams }: Pick<PageProps<"/historique">, "sear
         <EmptyState
           icon={HistoryIcon}
           title={filtre ? "Aucune opération ne correspond" : "Aucune opération enregistrée"}
-          description={filtre ? "Essaie un autre filtre ou une autre recherche." : undefined}
           action={
             !filtre && (
               <Link href={NEW_OPERATION_HREF} className={buttonVariants()}>

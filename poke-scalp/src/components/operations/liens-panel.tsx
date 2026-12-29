@@ -167,9 +167,7 @@ export function LiensPanel({
           <h2 id="liens-titre" className="font-medium">
             {fixe ? "Ton achat" : "Achats liés"}
           </h2>
-          <p className="text-sm text-muted-foreground">
-            {achats ? `Stock disponible : ${pluriel(stock, "article")}` : "Le bénéfice se calcule sur ces achats."}
-          </p>
+          {achats && <p className="text-sm text-muted-foreground">Stock disponible : {pluriel(stock, "article")}</p>}
         </div>
         {achats && achats.length > 0 && manuel && !fixe && (
           <Button type="button" variant="outline" size="sm" onClick={() => setManuel(false)}>
@@ -182,12 +180,12 @@ export function LiensPanel({
       {!pret && (
         <p className="text-sm text-muted-foreground">
           {!UUID.test(criteres.id_produit)
-            ? "Choisis un produit et une date pour voir les achats disponibles."
+            ? "Choisis un produit et une date."
             : nomLibreRequis && nomLibre === ""
-              ? `Indique le nom de ${criteres.flux === "random" ? "l'objet" : "la carte"} pour voir les achats correspondants.`
+              ? `Indique le nom de ${criteres.flux === "random" ? "l'objet" : "la carte"}.`
               : gradationManquante
-                ? "Choisis la société et la note pour voir les achats correspondants."
-                : "Choisis une date pour voir les achats disponibles."}
+                ? "Choisis la société et la note."
+                : "Choisis une date."}
         </p>
       )}
       {pret && !courant && (
@@ -199,8 +197,8 @@ export function LiensPanel({
       {achats && achats.length === 0 && (
         <p className={cn("text-sm text-muted-foreground", bloque && "text-destructive")}>
           {obligatoire
-            ? "Tu n'avais pas encore cet article à cette date : change la date de la vente."
-            : `Aucun achat en stock pour ${criteres.flux === "random" ? "cet objet" : "ce produit"} à cette date : la vente sera enregistrée sans achat associé.`}
+            ? "Tu n'avais pas encore cet article : change la date."
+            : "Aucun achat en stock à cette date : la vente sera sans achat lié."}
         </p>
       )}
 
@@ -292,10 +290,10 @@ export function LiensPanel({
           {sansAchat > 0 && (
             <p className={cn("text-muted-foreground", bloque && "text-destructive")}>
               {!obligatoire
-                ? `${pluriel(sansAchat, "article")} sans achat lié : tout le prix de vente compte en bénéfice.`
+                ? `${pluriel(sansAchat, "article")} sans achat lié : tout le prix compte en bénéfice.`
                 : quantiteValide > stock
-                  ? `Tu en as seulement ${stock} en stock à cette date.`
-                  : `Choisis encore ${pluriel(sansAchat, "article")} dans tes achats.`}
+                  ? `Seulement ${stock} en stock à cette date.`
+                  : `Choisis encore ${pluriel(sansAchat, "article")}.`}
             </p>
           )}
         </div>

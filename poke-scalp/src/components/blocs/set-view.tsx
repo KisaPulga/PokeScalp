@@ -245,8 +245,7 @@ function AchatDialog({ carte, idSerie, onClose }: { carte: CarteDuSet<LotStock> 
           <AlertDialogHeader>
             <AlertDialogTitle>Retirer {nomDeCarte(carte)} ?</AlertDialogTitle>
             <AlertDialogDescription>
-              Cette carte vient d&apos;un achat du {formatDate(achat.date_operation)} à {formatEuro(achat.prix_unitaire)}.
-              Ouvre cet achat pour le modifier ou le supprimer.
+              Achetée le {formatDate(achat.date_operation)} à {formatEuro(achat.prix_unitaire)}. Pour la retirer, modifie ou supprime cet achat.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

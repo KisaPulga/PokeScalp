@@ -10,7 +10,7 @@ import { hrefAvec } from "@/lib/url";
 export function SearchInput({
   value,
   params,
-  placeholder = "Rechercher un produit, une carte, une série…",
+  placeholder = "Produit, carte ou série",
 }: {
   value: string;
   // Autres paramètres de l'URL à conserver (la pagination repart à 1).

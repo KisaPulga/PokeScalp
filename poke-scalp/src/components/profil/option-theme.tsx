@@ -5,12 +5,9 @@ import { ChoixTheme } from "@/components/profil/choix-theme";
 export function OptionTheme() {
   return (
     <Card className="gap-4 p-5">
-      <div>
-        <h2 id="option-theme" className="font-medium">
-          Couleur du fond
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">Ton choix est gardé sur cet appareil.</p>
-      </div>
+      <h2 id="option-theme" className="font-medium">
+        Couleur du fond
+      </h2>
       <ChoixTheme labelledBy="option-theme" />
     </Card>
   );

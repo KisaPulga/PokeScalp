@@ -39,7 +39,7 @@ export function VisiteGuide() {
           <BookOpenIcon aria-hidden className="mx-auto mb-1 size-8 sm:mx-0 text-primary" />
           <AlertDialogTitle>Tout est expliqué ici</AlertDialogTitle>
           <AlertDialogDescription>
-            Touche une partie pour l&apos;ouvrir. Tu peux revenir dans le guide quand tu veux, depuis le menu.
+            Touche une partie pour l&apos;ouvrir. Le guide reste dans le menu.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

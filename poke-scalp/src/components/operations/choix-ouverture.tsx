@@ -65,21 +65,21 @@ export function ChoixOuverture({
         <span>
           {etape === "serie" && (
             <>
-              Choisis l&apos;extension de cette carte pour calculer son prix. En attendant, elle vaut 0 €.{" "}
+              Sans extension, cette carte vaut 0 €.{" "}
               <LienPrepare href={hrefModifier} className="text-primary underline-offset-2 hover:underline">
                 Choisir l&apos;extension
               </LienPrepare>
             </>
           )}
-          {etape === "cartes" && "Pas assez de cartes notées dans cette extension pour un prix automatique. Choisis l'article dont elle vient pour l'avoir quand même."}
+          {etape === "cartes" && "Pas assez de cartes pour un prix automatique : choisis l'article dont elle vient."}
           {etape === "choix" &&
             (ouvertures.length === 0
-              ? "Tu n'as ouvert aucun article : cette carte vaut 0 €."
+              ? "Aucun article ouvert : cette carte vaut 0 €."
               : idOuverture !== null && calcul === null
-                ? "Cet article ne t'a rien coûté : la carte reste à 0 €."
+                ? "Article gratuit : la carte vaut 0 €."
                 : idOuverture !== null
-                  ? "Article dont vient cette carte :"
-                  : "Tu n'as rien ouvert dans cette extension. De quel article vient cette carte ?")}
+                  ? "Cette carte vient de :"
+                  : "Rien d'ouvert dans cette extension. D'où vient cette carte ?")}
         </span>
       </p>
       {(etape === "choix" || etape === "cartes") && ouvertures.length > 0 && (

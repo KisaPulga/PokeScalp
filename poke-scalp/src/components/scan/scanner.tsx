@@ -116,10 +116,10 @@ function Scan({ onCarte }: { onCarte: OnCarte }) {
           <DialogTitle>{cartes.length === 0 ? "Carte pas trouvée" : cartes.length === 1 ? "C'est cette carte ?" : "Laquelle est-ce ?"}</DialogTitle>
           <DialogDescription>
             {cartes.length > 0
-              ? "Touche la carte pour remplir la fiche."
+              ? "Touche la bonne carte."
               : lue
-                ? `J'ai lu « ${lue} », mais je ne trouve pas cette carte. Reprends la photo, ou ajoute-la à la main.`
-                : "Je n'arrive pas à lire le numéro. Reprends la photo bien à plat, sans reflet."}
+                ? `« ${lue} » : carte introuvable. Reprends la photo, ou ajoute-la à la main.`
+                : "Numéro illisible. Reprends la photo bien à plat, sans reflet."}
           </DialogDescription>
         </DialogHeader>
         {cartes.length > 0 && (
@@ -131,7 +131,7 @@ function Scan({ onCarte }: { onCarte: OnCarte }) {
         )}
         <Button type="button" variant="outline" size="lg" className="h-11" onClick={() => setEtat({ vue: "cadre" })} disabled={bloque}>
           <ScanLineIcon />
-          {cartes.length > 0 ? "Ce n'est pas ça, recommencer" : "Recommencer"}
+          Recommencer
         </Button>
         {compteur}
       </>
@@ -142,13 +142,12 @@ function Scan({ onCarte }: { onCarte: OnCarte }) {
     <>
       <DialogHeader className="pr-8">
         <DialogTitle>Scanner une carte</DialogTitle>
-        <DialogDescription>Remplis le cadre avec la carte, le numéro du bas bien net.</DialogDescription>
+        <DialogDescription>Carte dans le cadre, numéro du bas bien net.</DialogDescription>
       </DialogHeader>
       <Cadre lecture={lecture} bloque={bloque} onPhoto={(video) => analyser(() => photographier(video))} />
       {attente > 0 && (
         <p role="alert" className="text-center text-sm">
-          Trop de scans en ce moment. Tu pourras réessayer dans <b className="tabular-nums">{formatAttente(attente)}</b>. Cette photo
-          n&apos;a pas été comptée.
+          Trop de scans. Réessaie dans <b className="tabular-nums">{formatAttente(attente)}</b>. Cette photo n&apos;est pas comptée.
         </p>
       )}
       {etat.erreur && (
@@ -163,7 +162,7 @@ function Scan({ onCarte }: { onCarte: OnCarte }) {
       </Button>
       {compteur}
       <p className="text-center text-xs text-muted-foreground">
-        La photo est lue par une IA (Groq ou Cloudflare), puis devient la photo de l&apos;article.
+        Photo lue par une IA (Groq ou Cloudflare), puis gardée sur l&apos;article.
       </p>
     </>
   );
@@ -216,7 +215,7 @@ function Cadre({ lecture, bloque, onPhoto }: { lecture: boolean; bloque: boolean
           <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-muted-foreground">
             {camera === "attente"
               ? "Autorise la caméra pour scanner."
-              : "Pas de caméra disponible. Autorise-la dans les réglages, ou choisis une photo."}
+              : "Pas de caméra. Autorise-la dans les réglages, ou choisis une photo."}
           </p>
         )}
         {lecture && (

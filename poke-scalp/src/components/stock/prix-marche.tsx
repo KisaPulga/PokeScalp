@@ -21,7 +21,7 @@ export function PrixMarche({ ligne }: { ligne: LigneStock }) {
   if (!cote) {
     // Autre et Random n'ont pas de prix du marché.
     if (!["Carte", "Scellé", "Booster"].includes(ligne.type_libelle)) return null;
-    return <p className="text-xs text-muted-foreground">Pas encore de prix du marché pour cet article.</p>;
+    return <p className="text-xs text-muted-foreground">Pas encore de prix du marché.</p>;
   }
   const lignes = [
     // L'annonce française n'a de sens que pour un article français. Remplacée par la tendance, elle est trop ancienne.
@@ -54,7 +54,7 @@ export function PrixMarche({ ligne }: { ligne: LigneStock }) {
         ))}
       </dl>
       {ligne.langue === "fr" && cote.prix !== null && !retientFr(cote) && (
-        <p className="text-xs text-muted-foreground">Prix utilisé : la tendance, un ordre d&apos;idée.</p>
+        <p className="text-xs text-muted-foreground">≈ Tendance utilisée, prix indicatif.</p>
       )}
       {date && <DatePrix texte={`Prix du ${formatDate(date)}`} />}
       <p className="text-[0.6875rem] text-muted-foreground">

@@ -10,25 +10,29 @@ export function JaugeNonVendu({
   nonVendu,
   benefice,
   labelBenefice,
-  legende,
 }: {
   nonVendu: number;
   benefice: number;
   labelBenefice: string;
-  // Phrase sous la jauge tant que le bénéfice ne couvre pas tout.
-  legende: string;
 }) {
   // Part du non-vendu couverte par le bénéfice (rien s'il est négatif, tout s'il le dépasse).
   const couvert = nonVendu > 0 ? Math.min(1, Math.max(0, benefice) / nonVendu) : 0;
   // Une part réelle mais minuscule ne s'affiche pas « 0 % ».
   const partCouverte = couvert > 0 && couvert < 0.01 ? "< 1 %" : formatPart(couvert);
 
+  // Rien de vert sur la jauge : rien à expliquer.
+  const phrase =
+    nonVendu <= 0
+      ? "Rien en attente de vente."
+      : benefice >= nonVendu
+        ? "Tout est déjà couvert par le bénéfice."
+        : couvert > 0 && "En vert : déjà couvert par le bénéfice.";
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
         <span>
           Non vendu <span className="font-medium tabular-nums">{formatEuro(nonVendu)}</span>
-          <span className="text-xs text-muted-foreground"> · ouvert + restant</span>
         </span>
         <span>
           {labelBenefice}{" "}
@@ -60,13 +64,7 @@ export function JaugeNonVendu({
           )}
         </div>
       )}
-      <p className="text-xs text-muted-foreground">
-        {nonVendu <= 0
-          ? "Rien en attente de vente pour le moment."
-          : benefice >= nonVendu
-            ? "Le bénéfice couvre déjà tout ce qui n'est pas vendu."
-            : legende}
-      </p>
+      {phrase && <p className="text-xs text-muted-foreground">{phrase}</p>}
     </div>
   );
 }

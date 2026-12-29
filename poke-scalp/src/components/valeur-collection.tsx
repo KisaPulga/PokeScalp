@@ -44,7 +44,7 @@ export function ValeurCollection({ points }: { points: PointValeur[] }) {
             )}
           </>
         ) : (
-          <p className="mt-2 text-xs text-muted-foreground">Au prix d&apos;achat, en attendant les premiers prix du marché.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Au prix d&apos;achat pour l&apos;instant.</p>
         )}
       </div>
       <ul className="flex gap-4 text-xs text-muted-foreground" aria-label="Légende">

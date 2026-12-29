@@ -25,7 +25,6 @@ export default function SignInPage() {
   return (
     <AuthCard
       title="Connexion"
-      description="Content de te revoir !"
       footer={
         <>
           Pas encore de compte ? <TextLink href="/signup">Inscris-toi</TextLink>
@@ -62,5 +61,5 @@ export default function SignInPage() {
 function LinkError() {
   const searchParams = useSearchParams();
   if (searchParams.get("erreur") !== "lien") return null;
-  return <FormAlert>Ce lien est invalide ou a expiré. Ouvre-le dans le navigateur où tu as fait la demande, ou refais-la.</FormAlert>;
+  return <FormAlert>Lien invalide ou expiré. Ouvre-le dans le navigateur de ta demande, ou refais-la.</FormAlert>;
 }

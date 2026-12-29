@@ -8,7 +8,7 @@ import { requireUser } from "@/server/services/user.service";
 export default function BlocsPage() {
   return (
     <>
-      <PageHeader title="Blocs" description="Toutes les extensions Pokémon, de la plus récente à la plus ancienne." />
+      <PageHeader title="Blocs" />
       <Suspense
         fallback={
           <div className="flex flex-col gap-3">

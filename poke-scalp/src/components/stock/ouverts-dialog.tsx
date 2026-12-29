@@ -32,7 +32,7 @@ export function OuvertsDialog({
         <DialogHeader>
           <DialogTitle>Ouverts · hors stock</DialogTitle>
           <DialogDescription>
-            {pluriel(quantite, "article ouvert", "articles ouverts")} : sortis du stock, toujours comptés dans tes achats.
+            {pluriel(quantite, "article")}, toujours dans tes dépenses.
           </DialogDescription>
         </DialogHeader>
         {lots.length === 0 ? (

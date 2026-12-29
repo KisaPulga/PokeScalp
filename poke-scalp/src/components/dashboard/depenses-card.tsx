@@ -6,9 +6,9 @@ import { JaugeNonVendu } from "./jauge-non-vendu";
 // Couleurs des parts (vérifiées sur le fond sombre des cartes : écart de luminosité, daltonisme, contraste) :
 // vendu en jaune pâle comme les ventes, ouvert en gris ardoise, restant en orange.
 const PARTS = [
-  { cle: "vendu", label: "Vendu", couleur: "var(--vente)", aide: "coût d'achat des articles vendus" },
-  { cle: "ouvert", label: "Ouvert", couleur: "var(--ouvert)", aide: "scellés et boosters ouverts" },
-  { cle: "restant", label: "Restant", couleur: "var(--restant)", aide: "encore en stock ou dans le classeur" },
+  { cle: "vendu", label: "Vendu", couleur: "var(--vente)", aide: "coût d'achat" },
+  { cle: "ouvert", label: "Ouvert", couleur: "var(--ouvert)", aide: "scellés, boosters" },
+  { cle: "restant", label: "Restant", couleur: "var(--restant)", aide: "stock, classeur" },
 ] as const satisfies readonly { cle: keyof Repartition; label: string; couleur: string; aide: string }[];
 
 // Total dépensé sur la période, et ce qu'est devenu cet argent : vendu, ouvert ou encore là.
@@ -81,7 +81,6 @@ export function DepensesCard({
                 nonVendu={nonVendu}
                 benefice={benefice}
                 labelBenefice={beneficeTousFlux ? "Bénéfice total" : "Bénéfice"}
-                legende={`En vert : la part du non-vendu déjà couverte par le bénéfice de la période${beneficeTousFlux ? " (tous flux confondus)" : ""}.`}
               />
             </div>
           )}

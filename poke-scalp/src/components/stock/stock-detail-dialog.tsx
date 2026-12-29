@@ -119,7 +119,7 @@ export function StockDetailDialog({
               {ligne.lots.length === 1 && ligne.lots[0].quantite_vendue === 0 && (
                 <DeleteOperationButton
                   id={ligne.lots[0].id_operation}
-                  description={`L'achat « ${ligne.nom} » sera définitivement supprimé.`}
+                  description={`« ${ligne.nom} » : c'est définitif.`}
                   onDeleted={onClose}
                 />
               )}

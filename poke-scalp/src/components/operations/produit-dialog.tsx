@@ -48,7 +48,7 @@ export function ProduitDialog({
         <DialogHeader>
           <DialogTitle>Nouveau produit</DialogTitle>
           <DialogDescription>
-            Il sera « en attente » : tu peux l&apos;utiliser tout de suite, un administrateur le validera ensuite.
+            Utilisable tout de suite, validé ensuite par un admin.
           </DialogDescription>
         </DialogHeader>
         {/* Monté seulement à l'ouverture : le formulaire repart des valeurs par défaut à chaque fois. */}

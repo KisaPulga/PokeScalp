@@ -5,11 +5,11 @@ import { Switch } from "@/components/ui/switch";
 import { useNotifications } from "@/hooks/use-notifications";
 
 const AIDES = {
-  impossible: "Ce navigateur ne permet pas les notifications. Sur iPhone, il faut iOS 16.4 ou plus récent.",
-  "a-installer": "Sur iPhone, ouvre d'abord PokeScalp depuis son icône sur l'écran d'accueil.",
-  bloquees: "Elles sont bloquées : autorise PokeScalp dans les réglages de ton appareil.",
-  coupees: "Sois prévenu quand un article atteint ton prix visé.",
-  activees: "Tu es prévenu ici quand un article atteint ton prix visé.",
+  impossible: "Navigateur non compatible. Sur iPhone : iOS 16.4 minimum.",
+  "a-installer": "Sur iPhone, ouvre PokeScalp depuis l'écran d'accueil.",
+  bloquees: "Bloquées : autorise PokeScalp dans les réglages de ton appareil.",
+  coupees: "Quand un article atteint ton prix visé.",
+  activees: "Quand un article atteint ton prix visé.",
 };
 
 // Option du profil : notifications des prix visés, réglées appareil par appareil.

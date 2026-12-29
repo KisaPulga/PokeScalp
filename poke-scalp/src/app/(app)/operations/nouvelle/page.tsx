@@ -40,7 +40,7 @@ const prefillSchema = z.object({
 export default function NouvelleOperationPage({ searchParams }: PageProps<"/operations/nouvelle">) {
   return (
     <>
-      <PageHeader title="Nouvelle opération" description="Enregistre un achat ou une vente." />
+      <PageHeader title="Nouvelle opération" />
       <Suspense fallback={<Skeleton className="h-[32rem] w-full max-w-2xl rounded-xl" />}>
         <Formulaire searchParams={searchParams} />
       </Suspense>

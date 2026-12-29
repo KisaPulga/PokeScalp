@@ -31,8 +31,7 @@ export default function SignUpPage() {
         <div className="flex flex-col items-center gap-3 text-center text-sm text-muted-foreground">
           <MailCheckIcon className="size-10 text-primary" />
           <p>
-            Un lien de confirmation a été envoyé à <span className="font-medium text-foreground">{sentTo}</span>.
-            Ouvre-le dans ce navigateur pour activer ton compte.
+            Lien envoyé à <span className="font-medium text-foreground">{sentTo}</span>. Ouvre-le dans ce navigateur.
           </p>
         </div>
       </AuthCard>
@@ -42,7 +41,6 @@ export default function SignUpPage() {
   return (
     <AuthCard
       title="Créer un compte"
-      description="Suis ton stock et ta rentabilité en quelques secondes."
       footer={
         <>
           Déjà un compte ? <TextLink href="/signin">Connecte-toi</TextLink>

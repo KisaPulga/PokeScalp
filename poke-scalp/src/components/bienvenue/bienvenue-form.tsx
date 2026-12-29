@@ -75,14 +75,14 @@ export function BienvenueForm({ pseudo: actuel, random, randomBloque }: Bienvenu
       >
         <p id="choix-random-aide" className="text-sm text-muted-foreground">
           {randomBloque
-            ? "Déjà activée : tu as des achats ou des ventes Random dans ton historique."
-            : "Une catégorie en plus pour acheter et revendre d'autres objets, sans rapport avec Pokémon."}
+            ? "Déjà activée : tu as des opérations Random."
+            : "Pour acheter et revendre autre chose que du Pokémon."}
         </p>
       </Choix>
 
       {formError && <FormAlert>{formError}</FormAlert>}
       <SubmitButton pending={pending}>C&apos;est parti</SubmitButton>
-      <p className="text-center text-xs text-muted-foreground">Tu pourras tout changer plus tard dans Profil.</p>
+      <p className="text-center text-xs text-muted-foreground">Modifiable plus tard dans Profil.</p>
     </form>
   );
 }

@@ -102,8 +102,8 @@ export default async function OperationPage({ params, searchParams }: PageProps<
                 retour={retour}
                 description={
                   achat
-                    ? "Cet achat sera définitivement supprimé."
-                    : "Cette vente sera définitivement supprimée ; les articles liés retournent dans ton stock."
+                    ? "C'est définitif."
+                    : "C'est définitif. Les articles liés reviennent dans ton stock."
                 }
               />
             )}
@@ -183,7 +183,7 @@ export default async function OperationPage({ params, searchParams }: PageProps<
 
       {achat && vendu > 0 && (
         <p className="text-sm text-muted-foreground">
-          Cet achat est lié à des ventes : pour le supprimer, supprime d&apos;abord ces ventes (ou retire leurs liens).
+          Impossible à supprimer : il est lié à des ventes. Supprime-les d&apos;abord, ou retire leurs liens.
         </p>
       )}
 
@@ -210,7 +210,7 @@ function ResumeVente({ operation: o }: { operation: OperationAvecLiens["operatio
       </Info>
       {lie < o.quantite && (
         <p className="col-span-full text-sm text-muted-foreground">
-          {pluriel(o.quantite - lie, "article")} sans achat associé : coût 0, leur prix compte entièrement en bénéfice.
+          {pluriel(o.quantite - lie, "article")} sans achat lié : tout le prix compte en bénéfice.
         </p>
       )}
     </>
