@@ -191,6 +191,10 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
             De Cardmarket. Article français : l&apos;annonce française la moins chère. Carte anglaise ou japonaise : la tendance,
             toutes langues mélangées.
           </Question>
+          <Question titre="Pourquoi un ≈ devant certains prix ?">
+            Pas d&apos;annonce française récente, ou carte à quelques centimes : le prix est alors la tendance toutes langues. C&apos;est un
+            ordre d&apos;idée.
+          </Question>
           <Question titre="Mon article n'a pas de prix">
             S&apos;il est nouveau, attends quelques jours. Pour une carte, vérifie son extension et choisis sa photo dans le
             catalogue. Les lots, les scellés anglais ou japonais, Autre et Random n&apos;ont jamais de prix.

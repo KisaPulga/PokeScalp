@@ -24,8 +24,10 @@ import { cartesDeSerie } from "./photo.service";
 // - TCGdex (toutes les cartes) : la tendance toutes langues, sans limite de nombre ;
 // - Valo.Data (articles français) : 250 articles différents par mois, 500 crédits par mois, 100 requêtes par jour et
 //   10 par minute. Un article déjà connu se relit par lots de 100 pour 1 crédit ; en chercher un nouveau en coûte 1.
-// Les articles les plus importants passent d'abord : ceux affichés dans le stock, du plus cher au moins cher, puis les
-// cartes gardées seulement pour le Set, selon leur tendance. Chaque passage reprend où le précédent s'est arrêté.
+// Les articles les plus importants passent d'abord : les scellés (ils n'ont pas d'autre source), puis les cartes affichées
+// dans le stock, puis celles gardées seulement pour le Set, à chaque fois de la plus chère à la moins chère. Les cartes à
+// quelques centimes n'y passent pas : la tendance suffit. Le prix retenu est choisi par la base, voir prix_retenu().
+// Chaque passage reprend où le précédent s'est arrêté.
 
 const VALO = "https://api.valotcg.com";
 // Un relevé de moins de 12 h n'est pas refait.
@@ -38,6 +40,8 @@ const REQUETES_PAR_JOUR = 95;
 const TAILLE_LOT = 100;
 // Places gardées dans le mois pour les prochains achats : les cartes du Set ne les prennent pas.
 const PLACES_RESERVEES = 40;
+// Sous cette tendance, une carte n'est pas cherchée chez Valo.Data (même seuil dans prix_retenu()).
+const TENDANCE_MINIMUM = 1;
 
 type CoteAEcrire = { cle: string } & Record<string, Json | undefined>;
 type Bilan = { articles: number; tendances: number; prix_fr: number; nouveaux: number; reste_a_chercher: number };
@@ -136,8 +140,6 @@ async function releverTcgdex(articles: ArticleACoter[], cartes: Map<string, Phot
         nom_trouve: lue.data.name,
         tcgdex_releve_le: new Date().toISOString(),
         ...(tendance ? { tendance, tendance_date: cm!.updated.slice(0, 10) } : {}),
-        // Article français : seul le prix d'une annonce française est retenu, jamais la tendance.
-        ...(tendance && a.langue !== "fr" ? { prix: tendance } : {}),
       });
     }
   );
@@ -235,11 +237,13 @@ async function releverValo(
   let creditsLibres = usage.credits_remaining - joursRestants * 3;
 
   const francais = articles
-    .filter((a) => a.langue === "fr")
+    .filter((a) => a.langue === "fr" && (a.type !== "Carte" || a.tendance === null || a.tendance >= TENDANCE_MINIMUM))
     .sort(
       (a, b) =>
+        Number(b.type !== "Carte") - Number(a.type !== "Carte") ||
         Number(b.affiche) - Number(a.affiche) ||
-        (a.affiche ? b.prix_achat - a.prix_achat : (b.tendance ?? 0) - (a.tendance ?? 0))
+        // Une carte de booster est notée à 0 € : sa tendance dit ce qu'elle vaut.
+        Math.max(b.prix_achat, b.tendance ?? 0) - Math.max(a.prix_achat, a.tendance ?? 0)
     );
 
   let prix = 0;
@@ -254,7 +258,7 @@ async function releverValo(
           const lus = parId.get(id);
           if (!lus) return [];
           if (lus.prix_fr) prix += 1;
-          return [{ cle, ...lus, valo_releve_le: new Date().toISOString(), ...(lus.prix_fr ? { prix: lus.prix_fr } : {}) }];
+          return [{ cle, ...lus, valo_releve_le: new Date().toISOString() }];
         })
       );
     }

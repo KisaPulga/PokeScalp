@@ -21,7 +21,7 @@ import { StockDetailDialog } from "@/components/stock/stock-detail-dialog";
 import { SegmentedControl } from "@/components/segmented";
 import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
 import { type PhotoCatalogue, filtrerPhotos, nomDeCarte } from "@/lib/photo";
-import { couleurCote, prixCarteDuSet } from "@/lib/cote";
+import { couleurCote, estTendance, prixCarteDuSet } from "@/lib/cote";
 import { type CarteDuSet, estAjoutSimple, etatDuSet } from "@/lib/set";
 import { formatDate, formatEuro } from "@/lib/format";
 import { libelleGradation } from "@/lib/gradation";
@@ -246,7 +246,7 @@ function BadgePrix({ lots }: { lots: LotStock[] }) {
       )}
     >
       <span className="sr-only">{prix ? "Prix du marché : " : "Pas encore de prix"}</span>
-      {prix ? formatEuro(prix.marche) : <span aria-hidden>— €</span>}
+      {prix ? `${estTendance(lots) ? "≈ " : ""}${formatEuro(prix.marche)}` : <span aria-hidden>— €</span>}
     </span>
   );
 }
