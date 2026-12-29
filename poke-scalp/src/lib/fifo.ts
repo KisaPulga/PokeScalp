@@ -9,6 +9,8 @@ export type AchatDisponible = {
   created_at: string;
   quantite: number;
   prix_unitaire: number;
+  // Carte de booster : part calculée des articles ouverts. Pour info : déjà dans les dépenses, jamais dans le bénéfice.
+  part_booster: number | null;
   disponible: number;
   source_libelle: string;
 };
