@@ -82,10 +82,10 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
         </div>
         <Questions>
           <Question titre="J'ai tiré la carte d'un booster">
-            Choisis <Nom>Ouverte d&apos;un booster</Nom>. Son prix se calcule tout seul : ce que tu as ouvert dans l&apos;extension, divisé
-            par tes cartes de booster. Exemple : 700 € ouverts et 100 cartes = 7 € par carte. Il
-            faut au moins 5 cartes notées par article ouvert, sinon elle reste à 0 €. Ce prix est
-            indicatif : il ne compte pas dans tes dépenses.
+            Choisis <Nom>Ouverte d&apos;un booster</Nom>. Son prix se calcule tout seul : ce que tu as ouvert dans
+            l&apos;extension, divisé par tes cartes de booster. Exemple : 700 € ouverts et 100 cartes = 7 € par carte. En dessous
+            de 5 cartes notées par article ouvert, choisis l&apos;article sur la fiche de la carte. Ce prix est indicatif : il ne
+            compte pas dans tes dépenses.
           </Question>
           <Question titre="Ma carte de booster est à 0 €">
             Touche-la : si tu n&apos;as rien ouvert dans son extension, ou noté trop peu de cartes, choisis l&apos;article dont elle vient, par exemple
@@ -112,7 +112,8 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
         <DemoOuverture />
         <Points>
           <Point icone={SearchIcon} titre="Retrouver un article">
-            Choisis un type ou tape un nom. « gradée » affiche tes cartes gradées.
+            Touche <Nom>Carte</Nom> pour ne voir que les cartes, ou plusieurs boutons à la fois. Rien d&apos;allumé : tu vois
+            tout. Tu peux aussi taper un nom : « gradée » affiche tes cartes gradées.
           </Point>
           <Point icone={PackageIcon} titre="Toucher un article">
             Tu vois ses prix et ses achats. Tu peux le modifier ou le vendre.
@@ -242,6 +243,10 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
           <Question titre="ROI ventes ou ROI global ?">
             <Nom>ROI ventes</Nom> compare ton bénéfice au coût des articles vendus, <Nom>ROI global</Nom> à toutes tes dépenses.
             +20 % = 20 € gagnés pour 100 € dépensés.
+          </Question>
+          <Question titre="C'est quoi le coût total de ma collection ?">
+            Ce que t&apos;ont coûté les articles que tu as encore, avec la part des boosters et coffrets ouverts pour tes cartes.
+            Valeur moins coût total = ton gain.
           </Question>
           <Question titre="Je ne peux pas supprimer un achat">
             Il est lié à des ventes : supprime d&apos;abord ces ventes.
