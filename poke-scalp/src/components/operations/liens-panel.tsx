@@ -43,6 +43,27 @@ function ajusterLiens(liens: Lien[], achats: AchatDisponible[]): Lien[] {
   });
 }
 
+// Carte de booster : son prix calculé, pour info. Gradée : la gradation est payée, elle compte dans le bénéfice.
+function coutAchat({ prix_unitaire: paye, part_booster: part, quantite, disponible }: AchatDisponible): string {
+  const prix =
+    part === null
+      ? `Coût : ${formatEuro(paye)}`
+      : paye > 0
+        ? `Gradation : ${formatEuro(paye)} · prix calculé de la carte : ${formatEuro(part)}`
+        : `Prix calculé : ${formatEuro(part)}`;
+  return quantite === 1 ? prix : `${prix} l'unité · ${disponible} en stock`;
+}
+
+// Garde les premiers liens, jusqu'à la quantité vendue.
+function limiterLiens(liens: Lien[], quantite: number): Lien[] {
+  let reste = quantite;
+  return liens.flatMap((l) => {
+    const pris = Math.min(l.quantite, reste);
+    reste -= pris;
+    return pris > 0 ? [{ ...l, quantite: pris }] : [];
+  });
+}
+
 function memesLiens(a: Lien[], b: Lien[]): boolean {
   return a.length === b.length && a.every((l, i) => l.id_operation_achat === b[i].id_operation_achat && l.quantite === b[i].quantite);
 }
@@ -58,6 +79,8 @@ export function LiensPanel({
   onChange,
   error,
   initialementManuel,
+  obligatoire = false,
+  bloque = false,
 }: {
   criteres: Criteres;
   nomLibreRequis: boolean;
@@ -70,6 +93,10 @@ export function LiensPanel({
   error?: string;
   // En modification, on garde les liens enregistrés au lieu de reproposer le FIFO.
   initialementManuel: boolean;
+  // « Vendre » depuis un article du stock : tout ce qui est vendu doit être lié à un achat.
+  obligatoire?: boolean;
+  // Enregistrement refusé parce qu'il manque un lien : le message passe en rouge.
+  bloque?: boolean;
 }) {
   const [manuel, setManuel] = useState(initialementManuel);
   const [chargement, setChargement] = useState<Chargement | null>(null);
@@ -107,9 +134,10 @@ export function LiensPanel({
   // Met les liens à jour quand les achats disponibles ou la quantité changent.
   useEffect(() => {
     if (!achats) return;
-    const voulus = manuel ? ajusterLiens(liens, achats) : proposerFifo(achats, quantiteValide);
+    const possibles = manuel ? ajusterLiens(liens, achats) : proposerFifo(achats, quantiteValide);
+    const voulus = obligatoire && quantiteValide > 0 ? limiterLiens(possibles, quantiteValide) : possibles;
     if (!memesLiens(voulus, liens)) onChange(voulus);
-  }, [achats, quantiteValide, manuel, liens, onChange]);
+  }, [achats, quantiteValide, manuel, obligatoire, liens, onChange]);
 
   const lie = totalLie(liens);
 
@@ -128,6 +156,8 @@ export function LiensPanel({
   const stock = achats?.reduce((sum, a) => sum + a.disponible, 0) ?? 0;
   const sansAchat = Math.max(0, quantiteValide - lie);
   const cout = achats ? coutLie(liens, achats) : 0;
+  // Un seul achat possible : rien à choisir, on montre seulement quand et à quel prix il a été fait.
+  const fixe = obligatoire && achats?.length === 1;
   const benefice = Number.isFinite(prixUnitaire) ? beneficeVente(prixUnitaire, quantiteValide, cout) : null;
 
   return (
@@ -135,13 +165,13 @@ export function LiensPanel({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 id="liens-titre" className="font-medium">
-            Achats liés
+            {fixe ? "Ton achat" : "Achats liés"}
           </h2>
           <p className="text-sm text-muted-foreground">
             {achats ? `Stock disponible : ${pluriel(stock, "article")}` : "Le bénéfice se calcule sur ces achats."}
           </p>
         </div>
-        {achats && achats.length > 0 && manuel && (
+        {achats && achats.length > 0 && manuel && !fixe && (
           <Button type="button" variant="outline" size="sm" onClick={() => setManuel(false)}>
             <WandSparklesIcon />
             Choix auto
@@ -167,8 +197,10 @@ export function LiensPanel({
       )}
       {courant && "error" in courant && <p className="text-sm text-destructive">{courant.error}</p>}
       {achats && achats.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Aucun achat en stock pour {criteres.flux === "random" ? "cet objet" : "ce produit"} à cette date : la vente sera enregistrée sans achat associé.
+        <p className={cn("text-sm text-muted-foreground", bloque && "text-destructive")}>
+          {obligatoire
+            ? "Tu n'avais pas encore cet article à cette date : change la date de la vente."
+            : `Aucun achat en stock pour ${criteres.flux === "random" ? "cet objet" : "ce produit"} à cette date : la vente sera enregistrée sans achat associé.`}
         </p>
       )}
 
@@ -186,15 +218,18 @@ export function LiensPanel({
                   <span className="font-medium">{formatDate(achat.date_operation)}</span>
                   <span className="text-muted-foreground"> · {achat.source_libelle}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {achat.quantite === 1
-                      ? `Coût : ${formatEuro(achat.prix_unitaire)}`
-                      : `Coût : ${formatEuro(achat.prix_unitaire)} l'unité · ${achat.disponible} en stock`}
+                    {coutAchat(achat)}
                   </span>
+                  {achat.part_booster !== null && (
+                    <span className="block text-xs text-muted-foreground">{achat.prix_unitaire > 0 ? "Prix de la carte déjà compté dans tes coffrets ouverts" : "Déjà compté dans tes coffrets ouverts"}</span>
+                  )}
                 </span>
-                {interrupteur ? (
+                {fixe ? null : interrupteur ? (
                   <Switch
                     aria-labelledby={id}
                     checked={valeur > 0}
+                    // Vente depuis un article : on change d'achat en allumant un autre, jamais en éteignant celui-ci.
+                    readOnly={obligatoire && valeur > 0 && quantiteValide === 1}
                     // Rien à vendre, ou assez d'achats liés : il faut d'abord en éteindre un.
                     disabled={valeur === 0 && (quantiteValide === 0 || (complet && quantiteValide > 1))}
                     onCheckedChange={(actif) => changerQuantite(achat, actif ? 1 : 0)}
@@ -234,16 +269,20 @@ export function LiensPanel({
         </ul>
       )}
 
-      {achats && (
+      {achats && !(obligatoire && achats.length === 0) && (
         <div className="flex flex-col gap-1 text-sm">
           <p>
-            <span className="text-muted-foreground">Articles liés : </span>
-            <span className="font-medium tabular-nums">
-              {lie} / {quantiteValide}
-            </span>
-            {quantiteValide > 0 && benefice !== null && (
+            {!fixe && (
               <>
-                <span className="text-muted-foreground"> · bénéfice </span>
+                <span className="text-muted-foreground">Articles liés : </span>
+                <span className="font-medium tabular-nums">
+                  {lie} / {quantiteValide}
+                </span>
+              </>
+            )}
+            {quantiteValide > 0 && benefice !== null && !(obligatoire && sansAchat > 0) && (
+              <>
+                <span className="text-muted-foreground">{fixe ? "Bénéfice : " : " · bénéfice "}</span>
                 <span className={cn("font-medium tabular-nums", benefice > 0 && "text-success", benefice < 0 && "text-loss")}>
                   {formatEuroSigne(benefice)}
                 </span>
@@ -251,8 +290,12 @@ export function LiensPanel({
             )}
           </p>
           {sansAchat > 0 && (
-            <p className="text-muted-foreground">
-              {pluriel(sansAchat, "article")} sans achat lié : tout le prix de vente compte en bénéfice.
+            <p className={cn("text-muted-foreground", bloque && "text-destructive")}>
+              {!obligatoire
+                ? `${pluriel(sansAchat, "article")} sans achat lié : tout le prix de vente compte en bénéfice.`
+                : quantiteValide > stock
+                  ? `Tu en as seulement ${stock} en stock à cette date.`
+                  : `Choisis encore ${pluriel(sansAchat, "article")} dans tes achats.`}
             </p>
           )}
         </div>

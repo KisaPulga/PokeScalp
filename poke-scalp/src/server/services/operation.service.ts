@@ -394,6 +394,7 @@ export const operationService = {
         created_at: a.created_at,
         quantite: a.quantite,
         prix_unitaire: Number(a.prix_unitaire),
+        part_booster: a.prix_booster === null ? null : arrondi(Number(a.prix_booster) - Number(a.prix_unitaire)),
         source_libelle: a.source_libelle,
         // Les articles déjà liés à la vente modifiée redeviennent disponibles pour elle.
         disponible: (a.quantite_restante ?? 0) + (lieParAchat.get(a.id_operation) ?? 0),

@@ -19,7 +19,7 @@ import { Scanner } from "@/components/scan/scanner";
 import { SegmentedControl } from "@/components/segmented";
 import { useActionForm } from "@/hooks/use-action-form";
 import { usePhotoPerso } from "@/hooks/use-photo-perso";
-import type { Lien } from "@/lib/fifo";
+import { type Lien, totalLie } from "@/lib/fifo";
 import { aujourdhui, formatEuro } from "@/lib/format";
 import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation, libelleGradation } from "@/lib/gradation";
 import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_AUTRE, TYPE_LABEL, TYPE_RANDOM } from "@/lib/labels";
@@ -236,6 +236,20 @@ export function OperationForm({
   const { errors } = form.formState;
   const courte = !deplie && type === "vente" && !CHAMPS_ARTICLE.some((champ) => errors[champ]);
   const sansQuantite = courte && venteRapide?.unSeul === true && !errors.quantite;
+  // Vente depuis un article du stock, tant que c'est bien cet article : elle doit sortir du stock.
+  const lienObligatoire =
+    venteRapide !== null &&
+    type === "vente" &&
+    flux === defaultValues.flux &&
+    idProduit === defaultValues.id_produit &&
+    nomLibre.trim() === defaultValues.nom_libre &&
+    langue === defaultValues.langue &&
+    idSerie === defaultValues.id_serie &&
+    gradee === defaultValues.gradee &&
+    idGradation === defaultValues.id_gradation &&
+    noteGradation === defaultValues.note_gradation &&
+    labelGradation === defaultValues.label_gradation;
+  const [lienManquant, setLienManquant] = useState(false);
   const produitChoisi = produits.find((p) => p.id_produit === idProduit) ?? null;
   // Le produit déjà choisi reste proposé (ex. modification d'un ancien achat sans série).
   const produitsDuType = useMemo(() => {
@@ -403,6 +417,12 @@ export function OperationForm({
         return;
       }
       produitCree(result.data, true);
+    }
+    if (lienObligatoire && totalLie(liens) !== quantite) {
+      setLienManquant(true);
+      // Les autres erreurs (prix, source...) s'affichent en même temps.
+      await form.trigger();
+      return;
     }
     await onSubmit(e);
   };
@@ -836,6 +856,8 @@ export function OperationForm({
           onChange={changerLiens}
           error={form.formState.errors.liens?.message ?? form.formState.errors.liens?.root?.message}
           initialementManuel={enModification}
+          obligatoire={lienObligatoire}
+          bloque={lienManquant}
         />
       )}
 
