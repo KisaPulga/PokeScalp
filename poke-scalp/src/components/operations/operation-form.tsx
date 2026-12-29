@@ -623,25 +623,6 @@ export function OperationForm({
           </div>
 
           <div className={cn("flex flex-col gap-5", !visible(1) && "hidden")}>
-            {typeItem && (
-              <PhotoField
-                value={imageUrl}
-                onChange={choisirPhoto}
-                perso={photo}
-                photoProduit={produitChoisi?.image_url ?? null}
-                idSerie={idSerieEffective}
-                serieNom={catalogue.series.find((s) => s.id_serie === idSerieEffective)?.nom ?? null}
-                sansCatalogue={estRandom}
-                genre={estCarte ? "carte" : "scelle"}
-                langue={langue}
-                // Le premier mot du nom de la carte (ex. « Dracaufeu ») suffit à la retrouver.
-                rechercheInitiale={estCarte ? (nomLibre.trim().split(/\s+/)[0] ?? "") : ""}
-                // Achat d'une carte : photo de l'avant et du dos.
-                dos={estCarte && type === "achat" ? photoDos : undefined}
-              />
-            )}
-
-
             {/* La langue avant la série : elle change les extensions proposées. */}
             {typeItem && !estAutre && !estRandom && (
               <div className="grid grid-cols-2 gap-4">
@@ -833,6 +814,25 @@ export function OperationForm({
                 maxLength={120}
                 disabled={verrouille}
                 effacable
+              />
+            )}
+
+            {/* La photo en dernier : le catalogue a besoin de la série, et cherche avec le nom. */}
+            {typeItem && (
+              <PhotoField
+                value={imageUrl}
+                onChange={choisirPhoto}
+                perso={photo}
+                photoProduit={produitChoisi?.image_url ?? null}
+                idSerie={idSerieEffective}
+                serieNom={catalogue.series.find((s) => s.id_serie === idSerieEffective)?.nom ?? null}
+                sansCatalogue={estRandom}
+                genre={estCarte ? "carte" : "scelle"}
+                langue={langue}
+                // Le premier mot du nom de la carte (ex. « Dracaufeu ») suffit à la retrouver.
+                rechercheInitiale={estCarte ? (nomLibre.trim().split(/\s+/)[0] ?? "") : ""}
+                // Achat d'une carte : photo de l'avant et du dos.
+                dos={estCarte && type === "achat" ? photoDos : undefined}
               />
             )}
           </div>
