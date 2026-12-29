@@ -127,3 +127,10 @@ export async function lireAmis() {
   cacheLife("session");
   return amiService.liste();
 }
+
+// Mes statistiques et celles d'un ami.
+export async function lireDuel(idAmi: string) {
+  "use cache: private";
+  cacheLife("session");
+  return amiService.duel(idAmi);
+}

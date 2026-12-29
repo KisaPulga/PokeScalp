@@ -23,6 +23,7 @@ export function DemandesAmis({ recues }: { recues: Utilisateur[] }) {
           <Repondre utilisateur={u} />
         </div>
       ))}
+      <p className="text-xs text-muted-foreground">En acceptant, vous voyez les statistiques l&apos;un de l&apos;autre.</p>
       {reste > 0 && (
         <Link href="/amis" className="text-sm font-medium text-primary">
           Voir {pluriel(reste, "autre demande", "autres demandes")}

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { progression, type Rank } from "@/lib/ranks";
+import { RANKS, progression, type Rank } from "@/lib/ranks";
 import { cn } from "@/lib/utils";
 
 // alt vide : le nom du niveau est toujours écrit à côté.
@@ -14,6 +14,11 @@ export function RankLogo({ rank, className }: { rank: Rank; className?: string }
       className={cn("shrink-0 object-contain", className)}
     />
   );
+}
+
+// Niveau d'une personne ; sans niveau, le premier à décrocher, en gris.
+export function NiveauLogo({ rank, className }: { rank: Rank | null; className?: string }) {
+  return <RankLogo rank={rank ?? RANKS[0]} className={cn(className, !rank && "opacity-40 grayscale")} />;
 }
 
 // Barre d'expérience, toujours dans l'or de l'app : part du seuil déjà atteinte.

@@ -145,7 +145,9 @@ Le bénéfice total, tous flux confondus, débloque un des 13 niveaux.
 - Guide intégré, avec des exemples faits des vrais écrans de l'app.
 - Amis : on choisit quelqu'un dans la liste des utilisateurs, et il accepte ou refuse la demande, qui
   s'affiche en haut de son accueil.
-- Les opérations de chacun sont privées, même entre amis.
+- Duel : ses statistiques face à celles d'un ami, sur le mois, l'année ou depuis le début. Bénéfice, marge, articles
+  vendus, meilleure vente et valeur de la collection rapportent chacun un point.
+- Un ami voit seulement ces statistiques et le niveau. Le stock, l'historique et les prix d'achat restent privés.
 
 ## Installation et widget iPhone
 
