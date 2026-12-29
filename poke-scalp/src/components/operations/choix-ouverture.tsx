@@ -12,7 +12,7 @@ import { getOuverturesAction, lierOuvertureAction } from "@/server/actions/opera
 const AUCUN = "aucun";
 
 // Carte « Ouverte d'un booster » : explique son prix calculé, ou demande ce qui manque pour le calculer (sa série, ou
-// l'article ouvert dont elle vient quand rien n'a été ouvert dans sa série).
+// l'article ouvert dont elle vient quand sa série ne suffit pas).
 export function ChoixOuverture({
   ids,
   idSerie,
@@ -71,16 +71,18 @@ export function ChoixOuverture({
               </LienPrepare>
             </>
           )}
-          {etape === "cartes" && "Prix à 0 € pour l'instant : note au moins 5 cartes par article ouvert dans cette extension."}
+          {etape === "cartes" && "Pas assez de cartes notées dans cette extension pour un prix automatique. Choisis l'article dont elle vient pour l'avoir quand même."}
           {etape === "choix" &&
             (ouvertures.length === 0
               ? "Tu n'as ouvert aucun article : cette carte vaut 0 €."
               : idOuverture !== null && calcul === null
-                ? "Prix à 0 € pour l'instant : note au moins 5 cartes par article ouvert dans l'extension choisie."
-                : "Tu n'as rien ouvert dans cette extension. De quel article vient cette carte ?")}
+                ? "Cet article ne t'a rien coûté : la carte reste à 0 €."
+                : idOuverture !== null
+                  ? "Article dont vient cette carte :"
+                  : "Tu n'as rien ouvert dans cette extension. De quel article vient cette carte ?")}
         </span>
       </p>
-      {etape === "choix" && ouvertures.length > 0 && (
+      {(etape === "choix" || etape === "cartes") && ouvertures.length > 0 && (
         <SimpleSelect
           id="ouverture"
           label="Article ouvert"

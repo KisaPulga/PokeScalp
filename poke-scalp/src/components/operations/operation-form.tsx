@@ -736,8 +736,8 @@ export function OperationForm({
           ) : (
             <p className="text-sm text-muted-foreground">
               Prix automatique : ce que tu as ouvert dans l&apos;extension, divisé par tes cartes de booster. Il
-              s&apos;affiche à partir de 5 cartes notées par article ouvert ; avant, la carte reste à 0 €.
-              Rien d&apos;ouvert dans l&apos;extension : tu pourras choisir l&apos;article sur la fiche de la carte.
+              s&apos;affiche à partir de 5 cartes notées par article ouvert ; avant, choisis l&apos;article sur la fiche de la carte.
+              Pareil si tu n&apos;as rien ouvert dans l&apos;extension.
             </p>
           )}
         </>

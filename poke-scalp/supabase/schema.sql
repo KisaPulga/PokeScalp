@@ -655,7 +655,8 @@ group by o.id_operation;
 --           = articles ouverts (booster_total) ÷ cartes de booster (booster_cartes, vendues comprises), plus sa gradation.
 --           Calcul par série : celle de la carte, ou celle de l'article ouvert choisi (id_ouverture). Article choisi sans
 --           série : son prix est partagé entre les cartes qui lui sont liées.
---           null : autre achat, rien d'ouvert, ou moins de 5 cartes de booster notées par article ouvert de la série.
+--           null : autre achat, rien d'ouvert, ou moins de 5 cartes de booster notées par article ouvert de la série (minimum
+--           levé quand l'article ouvert est choisi).
 --           Ce prix n'est jamais une dépense : les articles ouverts y sont déjà comptés.
 -- security_invoker : la RLS de l'utilisateur s'applique (il ne voit que ses opérations).
 create view public.operation_detail with (security_invoker = true) as
@@ -736,8 +737,8 @@ left join (
   where x.type_operation = 'achat' and x.flux = 'collection'
   group by 1, 2
 ) b on b.id_user = o.id_user and b.groupe = coalesce(ouv.id_serie, ouv.id_operation, o.id_serie) and b.total > 0
-   -- Trop peu de cartes notées pour ce qui a été ouvert dans la série : le prix par carte n'aurait pas de sens.
-   and (b.cartes >= 5 * b.ouverts or b.groupe = ouv.id_operation)
+   -- Trop peu de cartes notées pour ce qui a été ouvert dans la série : pas de prix tout seul, sauf article choisi.
+   and (b.cartes >= 5 * b.ouverts or ouv.id_operation is not null)
    and o.type_operation = 'achat' and o.flux = 'collection' and t.nom_libre_requis
    and src.libelle = 'Booster ouvert' and o.prix_unitaire = o.prix_gradation;
 

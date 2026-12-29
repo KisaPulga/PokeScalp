@@ -40,7 +40,7 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 - Cartes tirées d'un booster : leur prix se calcule tout seul, en divisant ce qui a été ouvert dans l'extension par le
   nombre de cartes de booster. Il baisse à chaque carte ajoutée, monte à chaque ouverture, et ne compte jamais deux fois dans
   les dépenses. En dessous de 5 cartes notées par article ouvert, la carte reste à 0 €.
-- Rien d'ouvert dans l'extension de la carte (une promo, par exemple) : on choisit l'article ouvert dont elle vient.
+- Rien d'ouvert dans l'extension de la carte (une promo, par exemple), ou trop peu de cartes notées : on choisit l'article ouvert dont elle vient.
 - Ce prix est indicatif : il ne compte pas dans le prix d'achat de la collection. Le gain, lui, enlève ce qui a été ouvert.
 
 **Saisie**
