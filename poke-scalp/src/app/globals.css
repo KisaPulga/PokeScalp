@@ -218,13 +218,6 @@
   background-clip: text;
   color: transparent;
 }
-/* Aura de la couleur du niveau (--rank), qui suit la forme du Pokémon. D'abord un contour de la couleur du fond : les
-   traits des dessins sont transparents, la lueur les remplirait. */
-@utility aura {
-  filter: drop-shadow(1px 0 0 var(--card)) drop-shadow(-1px 0 0 var(--card)) drop-shadow(0 1px 0 var(--card))
-    drop-shadow(0 -1px 0 var(--card)) drop-shadow(0 0 4px var(--rank)) drop-shadow(0 0 10px --alpha(var(--rank) / 75%))
-    drop-shadow(0 0 18px --alpha(var(--rank) / 60%));
-}
 /* Logo de la page d'accueil publique : léger va-et-vient vertical, coupé si le téléphone réduit les animations. */
 @utility flotte {
   @media (prefers-reduced-motion: no-preference) {
