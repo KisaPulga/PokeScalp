@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { SegmentedControl } from "@/components/segmented";
 import { NiveauLogo } from "@/components/ranks/rank-visuel";
 import { Card } from "@/components/ui/card";
@@ -65,7 +65,13 @@ function Personnage({ joueur, nom }: { joueur: Joueur; nom: string }) {
   const { actuel } = rankDe(joueur.periodes.tout.benefice);
   return (
     <div className="min-w-0">
-      <NiveauLogo rank={actuel} className="mx-auto size-20 sm:size-24" />
+      {/* Aura de la couleur du niveau, qui suit la forme du Pokémon ; aucune sans niveau. */}
+      <div
+        style={{ "--rank": actuel?.couleur } as CSSProperties}
+        className={cn("mx-auto w-fit", actuel && "aura")}
+      >
+        <NiveauLogo rank={actuel} className="size-20 sm:size-24" />
+      </div>
       <p className="mt-1 truncate font-semibold">{nom}</p>
       <p className="truncate text-xs text-muted-foreground">{actuel?.nom ?? "Non classé"}</p>
     </div>
