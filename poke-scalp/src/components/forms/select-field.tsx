@@ -9,6 +9,7 @@ export type SelectOption = { value: string; label: string };
 // Liste déroulante simple (valeur texte).
 export function SimpleSelect({
   id,
+  label,
   options,
   value,
   onChange,
@@ -17,6 +18,8 @@ export function SimpleSelect({
   invalid,
 }: {
   id?: string;
+  // Sans libellé visible à côté : lu par les lecteurs d'écran.
+  label?: string;
   options: SelectOption[];
   value: string;
   onChange: (value: string) => void;
@@ -31,7 +34,7 @@ export function SimpleSelect({
       onValueChange={(v) => onChange(typeof v === "string" ? v : "")}
       disabled={disabled}
     >
-      <SelectTrigger id={id} aria-invalid={invalid} className="h-11 w-full md:h-10">
+      <SelectTrigger id={id} aria-label={label} aria-invalid={invalid} className="h-11 w-full md:h-10">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

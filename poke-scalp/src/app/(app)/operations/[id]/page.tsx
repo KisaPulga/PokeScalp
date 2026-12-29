@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { BackButton } from "@/components/back-button";
 import { PageHeader } from "@/components/layout/page-header";
+import { ChoixOuverture } from "@/components/operations/choix-ouverture";
 import { DeleteOperationButton } from "@/components/operations/delete-operation-button";
 import { OuvertureButton } from "@/components/stock/ouverture-button";
 import { FluxBadge, PendingBadge, TypeBadge } from "@/components/operations/operation-badges";
@@ -14,7 +15,7 @@ import { formatDate, formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
 import { beneficeOperation, nomOperation, sousTitre } from "@/lib/operation";
 import { arrondi } from "@/lib/fifo";
 import { TYPE_AUTRE } from "@/lib/labels";
-import { calculBooster, prixReel, texteCalcul } from "@/lib/prix-booster";
+import { calculBooster, estTiree, prixReel } from "@/lib/prix-booster";
 import { peutOuvrir } from "@/lib/stock";
 import { cheminRetour, hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -146,7 +147,17 @@ export default async function OperationPage({ params, searchParams }: PageProps<
           ) : (
             <ResumeVente operation={o} />
           )}
-          {booster && <p className="col-span-full text-sm text-muted-foreground">{texteCalcul(booster)}</p>}
+          {estTiree(o) && (
+            <div className="col-span-full">
+              <ChoixOuverture
+                ids={[o.id_operation]}
+                idSerie={o.id_serie}
+                idOuverture={o.id_ouverture}
+                calcul={booster}
+                hrefModifier={hrefAvec(`/operations/${o.id_operation}/modifier`, {}, { retour })}
+              />
+            </div>
+          )}
         </dl>
       </Card>
 

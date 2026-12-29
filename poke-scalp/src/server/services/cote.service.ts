@@ -35,7 +35,7 @@ export const coteService = {
     if (error) console.error(`Valeur de la collection illisible (${error.code}) : ${error.message}`);
     const aujourdhui = aujourdhuiParis();
     const points = (data ?? [])
-      .map((p) => ({ ...p, valeur: Number(p.valeur), achat: Number(p.achat) }))
+      .map((p) => ({ ...p, valeur: Number(p.valeur), achat: Number(p.achat), ouvert: Number(p.ouvert) }))
       .filter((p) => p.jour <= aujourdhui);
     const dernier = points.at(-1);
     if (dernier && dernier.jour < aujourdhui) points.push({ ...dernier, jour: aujourdhui });

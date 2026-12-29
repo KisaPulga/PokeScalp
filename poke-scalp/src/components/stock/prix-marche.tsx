@@ -44,7 +44,7 @@ export function PrixMarche({ ligne }: { ligne: LigneStock }) {
             <dd
               className={cn(
                 "text-sm font-semibold tabular-nums",
-                prix === null ? "font-normal text-muted-foreground" : couleurCote(arrondi(prix * ligne.quantite), ligne.valeur)
+                prix === null ? "font-normal text-muted-foreground" : couleurCote(arrondi(prix * ligne.quantite), ligne.cout)
               )}
             >
               {prix === null ? "Pas de prix" : formatEuro(prix)}
@@ -123,7 +123,7 @@ function Estimation({ ligne }: { ligne: LigneStock }) {
             onChange={(e) => setSaisie(e.target.value)}
             inputMode="decimal"
             placeholder="0,00"
-            className={cn("min-w-0 flex-1", actuelle !== null && couleurCote(arrondi(actuelle * ligne.quantite), ligne.valeur))}
+            className={cn("min-w-0 flex-1", actuelle !== null && couleurCote(arrondi(actuelle * ligne.quantite), ligne.cout))}
           />
           <Button type="submit" variant="outline" disabled={enCours}>
             {enCours ? <Loader2Icon className="animate-spin" /> : "OK"}

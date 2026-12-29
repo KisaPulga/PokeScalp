@@ -84,7 +84,12 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
           <Question titre="J'ai tiré la carte d'un booster">
             Choisis <Nom>Ouverte d&apos;un booster</Nom>. Son prix se calcule tout seul : ce que tu as ouvert dans l&apos;extension, divisé
             par tes cartes de booster. Exemple : 700 € ouverts et 100 cartes = 7 € par carte. Il
-            faut au moins 5 cartes notées par article ouvert, sinon elle reste à 0 €.
+            faut au moins 5 cartes notées par article ouvert, sinon elle reste à 0 €. Ce prix est
+            indicatif : il ne compte pas dans tes dépenses.
+          </Question>
+          <Question titre="Ma carte de booster est à 0 €">
+            Touche-la : si tu n&apos;as rien ouvert dans son extension, choisis l&apos;article dont elle vient, par exemple
+            un coffret pour une promo.
           </Question>
           <Question titre="Mon produit n'existe pas">
             Appuie sur <Nom>Nouveau produit</Nom>, au-dessus du champ.

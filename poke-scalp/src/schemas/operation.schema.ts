@@ -120,6 +120,14 @@ export const ouvertureSchema = z.object({
 
 export type OuvertureInput = z.input<typeof ouvertureSchema>;
 
+// Article ouvert dont viennent des cartes de booster (null : aucun).
+export const lienOuvertureSchema = z.object({
+  ids: z.array(z.uuid()).min(1).max(100),
+  id_ouverture: z.uuid().nullable(),
+});
+
+export type LienOuvertureInput = z.input<typeof lienOuvertureSchema>;
+
 // « J'ai tout le set » : les cartes que l'utilisateur voyait comme manquantes (identifiants du catalogue).
 export const setCompletSchema = z.object({
   id_serie: z.uuid(),

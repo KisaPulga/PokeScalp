@@ -15,8 +15,8 @@ import { stockParSerie } from "@/lib/blocs";
 import { nomDeCarte } from "@/lib/photo";
 import { etatDuSet } from "@/lib/set";
 import { type LotStock, peutOuvrir } from "@/lib/stock";
-import { calculBooster, prixReel } from "@/lib/prix-booster";
-import type { AchatsDisponiblesInput, ListeFiltres, OperationValues, OuvertureInput, SetCompletInput } from "@/schemas/operation.schema";
+import { type Ouverture, calculBooster, estTiree } from "@/lib/prix-booster";
+import type { AchatsDisponiblesInput, ListeFiltres, LienOuvertureInput, OperationValues, OuvertureInput, SetCompletInput } from "@/schemas/operation.schema";
 import type { Views } from "@/types/database.types";
 
 export type OperationDetail = Views<"operation_detail">;
@@ -252,8 +252,10 @@ export const operationService = {
       afficher: o.afficher_collection,
       quantite_ouverte: o.quantite_ouverte,
       ouvrable: peutOuvrir(o),
-      prix_unitaire: prixReel(o),
+      prix_unitaire: Number(o.prix_unitaire),
       booster: calculBooster(o),
+      tiree: estTiree(o),
+      id_ouverture: o.id_ouverture,
       cote: cotes.get(o.id_operation) ?? null,
       prix_vise: vises.get(o.id_operation) ?? null,
     }));
@@ -289,6 +291,22 @@ export const operationService = {
     const { data, error } = await operationRepository.ouvrir(id_operation, quantite);
     throwIfDbError(error);
     return data ?? 0;
+  },
+
+  async ouvertures(): Promise<Ouverture[]> {
+    const { data, error } = await operationRepository.listOuvertures();
+    throwIfDbError(error);
+    return (data ?? []).map((o) => ({
+      id_operation: o.id_operation,
+      nom: o.nom_libre ?? o.produit_nom,
+      id_serie: o.id_serie,
+      date_operation: o.date_operation,
+    }));
+  },
+
+  async lierOuverture({ ids, id_ouverture }: LienOuvertureInput): Promise<void> {
+    const { error } = await operationRepository.lierOuverture(ids, id_ouverture);
+    throwIfDbError(error);
   },
 
   async detail(id: string): Promise<OperationAvecLiens | null> {

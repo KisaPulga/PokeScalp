@@ -30,6 +30,11 @@ function InfoBulle({ active, payload }: BulleProps) {
       <p className="text-muted-foreground">
         Prix d&apos;achat : <span className="font-medium text-foreground tabular-nums">{formatEuro(point.achat)}</span>
       </p>
+      {point.ouvert > 0 && (
+        <p className="text-muted-foreground">
+          Ouvert : <span className="font-medium text-foreground tabular-nums">{formatEuro(point.ouvert)}</span>
+        </p>
+      )}
     </div>
   );
 }

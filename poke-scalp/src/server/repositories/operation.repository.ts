@@ -19,7 +19,7 @@ export type ListeQuery = {
 
 // Seulement ce que le stock affiche.
 const COLONNES_STOCK =
-  "id_operation, type_operation, flux, id_produit, produit_nom, nom_libre, type_libelle, sous_type_libelle, nom_libre_requis, id_gradation, gradation_libelle, note_gradation, label_gradation, id_serie, serie_libelle, image_url, image_affichee, photo_perso, photo_perso_dos, source_libelle, date_operation, quantite, quantite_restante, quantite_vendue, quantite_ouverte, afficher_collection, langue, prix_unitaire, prix_booster, booster_total, booster_cartes";
+  "id_operation, type_operation, flux, id_produit, produit_nom, nom_libre, type_libelle, sous_type_libelle, nom_libre_requis, id_gradation, gradation_libelle, note_gradation, label_gradation, id_serie, serie_libelle, image_url, image_affichee, photo_perso, photo_perso_dos, source_libelle, date_operation, quantite, quantite_restante, quantite_vendue, quantite_ouverte, afficher_collection, langue, prix_unitaire, prix_gradation, prix_booster, booster_total, booster_cartes, id_ouverture";
 
 // Nettoie la recherche : les caractères spéciaux de PostgREST / LIKE sont retirés.
 function motifRecherche(recherche: string): string | null {
@@ -96,7 +96,7 @@ export const operationRepository = {
       supabase
         .from("operation_detail")
         .select(
-          "type_operation, flux, date_operation, quantite, prix_unitaire, quantite_liee, cout_lie, quantite_vendue, quantite_ouverte, quantite_restante, type_libelle, afficher_collection, prix_booster"
+          "type_operation, flux, date_operation, quantite, prix_unitaire, quantite_liee, cout_lie, quantite_vendue, quantite_ouverte, quantite_restante, type_libelle, afficher_collection"
         )
         .order("date_operation")
         .order("id_operation")
@@ -192,6 +192,28 @@ export const operationRepository = {
   async enregistrerVente(args: VenteArgs) {
     const supabase = await createClient();
     return supabase.rpc("enregistrer_vente", args);
+  },
+
+  // Articles ouverts de la Collection, le plus récent d'abord.
+  async listOuvertures() {
+    const supabase = await createClient();
+    return toutesLesLignes((from, to) =>
+      supabase
+        .from("operation_detail")
+        .select("id_operation, produit_nom, nom_libre, id_serie, date_operation")
+        .eq("type_operation", "achat")
+        .eq("flux", "collection")
+        .gt("quantite_ouverte", 0)
+        .order("date_operation", { ascending: false })
+        .order("id_operation")
+        .range(from, to)
+    );
+  },
+
+  // Article ouvert dont viennent des cartes de booster (null : aucun). La base vérifie qu'il est à moi, et ouvert.
+  async lierOuverture(ids: string[], idOuverture: string | null) {
+    const supabase = await createClient();
+    return supabase.from("operation").update({ id_ouverture: idOuverture }).in("id_operation", ids);
   },
 
   async ouvrir(id: string, quantite: number) {

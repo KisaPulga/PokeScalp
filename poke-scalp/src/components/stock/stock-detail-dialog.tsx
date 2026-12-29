@@ -8,10 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { formatDate, formatEuro, pluriel } from "@/lib/format";
 import { FLUX_LABEL } from "@/lib/labels";
 import type { InfosManquantes } from "@/lib/info-manquante";
-import type { LigneStock } from "@/lib/stock";
+import { type LigneStock, coutUnitaire } from "@/lib/stock";
 import { sousTitre } from "@/lib/operation";
-import { texteCalcul } from "@/lib/prix-booster";
 import { hrefAvec } from "@/lib/url";
+import { ChoixOuverture } from "@/components/operations/choix-ouverture";
 import { DeleteOperationButton } from "@/components/operations/delete-operation-button";
 import { cn } from "@/lib/utils";
 import { TexteInfoManquante } from "./info-manquante";
@@ -38,7 +38,8 @@ export function StockDetailDialog({
 }) {
   const photo = ligne?.image_url ?? null;
   // Carte tirée d'un booster : son prix est calculé, donc en gris et expliqué.
-  const booster = ligne?.lots.find((lot) => lot.booster !== null)?.booster ?? null;
+  const tirees = ligne?.lots.filter((lot) => lot.tiree) ?? [];
+  const booster = tirees.find((lot) => lot.booster !== null)?.booster ?? null;
   return (
     <Dialog open={ligne !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
@@ -57,11 +58,10 @@ export function StockDetailDialog({
                 <PrixMarche ligne={ligne} />
                 <p className="text-sm">
                   <span className={cn("text-lg font-semibold tabular-nums", booster && "text-muted-foreground")}>
-                    {formatEuro(ligne.valeur)}
+                    {formatEuro(ligne.cout)}
                   </span>
                   <span className="text-muted-foreground"> · {pluriel(ligne.quantite, "article")}</span>
                 </p>
-                {booster && <p className="text-xs text-muted-foreground">{texteCalcul(booster)}</p>}
               </div>
               {photo && (
                 <span className="flex shrink-0 gap-2">
@@ -76,6 +76,16 @@ export function StockDetailDialog({
                 </span>
               )}
             </div>
+            {tirees.length > 0 && (
+              <ChoixOuverture
+                key={`ouverture-${ligne.cle}`}
+                ids={tirees.map((lot) => lot.id_operation)}
+                idSerie={ligne.id_serie}
+                idOuverture={tirees[0].id_ouverture}
+                calcul={booster}
+                hrefModifier={hrefAvec(`/operations/${tirees[0].id_operation}/modifier`, {}, { retour })}
+              />
+            )}
             <ReglagePrixVise key={ligne.cle} ligne={ligne} />
             <ul className="divide-y divide-border rounded-lg border border-border">
               {ligne.lots.map((lot) => (
@@ -88,7 +98,7 @@ export function StockDetailDialog({
                       {formatDate(lot.date_operation)} · {lot.source_libelle}
                     </span>
                     <span className={cn("shrink-0 tabular-nums", lot.booster && "text-muted-foreground")}>
-                      {lot.quantite_restante} × {formatEuro(lot.prix_unitaire)}
+                      {lot.quantite_restante} × {formatEuro(coutUnitaire(lot))}
                     </span>
                     <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
                   </LienPrepare>

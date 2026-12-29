@@ -175,6 +175,7 @@ export type Database = {
           quantite_ouverte: number;
           afficher_collection: boolean;
           langue: Database["public"]["Enums"]["langue_article"];
+          id_ouverture: string | null;
           created_at: string;
         };
         Insert: {
@@ -199,6 +200,7 @@ export type Database = {
           quantite_ouverte?: number;
           afficher_collection?: boolean;
           langue?: Database["public"]["Enums"]["langue_article"];
+          id_ouverture?: string | null;
         };
         Update: {
           flux?: Database["public"]["Enums"]["flux_operation"];
@@ -219,6 +221,7 @@ export type Database = {
           quantite_ouverte?: number;
           afficher_collection?: boolean;
           langue?: Database["public"]["Enums"]["langue_article"];
+          id_ouverture?: string | null;
         };
         Relationships: [
           FK<"operation_id_user_fkey", "id_user", "profil", "id_user">,
@@ -327,6 +330,8 @@ export type Database = {
           prix_booster: number | null;
           booster_total: number | null;
           booster_cartes: number | null;
+          // carte de booster : article ouvert choisi à la main
+          id_ouverture: string | null;
         };
         Relationships: [];
       };
@@ -400,7 +405,7 @@ export type Database = {
       };
       valeur_collection: {
         Args: never;
-        Returns: { jour: string; valeur: number; achat: number; avec_prix: boolean }[];
+        Returns: { jour: string; valeur: number; achat: number; avec_prix: boolean; ouvert: number }[];
       };
       creer_jeton_cotes: { Args: never; Returns: string };
       etat_cotes: { Args: never; Returns: Json };
