@@ -21,7 +21,7 @@ import { useActionForm } from "@/hooks/use-action-form";
 import { usePhotoPerso } from "@/hooks/use-photo-perso";
 import type { Lien } from "@/lib/fifo";
 import { aujourdhui, formatEuro } from "@/lib/format";
-import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation } from "@/lib/gradation";
+import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation, libelleGradation } from "@/lib/gradation";
 import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_AUTRE, TYPE_LABEL, TYPE_RANDOM } from "@/lib/labels";
 import { type Langue, memesExtensions, seriesDeLangue } from "@/lib/langue";
 import { PHOTO_AVANT, PHOTO_DOS, type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
@@ -34,6 +34,7 @@ import { decomposerType, precisionsDe, produitCorrespond, typesPrincipaux } from
 import { createOperationAction, createProduitAction, updateOperationAction } from "@/server/actions/operation.action";
 import { FLUX, TYPES_OPERATION, operationSchema, type OperationValues } from "@/schemas/operation.schema";
 import type { Catalogue, ProduitOption } from "@/server/services/catalogue.service";
+import { ArticleVendu } from "./article-vendu";
 import { LangueField } from "./langue-field";
 import { LiensPanel } from "./liens-panel";
 import { PhotoField } from "./photo-field";
@@ -41,6 +42,19 @@ import { ProduitCombobox, produitLabel } from "./produit-combobox";
 import { ProduitDialog } from "./produit-dialog";
 import { SerieCombobox } from "./serie-combobox";
 
+// Champs qui décrivent l'article : cachés sur la fiche courte de vente.
+const CHAMPS_ARTICLE = [
+  "type_operation",
+  "flux",
+  "id_produit",
+  "nom_libre",
+  "id_gradation",
+  "note_gradation",
+  "label_gradation",
+  "langue",
+  "id_serie",
+  "image_url",
+] as const;
 const SANS_PRECISION = "aucune";
 const SANS_LABEL = "aucun";
 const NOTE_OPTIONS = NOTES_GRADATION.map((n) => ({ value: String(n), label: formatNote(n) }));
@@ -67,6 +81,7 @@ export function OperationForm({
   photoPersoDosUrl = null,
   retour = null,
   scan = false,
+  venteRapide = null,
 }: {
   catalogue: Catalogue;
   // Option du profil : la catégorie Random est proposée.
@@ -82,6 +97,8 @@ export function OperationForm({
   retour?: string | null;
   // Formulaire vide, et scan par IA disponible : le bouton « Scanner la carte » est proposé en haut.
   scan?: boolean;
+  // « Vendre » depuis un article : fiche courte, l'article est seulement rappelé en haut. unSeul : un seul en stock.
+  venteRapide?: { unSeul: boolean } | null;
 }) {
   const router = useRouter();
   const enModification = mode.kind === "modification";
@@ -214,6 +231,11 @@ export function OperationForm({
     },
     [produits, catalogue.types, catalogue.series]
   );
+  // Fiche courte : jusqu'à « Modifier l'article », ou si une erreur concerne un champ caché.
+  const [deplie, setDeplie] = useState(venteRapide === null);
+  const { errors } = form.formState;
+  const courte = !deplie && type === "vente" && !CHAMPS_ARTICLE.some((champ) => errors[champ]);
+  const sansQuantite = courte && venteRapide?.unSeul === true && !errors.quantite;
   const produitChoisi = produits.find((p) => p.id_produit === idProduit) ?? null;
   // Le produit déjà choisi reste proposé (ex. modification d'un ancien achat sans série).
   const produitsDuType = useMemo(() => {
@@ -393,295 +415,318 @@ export function OperationForm({
 
       {scan && !estRandom && carteGenerique && <Scanner onCarte={remplirCarte} />}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field>
-          <FieldLabel>Type d&apos;opération</FieldLabel>
-          <Controller
-            control={control}
-            name="type_operation"
-            render={({ field }) => (
-              <SegmentedControl
-                label="Type d'opération"
-                options={TYPE_OPTIONS}
-                value={field.value}
-                onChange={field.onChange}
-                disabled={enModification}
-                className="sm:w-full"
-              />
-            )}
-          />
-        </Field>
-        <Field>
-          <FieldLabel>Flux</FieldLabel>
-          <Controller
-            control={control}
-            name="flux"
-            render={({ field }) => (
-              <SegmentedControl
-                label="Flux"
-                options={fluxOptions}
-                value={field.value}
-                onChange={choisirFlux}
-                disabled={verrouille}
-                className="sm:w-full"
-              />
-            )}
-          />
-        </Field>
-      </div>
-
-      {verrouille && (
-        <p className="text-sm text-muted-foreground">
-          Cet achat est déjà lié à des ventes : son flux, son produit, son nom, sa gradation, sa langue et sa série ne
-          peuvent plus changer.
-        </p>
-      )}
-
-      <div hidden={estRandom} className={estRandom ? undefined : "grid gap-4 sm:grid-cols-2"}>
-        <Field>
-          <FieldLabel htmlFor="type_item">Type d&apos;article</FieldLabel>
-          <SimpleSelect
-            id="type_item"
-            placeholder="Choisir"
-            options={typesPrincipaux(catalogue.types).map((t) => ({ value: t.id_type_item, label: t.libelle }))}
-            value={typeItem}
-            onChange={(id) => choisirType(id, "")}
-            disabled={verrouille}
-          />
-        </Field>
-        {precisions.length > 0 && (
-          <Field>
-            <FieldLabel htmlFor="precision">Précision (facultatif)</FieldLabel>
-            <SimpleSelect
-              id="precision"
-              options={[
-                { value: SANS_PRECISION, label: "Aucune" },
-                ...precisions.map((t) => ({ value: t.id_type_item, label: t.libelle })),
-              ]}
-              value={precision || SANS_PRECISION}
-              onChange={(id) => choisirType(typeItem, id === SANS_PRECISION ? "" : id)}
-              disabled={verrouille}
-            />
-          </Field>
-        )}
-      </div>
-
-      {typeItem && !estAutre && !estRandom && (
-        <LangueField value={langue} onChange={choisirLangue} disabled={verrouille} />
-      )}
-
-      <Field className={estRandom ? "hidden" : undefined}>
-        <FieldLabel htmlFor="id_serie">Série (facultatif)</FieldLabel>
-        <Controller
-          control={control}
-          name="id_serie"
-          render={({ field }) => (
-            <SerieCombobox
-              id="id_serie"
-              series={series}
-              blocs={catalogue.blocs}
-              value={field.value}
-              onChange={choisirSerie}
-              disabled={verrouille}
-            />
-          )}
-        />
-      </Field>
-
-      <div hidden={produitImplicite || estRandom}>
-        <Controller
-          control={control}
-          name="id_produit"
-          render={({ fieldState }) => (
-            <Field data-invalid={fieldState.invalid || undefined}>
-              <div className="flex items-center justify-between gap-2">
-                <FieldLabel htmlFor="id_produit">{estAutre ? "Article" : "Produit"}</FieldLabel>
-                {typeItem && !verrouille && !nomLibreRequis && !estAutre && (
-                  <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={() => setDialogOuvert(true)}>
-                    <PlusIcon />
-                    Nouveau produit
-                  </Button>
-                )}
-              </div>
-              <ProduitCombobox
-                id="id_produit"
-                produits={produitsDuType}
-                value={produitChoisi}
-                onChange={choisirProduit}
-                onInputChange={setRecherche}
-                disabled={!typeItem || verrouille}
-                invalid={fieldState.invalid}
-                placeholder={
-                  !typeItem ? "Choisis d'abord un type" : estAutre ? "Rechercher ou écrire un article" : "Rechercher un produit"
-                }
-                libre={estAutre}
-                effacable={produitChoisi !== null || recherche.trim() !== ""}
-                ajoutLibre={proposerTexteLibre ? { texte: texteLibre, onAjouter: utiliserTexteLibre, pending: creationLibre } : null}
-              />
-              {proposerTexteLibre && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  className="h-11 justify-start md:h-9"
-                  onClick={utiliserTexteLibre}
-                  disabled={creationLibre}
-                >
-                  {creationLibre ? <Loader2Icon className="animate-spin" /> : <PlusIcon />}
-                  <span className="truncate">Utiliser « {texteLibre} »</span>
-                </Button>
-              )}
-              <FieldError errors={[fieldState.error]} />
-            </Field>
-          )}
-        />
-      </div>
-
-      {nomLibreRequis && (
-        <TextField
-          control={control}
-          name="nom_libre"
-          label={estRandom ? "Nom de l'objet" : "Nom de la carte"}
-          placeholder={estRandom ? "Ex. Vélo enfant" : "Ex. Dracaufeu ex 199/165"}
-          description="Un achat et une vente sont liés seulement si le nom est identique."
-          maxLength={120}
-          disabled={verrouille}
-          effacable
-        />
-      )}
-
-      {typeItem && (
-        <PhotoField
-          value={imageUrl}
-          onChange={choisirPhoto}
-          perso={photo}
-          photoProduit={produitChoisi?.image_url ?? null}
-          idSerie={idSerieEffective}
-          serieNom={catalogue.series.find((s) => s.id_serie === idSerieEffective)?.nom ?? null}
-          sansCatalogue={estRandom}
-          genre={estCarte ? "carte" : "scelle"}
+      {courte && produitChoisi && (
+        <ArticleVendu
+          nom={nomLibre.trim() || produitChoisi.nom}
+          details={[
+            catalogue.series.find((s) => s.id_serie === idSerieEffective)?.nom,
+            libelleGradation({
+              gradation_libelle: catalogue.gradations.find((g) => g.id_gradation === idGradation)?.libelle ?? null,
+              note_gradation: noteGradation,
+              label_gradation: labelGradation,
+            }),
+          ]}
+          flux={flux}
           langue={langue}
-          // Le premier mot du nom de la carte (ex. « Dracaufeu ») suffit à la retrouver.
-          rechercheInitiale={estCarte ? (nomLibre.trim().split(/\s+/)[0] ?? "") : ""}
-          // Achat d'une carte : photo de l'avant et du dos.
-          dos={estCarte && type === "achat" ? photoDos : undefined}
+          photo={imageUrl ?? produitChoisi.image_url}
+          onModifier={() => setDeplie(true)}
         />
       )}
 
-      {estCarte && (
-        <FieldSet className="gap-3">
-          <FieldLegend variant="label">État de la carte</FieldLegend>
-          <Controller
-            control={control}
-            name="gradee"
-            render={({ field }) => (
-              <RadioGroup
-                value={field.value ? "gradee" : "loose"}
-                onValueChange={(v) => {
-                  const estGradee = v === "gradee";
-                  field.onChange(estGradee);
-                  if (!estGradee) {
-                    setValue("id_gradation", "", { shouldValidate: true });
-                    setValue("note_gradation", null, { shouldValidate: true });
-                    setValue("label_gradation", null);
-                  }
-                }}
+      {!courte && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field>
+              <FieldLabel>Type d&apos;opération</FieldLabel>
+              <Controller
+                control={control}
+                name="type_operation"
+                render={({ field }) => (
+                  <SegmentedControl
+                    label="Type d'opération"
+                    options={TYPE_OPTIONS}
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={enModification}
+                    className="sm:w-full"
+                  />
+                )}
+              />
+            </Field>
+            <Field>
+              <FieldLabel>Flux</FieldLabel>
+              <Controller
+                control={control}
+                name="flux"
+                render={({ field }) => (
+                  <SegmentedControl
+                    label="Flux"
+                    options={fluxOptions}
+                    value={field.value}
+                    onChange={choisirFlux}
+                    disabled={verrouille}
+                    className="sm:w-full"
+                  />
+                )}
+              />
+            </Field>
+          </div>
+
+          {verrouille && (
+            <p className="text-sm text-muted-foreground">
+              Cet achat est déjà lié à des ventes : son flux, son produit, son nom, sa gradation, sa langue et sa série ne
+              peuvent plus changer.
+            </p>
+          )}
+
+          <div hidden={estRandom} className={estRandom ? undefined : "grid gap-4 sm:grid-cols-2"}>
+            <Field>
+              <FieldLabel htmlFor="type_item">Type d&apos;article</FieldLabel>
+              <SimpleSelect
+                id="type_item"
+                placeholder="Choisir"
+                options={typesPrincipaux(catalogue.types).map((t) => ({ value: t.id_type_item, label: t.libelle }))}
+                value={typeItem}
+                onChange={(id) => choisirType(id, "")}
                 disabled={verrouille}
-                className="flex gap-6"
-              >
-                <Field orientation="horizontal" className="w-auto">
-                  <RadioGroupItem value="loose" id="carte-loose" />
-                  <FieldLabel htmlFor="carte-loose" className="font-normal">
-                    Loose (non gradée)
-                  </FieldLabel>
-                </Field>
-                <Field orientation="horizontal" className="w-auto">
-                  <RadioGroupItem value="gradee" id="carte-gradee" />
-                  <FieldLabel htmlFor="carte-gradee" className="font-normal">
-                    Gradée
-                  </FieldLabel>
-                </Field>
-              </RadioGroup>
+              />
+            </Field>
+            {precisions.length > 0 && (
+              <Field>
+                <FieldLabel htmlFor="precision">Précision (facultatif)</FieldLabel>
+                <SimpleSelect
+                  id="precision"
+                  options={[
+                    { value: SANS_PRECISION, label: "Aucune" },
+                    ...precisions.map((t) => ({ value: t.id_type_item, label: t.libelle })),
+                  ]}
+                  value={precision || SANS_PRECISION}
+                  onChange={(id) => choisirType(typeItem, id === SANS_PRECISION ? "" : id)}
+                  disabled={verrouille}
+                />
+              </Field>
             )}
-          />
-          {gradee && (
-            <div className="grid grid-cols-2 gap-4">
-              <Controller
-                control={control}
-                name="id_gradation"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel htmlFor="id_gradation">Société</FieldLabel>
-                    <SimpleSelect
-                      id="id_gradation"
-                      placeholder="Choisir"
-                      options={catalogue.gradations.map((g) => ({ value: g.id_gradation, label: g.libelle }))}
-                      value={field.value}
-                      onChange={(id) => {
-                        field.onChange(id);
-                        // Le label dépend de la société : on le retire en changeant de société.
-                        setValue("label_gradation", null);
-                      }}
-                      disabled={verrouille}
-                      invalid={fieldState.invalid}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-              <Controller
-                control={control}
-                name="note_gradation"
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel htmlFor="note_gradation">Note sur 10</FieldLabel>
-                    <SimpleSelect
-                      id="note_gradation"
-                      placeholder="Choisir"
-                      options={NOTE_OPTIONS}
-                      value={field.value === null ? "" : String(field.value)}
-                      onChange={(v) => field.onChange(v === "" ? null : Number(v))}
-                      disabled={verrouille}
-                      invalid={fieldState.invalid}
-                    />
-                    <FieldError errors={[fieldState.error]} />
-                  </Field>
-                )}
-              />
-              {avecLabel && (
-                <Controller
-                  control={control}
-                  name="label_gradation"
-                  render={({ field }) => (
-                    <Field className="col-span-2 sm:col-span-1">
-                      <FieldLabel htmlFor="label_gradation">Label</FieldLabel>
-                      <SimpleSelect
-                        id="label_gradation"
-                        options={LABEL_OPTIONS}
-                        value={field.value ?? SANS_LABEL}
-                        onChange={(v) => field.onChange(v === SANS_LABEL ? null : (v as LabelGradation))}
-                        disabled={verrouille}
-                      />
-                    </Field>
-                  )}
+          </div>
+
+          {typeItem && !estAutre && !estRandom && (
+            <LangueField value={langue} onChange={choisirLangue} disabled={verrouille} />
+          )}
+
+          <Field className={estRandom ? "hidden" : undefined}>
+            <FieldLabel htmlFor="id_serie">Série (facultatif)</FieldLabel>
+            <Controller
+              control={control}
+              name="id_serie"
+              render={({ field }) => (
+                <SerieCombobox
+                  id="id_serie"
+                  series={series}
+                  blocs={catalogue.blocs}
+                  value={field.value}
+                  onChange={choisirSerie}
+                  disabled={verrouille}
                 />
               )}
-              {type === "achat" && (
-                <div className="col-span-2 sm:col-span-1">
-                  <NumberField
-                    control={control}
-                    name="prix_gradation"
-                    label="Prix de la gradation"
-                    decimal
-                    suffix="€"
-                    placeholder="0,00"
-                    description="Ajouté au prix de la carte."
+            />
+          </Field>
+
+          <div hidden={produitImplicite || estRandom}>
+            <Controller
+              control={control}
+              name="id_produit"
+              render={({ fieldState }) => (
+                <Field data-invalid={fieldState.invalid || undefined}>
+                  <div className="flex items-center justify-between gap-2">
+                    <FieldLabel htmlFor="id_produit">{estAutre ? "Article" : "Produit"}</FieldLabel>
+                    {typeItem && !verrouille && !nomLibreRequis && !estAutre && (
+                      <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={() => setDialogOuvert(true)}>
+                        <PlusIcon />
+                        Nouveau produit
+                      </Button>
+                    )}
+                  </div>
+                  <ProduitCombobox
+                    id="id_produit"
+                    produits={produitsDuType}
+                    value={produitChoisi}
+                    onChange={choisirProduit}
+                    onInputChange={setRecherche}
+                    disabled={!typeItem || verrouille}
+                    invalid={fieldState.invalid}
+                    placeholder={
+                      !typeItem ? "Choisis d'abord un type" : estAutre ? "Rechercher ou écrire un article" : "Rechercher un produit"
+                    }
+                    libre={estAutre}
+                    effacable={produitChoisi !== null || recherche.trim() !== ""}
+                    ajoutLibre={proposerTexteLibre ? { texte: texteLibre, onAjouter: utiliserTexteLibre, pending: creationLibre } : null}
                   />
+                  {proposerTexteLibre && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      className="h-11 justify-start md:h-9"
+                      onClick={utiliserTexteLibre}
+                      disabled={creationLibre}
+                    >
+                      {creationLibre ? <Loader2Icon className="animate-spin" /> : <PlusIcon />}
+                      <span className="truncate">Utiliser « {texteLibre} »</span>
+                    </Button>
+                  )}
+                  <FieldError errors={[fieldState.error]} />
+                </Field>
+              )}
+            />
+          </div>
+
+          {nomLibreRequis && (
+            <TextField
+              control={control}
+              name="nom_libre"
+              label={estRandom ? "Nom de l'objet" : "Nom de la carte"}
+              placeholder={estRandom ? "Ex. Vélo enfant" : "Ex. Dracaufeu ex 199/165"}
+              description="Un achat et une vente sont liés seulement si le nom est identique."
+              maxLength={120}
+              disabled={verrouille}
+              effacable
+            />
+          )}
+
+          {typeItem && (
+            <PhotoField
+              value={imageUrl}
+              onChange={choisirPhoto}
+              perso={photo}
+              photoProduit={produitChoisi?.image_url ?? null}
+              idSerie={idSerieEffective}
+              serieNom={catalogue.series.find((s) => s.id_serie === idSerieEffective)?.nom ?? null}
+              sansCatalogue={estRandom}
+              genre={estCarte ? "carte" : "scelle"}
+              langue={langue}
+              // Le premier mot du nom de la carte (ex. « Dracaufeu ») suffit à la retrouver.
+              rechercheInitiale={estCarte ? (nomLibre.trim().split(/\s+/)[0] ?? "") : ""}
+              // Achat d'une carte : photo de l'avant et du dos.
+              dos={estCarte && type === "achat" ? photoDos : undefined}
+            />
+          )}
+
+          {estCarte && (
+            <FieldSet className="gap-3">
+              <FieldLegend variant="label">État de la carte</FieldLegend>
+              <Controller
+                control={control}
+                name="gradee"
+                render={({ field }) => (
+                  <RadioGroup
+                    value={field.value ? "gradee" : "loose"}
+                    onValueChange={(v) => {
+                      const estGradee = v === "gradee";
+                      field.onChange(estGradee);
+                      if (!estGradee) {
+                        setValue("id_gradation", "", { shouldValidate: true });
+                        setValue("note_gradation", null, { shouldValidate: true });
+                        setValue("label_gradation", null);
+                      }
+                    }}
+                    disabled={verrouille}
+                    className="flex gap-6"
+                  >
+                    <Field orientation="horizontal" className="w-auto">
+                      <RadioGroupItem value="loose" id="carte-loose" />
+                      <FieldLabel htmlFor="carte-loose" className="font-normal">
+                        Loose (non gradée)
+                      </FieldLabel>
+                    </Field>
+                    <Field orientation="horizontal" className="w-auto">
+                      <RadioGroupItem value="gradee" id="carte-gradee" />
+                      <FieldLabel htmlFor="carte-gradee" className="font-normal">
+                        Gradée
+                      </FieldLabel>
+                    </Field>
+                  </RadioGroup>
+                )}
+              />
+              {gradee && (
+                <div className="grid grid-cols-2 gap-4">
+                  <Controller
+                    control={control}
+                    name="id_gradation"
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid || undefined}>
+                        <FieldLabel htmlFor="id_gradation">Société</FieldLabel>
+                        <SimpleSelect
+                          id="id_gradation"
+                          placeholder="Choisir"
+                          options={catalogue.gradations.map((g) => ({ value: g.id_gradation, label: g.libelle }))}
+                          value={field.value}
+                          onChange={(id) => {
+                            field.onChange(id);
+                            // Le label dépend de la société : on le retire en changeant de société.
+                            setValue("label_gradation", null);
+                          }}
+                          disabled={verrouille}
+                          invalid={fieldState.invalid}
+                        />
+                        <FieldError errors={[fieldState.error]} />
+                      </Field>
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name="note_gradation"
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid || undefined}>
+                        <FieldLabel htmlFor="note_gradation">Note sur 10</FieldLabel>
+                        <SimpleSelect
+                          id="note_gradation"
+                          placeholder="Choisir"
+                          options={NOTE_OPTIONS}
+                          value={field.value === null ? "" : String(field.value)}
+                          onChange={(v) => field.onChange(v === "" ? null : Number(v))}
+                          disabled={verrouille}
+                          invalid={fieldState.invalid}
+                        />
+                        <FieldError errors={[fieldState.error]} />
+                      </Field>
+                    )}
+                  />
+                  {avecLabel && (
+                    <Controller
+                      control={control}
+                      name="label_gradation"
+                      render={({ field }) => (
+                        <Field className="col-span-2 sm:col-span-1">
+                          <FieldLabel htmlFor="label_gradation">Label</FieldLabel>
+                          <SimpleSelect
+                            id="label_gradation"
+                            options={LABEL_OPTIONS}
+                            value={field.value ?? SANS_LABEL}
+                            onChange={(v) => field.onChange(v === SANS_LABEL ? null : (v as LabelGradation))}
+                            disabled={verrouille}
+                          />
+                        </Field>
+                      )}
+                    />
+                  )}
+                  {type === "achat" && (
+                    <div className="col-span-2 sm:col-span-1">
+                      <NumberField
+                        control={control}
+                        name="prix_gradation"
+                        label="Prix de la gradation"
+                        decimal
+                        suffix="€"
+                        placeholder="0,00"
+                        description="Ajouté au prix de la carte."
+                      />
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
+            </FieldSet>
           )}
-        </FieldSet>
+
+        </>
       )}
 
       {choixProvenance && (
@@ -743,9 +788,16 @@ export function OperationForm({
         </>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4">
-            <NumberField control={control} name="quantite" label="Quantité" placeholder="1" />
-            <NumberField control={control} name="prix_unitaire" label="Prix unitaire" decimal suffix="€" placeholder="0,00" />
+          <div className={sansQuantite ? undefined : "grid grid-cols-2 gap-4"}>
+            {!sansQuantite && <NumberField control={control} name="quantite" label="Quantité" placeholder="1" />}
+            <NumberField
+              control={control}
+              name="prix_unitaire"
+              label={sansQuantite ? "Prix de vente" : "Prix unitaire"}
+              decimal
+              suffix="€"
+              placeholder="0,00"
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -753,10 +805,12 @@ export function OperationForm({
             <SelectField control={control} name="id_source" label="Source" placeholder="Choisir" options={sourceOptions} />
           </div>
 
-          <p className="text-sm text-muted-foreground">
-            Total :{" "}
-            <span className="font-medium text-foreground tabular-nums">{total === null ? "—" : formatEuro(total)}</span>
-          </p>
+          {!sansQuantite && (
+            <p className="text-sm text-muted-foreground">
+              Total :{" "}
+              <span className="font-medium text-foreground tabular-nums">{total === null ? "—" : formatEuro(total)}</span>
+            </p>
+          )}
         </>
       )}
 
