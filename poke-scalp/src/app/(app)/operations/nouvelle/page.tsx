@@ -31,6 +31,8 @@ const prefillSchema = z.object({
   // Ajout rapide depuis l'onglet « Set » : prix unitaire (ex. 0) et source par son nom (ex. Autre).
   prix: z.coerce.number().min(0).max(99_999_999.99).optional().catch(undefined),
   source: z.string().trim().max(50).optional().catch(undefined),
+  // Bouton « Vendre » du stock : articles en stock (un seul : la quantité n'est pas demandée).
+  stock: z.coerce.number().int().min(1).optional().catch(undefined),
   // Page où revenir après l'enregistrement (ex. l'extension d'où vient la carte).
   retour: z.string().optional().catch(undefined),
 });
@@ -73,6 +75,10 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
     ? catalogue.sources.find((s) => s.libelle.toLowerCase() === prefill.source?.toLowerCase())
     : undefined;
 
+  // « Vendre » depuis un article : il est déjà connu, la fiche ne demande que la vente.
+  const nomRequis = catalogue.types.find((t) => t.id_type_item === produit?.id_type_item)?.nom_libre_requis ?? false;
+  const venteRapide = prefill.type === "vente" && produit !== undefined && (!nomRequis || prefill.nom !== "");
+
   const defaultValues: OperationValues = {
     type_operation: prefill.type,
     flux: prefill.flux,
@@ -108,6 +114,7 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
         mode={{ kind: "creation" }}
         defaultValues={defaultValues}
         retour={cheminRetour(prefill.retour)}
+        venteRapide={venteRapide ? { unSeul: prefill.stock === 1 } : null}
         scan={!produit && scanService.actif()}
       />
     </NouvelleVisite>

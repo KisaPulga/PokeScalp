@@ -144,6 +144,7 @@ export function StockDetailDialog({
                   langue: ligne.langue,
                   serie: ligne.id_serie,
                   image: ligne.image_url,
+                  stock: ligne.quantite,
                 })}
                 className={buttonVariants({ variant: "vente", size: "lg" })}
               >

@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2Icon, WandSparklesIcon } from "lucide-react";
+import { Loader2Icon, MinusIcon, PlusIcon, WandSparklesIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { type AchatDisponible, type Lien, beneficeVente, coutLie, proposerFifo, totalLie } from "@/lib/fifo";
 import { formatDate, formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
@@ -111,9 +111,12 @@ export function LiensPanel({
     if (!memesLiens(voulus, liens)) onChange(voulus);
   }, [achats, quantiteValide, manuel, liens, onChange]);
 
-  const changerQuantite = (achat: AchatDisponible, texte: string) => {
-    const n = Math.max(0, Math.min(achat.disponible, Math.floor(Number(texte) || 0)));
-    const autres = liens.filter((l) => l.id_operation_achat !== achat.id_operation);
+  const lie = totalLie(liens);
+
+  const changerQuantite = (achat: AchatDisponible, voulue: number) => {
+    const n = Math.max(0, Math.min(achat.disponible, voulue));
+    // Un seul article vendu : choisir un achat remplace celui d'avant.
+    const autres = quantiteValide === 1 && n > 0 ? [] : liens.filter((l) => l.id_operation_achat !== achat.id_operation);
     const suivants = n > 0 ? [...autres, { id_operation_achat: achat.id_operation, quantite: n }] : autres;
     // Ordre des achats conservé (du plus ancien au plus récent).
     const ordre = new Map((achats ?? []).map((a, i) => [a.id_operation, i]));
@@ -122,7 +125,6 @@ export function LiensPanel({
     onChange(suivants);
   };
 
-  const lie = totalLie(liens);
   const stock = achats?.reduce((sum, a) => sum + a.disponible, 0) ?? 0;
   const sansAchat = Math.max(0, quantiteValide - lie);
   const cout = achats ? coutLie(liens, achats) : 0;
@@ -142,7 +144,7 @@ export function LiensPanel({
         {achats && achats.length > 0 && manuel && (
           <Button type="button" variant="outline" size="sm" onClick={() => setManuel(false)}>
             <WandSparklesIcon />
-            Proposer FIFO
+            Choix auto
           </Button>
         )}
       </div>
@@ -174,27 +176,58 @@ export function LiensPanel({
         <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
           {achats.map((achat) => {
             const valeur = liens.find((l) => l.id_operation_achat === achat.id_operation)?.quantite ?? 0;
-            const inputId = `lien-${achat.id_operation}`;
+            const complet = lie >= quantiteValide;
+            const id = `lien-${achat.id_operation}`;
+            // Un seul article possible sur cet achat : un interrupteur suffit. Sinon, − et +.
+            const interrupteur = valeur <= 1 && (achat.disponible === 1 || quantiteValide <= 1);
             return (
               <li key={achat.id_operation} className="flex items-center gap-3 px-3 py-2.5">
-                <label htmlFor={inputId} className="min-w-0 flex-1 text-sm">
+                <span id={id} className="min-w-0 flex-1 text-sm">
                   <span className="font-medium">{formatDate(achat.date_operation)}</span>
                   <span className="text-muted-foreground"> · {achat.source_libelle}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {formatEuro(achat.prix_unitaire)} / unité · {achat.disponible} dispo sur {achat.quantite}
+                    {achat.quantite === 1
+                      ? `Coût : ${formatEuro(achat.prix_unitaire)}`
+                      : `Coût : ${formatEuro(achat.prix_unitaire)} l'unité · ${achat.disponible} en stock`}
                   </span>
-                </label>
-                <Input
-                  id={inputId}
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={achat.disponible}
-                  step={1}
-                  value={valeur}
-                  onChange={(e) => changerQuantite(achat, e.target.value)}
-                  className={cn("h-10 w-20 text-right tabular-nums", valeur > 0 && "border-primary/60")}
-                />
+                </span>
+                {interrupteur ? (
+                  <Switch
+                    aria-labelledby={id}
+                    checked={valeur > 0}
+                    // Rien à vendre, ou assez d'achats liés : il faut d'abord en éteindre un.
+                    disabled={valeur === 0 && (quantiteValide === 0 || (complet && quantiteValide > 1))}
+                    onCheckedChange={(actif) => changerQuantite(achat, actif ? 1 : 0)}
+                  />
+                ) : (
+                  <span role="group" aria-labelledby={id} className="flex shrink-0 items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label="Un de moins"
+                      disabled={valeur === 0}
+                      onClick={() => changerQuantite(achat, valeur - 1)}
+                      className="size-9"
+                    >
+                      <MinusIcon />
+                    </Button>
+                    <span aria-live="polite" className={cn("w-8 text-center font-medium tabular-nums", valeur === 0 && "text-muted-foreground")}>
+                      {valeur}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label="Un de plus"
+                      disabled={complet || valeur >= achat.disponible}
+                      onClick={() => changerQuantite(achat, valeur + 1)}
+                      className="size-9"
+                    >
+                      <PlusIcon />
+                    </Button>
+                  </span>
+                )}
               </li>
             );
           })}
@@ -219,7 +252,7 @@ export function LiensPanel({
           </p>
           {sansAchat > 0 && (
             <p className="text-muted-foreground">
-              {pluriel(sansAchat, "article")} sans achat associé : coût 0, leur prix compte entièrement en bénéfice.
+              {pluriel(sansAchat, "article")} sans achat lié : tout le prix de vente compte en bénéfice.
             </p>
           )}
         </div>
