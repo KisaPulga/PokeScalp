@@ -25,7 +25,7 @@ export const PAGE_SIZE = 20;
 
 const messages = {
   [DB_ERROR.FOREIGN_KEY_VIOLATION]:
-    "Cet achat est lié à des ventes : supprime d'abord ces ventes (ou retire leurs liens) avant de le supprimer.",
+    "Achat lié à des ventes : supprime-les d'abord, ou retire leurs liens.",
 };
 
 // Le nom libre et la gradation ne sont gardés que pour les produits qui les exigent (cartes). Un objet Random n'a qu'un

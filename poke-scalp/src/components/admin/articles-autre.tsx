@@ -66,7 +66,6 @@ export function ArticlesAutre({ articles }: { articles: ArticleAutre[] }) {
         <EmptyState
           icon={PackageSearchIcon}
           title={onglet === "pending" ? "Aucun nouvel article" : "Aucun article validé"}
-          description={onglet === "pending" ? "Les articles « Autre » créés par les joueurs apparaîtront ici." : undefined}
         />
       ) : (
         <ul className="grid gap-3 lg:grid-cols-2">

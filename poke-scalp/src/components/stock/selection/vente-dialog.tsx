@@ -77,7 +77,7 @@ export function VenteGroupee({
     <>
       <DialogHeader>
         <DialogTitle>Vendre {pluriel(lignes.length, "article")}</DialogTitle>
-        <DialogDescription>La date et la source sont les mêmes pour tous.</DialogDescription>
+        <DialogDescription>Même date et même source pour tous.</DialogDescription>
       </DialogHeader>
       <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4">
         <div className="grid grid-cols-2 gap-3 pt-1">
@@ -120,7 +120,7 @@ export function VenteGroupee({
         </ul>
         {booster && (
           <p className="pb-1 text-xs text-muted-foreground">
-            Cartes de booster : dans ton dashboard, leur prix calculé n&apos;est pas retiré, car tes boosters y sont déjà en dépense.
+            Cartes de booster : le dashboard compte tout le prix de vente en bénéfice.
           </p>
         )}
       </div>

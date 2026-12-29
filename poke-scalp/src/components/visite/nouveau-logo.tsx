@@ -46,7 +46,7 @@ export function NouveauLogo() {
         </div>
         <AlertDialogHeader>
           <AlertDialogTitle>Le logo de PokeScalp a changé !</AlertDialogTitle>
-          <AlertDialogDescription>Pour avoir la nouvelle icône, refais ton raccourci. Tes données ne bougent pas.</AlertDialogDescription>
+          <AlertDialogDescription>Refais ton raccourci pour avoir la nouvelle icône. Tes données ne bougent pas.</AlertDialogDescription>
         </AlertDialogHeader>
         <ol className="flex flex-col gap-3 text-sm">
           {ETAPES.map((etape, i) => (

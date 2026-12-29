@@ -27,8 +27,8 @@ export function OptionRandom({ actif, bloquee }: { actif: boolean; bloquee: bool
         </h2>
         <p id="option-random-aide" className="mt-1 text-sm text-muted-foreground">
           {bloquee
-            ? "Impossible à désactiver : tu as encore des achats ou des ventes Random dans ton historique."
-            : "Pour acheter et revendre d'autres objets, sans rapport avec Pokémon."}
+            ? "Impossible à désactiver : tu as des opérations Random."
+            : "Pour acheter et revendre autre chose que du Pokémon."}
         </p>
       </div>
       <Switch

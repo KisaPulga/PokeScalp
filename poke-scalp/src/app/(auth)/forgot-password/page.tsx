@@ -32,8 +32,7 @@ export default function ForgotPasswordPage() {
         <div className="flex flex-col items-center gap-3 text-center text-sm text-muted-foreground">
           <MailCheckIcon className="size-10 text-primary" />
           <p>
-            Si un compte existe pour <span className="font-medium text-foreground">{sentTo}</span>, un lien pour
-            choisir un nouveau mot de passe vient d&apos;être envoyé. Ouvre-le dans ce navigateur.
+            Si un compte existe pour <span className="font-medium text-foreground">{sentTo}</span>, un lien vient d&apos;être envoyé. Ouvre-le dans ce navigateur.
           </p>
         </div>
       </AuthCard>
@@ -43,7 +42,7 @@ export default function ForgotPasswordPage() {
   return (
     <AuthCard
       title="Mot de passe oublié"
-      description="Indique ton email, on t'envoie un lien pour en choisir un nouveau."
+      description="On t'envoie un lien par email."
       footer={footer}
     >
       <form onSubmit={onSubmit} noValidate>

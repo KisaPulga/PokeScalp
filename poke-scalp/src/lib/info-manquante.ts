@@ -14,8 +14,8 @@ type LotAVerifier = Pick<
 >;
 
 export const TEXTE_INFO: Record<InfoManquante, string> = {
-  serie: "Il manque la série : modifie l'achat pour la choisir.",
-  carte: "Carte non reconnue dans sa série. Modifie l'achat : choisis sa photo dans le catalogue, ou ajoute son numéro à son nom.",
+  serie: "il manque la série. Modifie l'achat pour la choisir.",
+  carte: "carte non reconnue. Modifie l'achat : choisis sa photo du catalogue, ou ajoute son numéro au nom.",
 };
 
 // Seulement les articles dont le prix est cherché automatiquement : pas les cartes gradées (valeur saisie à la main),

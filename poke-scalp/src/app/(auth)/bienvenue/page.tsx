@@ -20,7 +20,7 @@ export default function BienvenuePage() {
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           Bienvenue sur <NomApp />
         </h1>
-        <p className="text-sm text-muted-foreground">Trois choix rapides, et l&apos;app est prête pour toi.</p>
+        <p className="text-sm text-muted-foreground">3 choix rapides et c&apos;est prêt.</p>
       </div>
       <Suspense fallback={<Skeleton className="h-[34rem] w-full rounded-xl" />}>
         <Choix />

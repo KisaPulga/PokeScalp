@@ -10,7 +10,7 @@ export function StockCategories({ categories }: { categories: StockCategorie[] }
     <Card className="gap-3 p-4">
       <div>
         <h2 className="font-medium">Stock par catégorie</h2>
-        <p className="text-xs text-muted-foreground">Valeur actuelle au prix d&apos;achat</p>
+        <p className="text-xs text-muted-foreground">Au prix d&apos;achat</p>
       </div>
       {categories.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun article en stock.</p>

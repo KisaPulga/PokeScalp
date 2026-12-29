@@ -11,7 +11,7 @@ import { requireUser } from "@/server/services/user.service";
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
     <>
-      <PageHeader title="Dashboard" description="Tes dépenses, ventes et bénéfices par flux et par période." />
+      <PageHeader title="Dashboard" />
       <Suspense fallback={<DashboardSkeleton />}>
         <Contenu searchParams={searchParams} />
       </Suspense>

@@ -10,7 +10,7 @@ import { requireUser } from "@/server/services/user.service";
 export default function StockPage({ searchParams }: PageProps<"/stock">) {
   return (
     <>
-      <PageHeader title="Stock" description="Articles encore en ta possession, au prix d'achat réel." />
+      <PageHeader title="Stock" />
       <Suspense fallback={<ListeSkeleton lignes={3} />}>
         <Stock searchParams={searchParams} />
       </Suspense>

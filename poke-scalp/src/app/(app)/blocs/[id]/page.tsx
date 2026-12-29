@@ -118,7 +118,6 @@ async function Historique({ params, searchParams }: Props) {
       <EmptyState
         icon={HistoryIcon}
         title="Aucune opération pour cette série"
-        description="Choisis cette série dans le formulaire d'achat ou de vente pour la retrouver ici."
       />
     );
   }

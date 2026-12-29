@@ -28,7 +28,7 @@ export default function ResetPasswordPage() {
   });
 
   return (
-    <AuthCard title="Nouveau mot de passe" description="Choisis le mot de passe que tu utiliseras pour te connecter.">
+    <AuthCard title="Nouveau mot de passe">
       <form onSubmit={onSubmit} noValidate>
         <FieldGroup className="gap-4">
           <TextField

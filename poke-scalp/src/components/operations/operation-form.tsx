@@ -494,8 +494,7 @@ export function OperationForm({
 
           {verrouille && (
             <p className="text-sm text-muted-foreground">
-              Cet achat est déjà lié à des ventes : son flux, son produit, son nom, sa gradation, sa langue et sa série ne
-              peuvent plus changer.
+              Achat lié à des ventes : l&apos;article et son flux ne peuvent plus changer.
             </p>
           )}
 
@@ -605,7 +604,7 @@ export function OperationForm({
               name="nom_libre"
               label={estRandom ? "Nom de l'objet" : "Nom de la carte"}
               placeholder={estRandom ? "Ex. Vélo enfant" : "Ex. Dracaufeu ex 199/165"}
-              description="Un achat et une vente sont liés seulement si le nom est identique."
+              description="Même nom à l'achat et à la vente pour les lier."
               maxLength={120}
               disabled={verrouille}
               effacable
@@ -777,8 +776,7 @@ export function OperationForm({
               <div className="flex flex-col gap-0.5">
                 <FieldLabel htmlFor="afficher_collection">Afficher dans la collection ?</FieldLabel>
                 <p className="text-sm text-muted-foreground">
-                  Décochée : la carte compte dans l&apos;onglet Set de l&apos;extension, mais n&apos;apparaît pas dans ton stock
-                  Collection.
+                  Sinon, elle est seulement dans l&apos;onglet Set.
                 </p>
               </div>
             </Field>
@@ -800,9 +798,7 @@ export function OperationForm({
             </Field>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Prix automatique : ce que tu as ouvert dans l&apos;extension, divisé par tes cartes de booster. Il
-              s&apos;affiche à partir de 5 cartes notées par article ouvert ; avant, choisis l&apos;article sur la fiche de la carte.
-              Pareil si tu n&apos;as rien ouvert dans l&apos;extension.
+              Prix calculé tout seul, avec ce que tu as ouvert. S&apos;il manque, choisis l&apos;article ouvert sur la fiche de la carte.
             </p>
           )}
         </>

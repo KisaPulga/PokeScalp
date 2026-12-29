@@ -63,7 +63,7 @@ export function EvolutionCharts({
 
       <details className="rounded-xl border border-border px-4 py-3 text-sm">
         <summary className="cursor-pointer text-muted-foreground select-none hover:text-foreground">
-          Voir les données en tableau
+          Voir en tableau
         </summary>
         <Table className="mt-3">
           <TableHeader>

@@ -89,7 +89,7 @@ export function ReglagePrixVise({ ligne }: { ligne: LigneStock }) {
           inputMode="decimal"
           autoComplete="off"
           placeholder="0,00 €"
-          aria-describedby="prix-vise-aide"
+          aria-describedby={vise !== null ? "prix-vise-aide" : undefined}
           className="min-w-0 flex-1"
         />
         <Button type="submit" variant="outline" disabled={enCours}>
@@ -101,15 +101,15 @@ export function ReglagePrixVise({ ligne }: { ligne: LigneStock }) {
           </Button>
         )}
       </span>
-      <p id="prix-vise-aide" className={cn("text-xs", atteint ? "font-medium text-primary" : "text-muted-foreground")}>
-        {vise === null
-          ? "À combien tu veux le vendre."
-          : marche === null
-            ? "Pas de prix du marché pour l'instant : l'app ne peut pas te prévenir."
+      {vise !== null && (
+        <p id="prix-vise-aide" className={cn("text-xs", atteint ? "font-medium text-primary" : "text-muted-foreground")}>
+          {marche === null
+            ? "Pas de prix du marché : pas d'alerte possible."
             : atteint
               ? `Prix atteint ! Marché : ${formatEuro(marche)}.`
               : `Marché : ${formatEuro(marche)}, encore ${formatEuro(arrondi(vise - marche))}.`}
-      </p>
+        </p>
+      )}
     </form>
   );
 }

@@ -52,14 +52,14 @@ export function WidgetInstallation({ actif }: { actif: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-muted-foreground">
-        <li>Installe l&apos;app gratuite Scriptable depuis l&apos;App Store.</li>
-        <li>Copie le script, puis colle-le dans un nouveau script Scriptable.</li>
-        <li>Crée ton jeton, copie-le, puis lance le script : il te le demande une seule fois.</li>
+        <li>Installe Scriptable (gratuit, App Store).</li>
+        <li>Copie le script et colle-le dans un nouveau script Scriptable.</li>
+        <li>Crée ton jeton, copie-le, puis lance le script : il te le demande.</li>
         <li>
           Ajoute un widget Scriptable, choisis ce script, et écris <strong className="font-medium text-foreground">total</strong>, <strong className="font-medium text-foreground">scalp</strong>,{" "}
           <strong className="font-medium text-foreground">collection</strong> ou <strong className="font-medium text-foreground">random</strong> dans «&nbsp;Parameter&nbsp;».
         </li>
-        <li>Pour passer d&apos;une vue à l&apos;autre en glissant, pose trois petits widgets l&apos;un sur l&apos;autre (pile).</li>
+        <li>Pour glisser d&apos;une vue à l&apos;autre, empile trois petits widgets.</li>
       </ol>
 
       {jeton && (
@@ -90,7 +90,7 @@ export function WidgetInstallation({ actif }: { actif: boolean }) {
       </div>
       {actif && (
         <p className="text-xs text-muted-foreground">
-          Un jeton est actif. Le remplacer ou le désactiver coupe l&apos;accès des widgets déjà installés.
+          Remplacer ou désactiver le jeton coupe les widgets déjà installés.
         </p>
       )}
     </div>

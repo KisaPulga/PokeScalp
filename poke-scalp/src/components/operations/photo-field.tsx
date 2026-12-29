@@ -137,8 +137,8 @@ export function PhotoField({
       ) : trouvees.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
           {actuel.photos.length === 0
-            ? "Pas de photo disponible pour cette extension."
-            : "Aucune photo ne correspond à ta recherche."}
+            ? "Pas de photo pour cette extension."
+            : "Aucune photo trouvée."}
         </p>
       ) : (
         <>
@@ -149,7 +149,7 @@ export function PhotoField({
           </ul>
           {trouvees.length > MAX_AFFICHEES && (
             <p className="py-3 text-center text-xs text-muted-foreground">
-              {trouvees.length - MAX_AFFICHEES} autres : affine ta recherche.
+              {trouvees.length - MAX_AFFICHEES} autres : précise ta recherche.
             </p>
           )}
         </>
@@ -194,7 +194,7 @@ export function PhotoField({
       </div>
       {dos && <PhotoDos perso={dos} disabled={disabled} />}
       {!idSerie && !sansCatalogue && (
-        <FieldDescription>Prends ta propre photo, ou choisis la série pour voir les photos du catalogue.</FieldDescription>
+        <FieldDescription>Choisis la série pour ouvrir le catalogue.</FieldDescription>
       )}
 
       {/* Ordinateur : fenêtre. */}

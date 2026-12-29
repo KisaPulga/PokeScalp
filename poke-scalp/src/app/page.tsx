@@ -6,8 +6,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const FEATURES = [
-  { icon: PackageIcon, title: "Stock", text: "Achats, ventes et stock restant, en Scalp comme en Collection." },
-  { icon: ChartColumnIcon, title: "Rentabilité", text: "Bénéfice et ROI calculés vente par vente, sans prix moyen." },
+  { icon: PackageIcon, title: "Stock", text: "Tes achats, tes ventes et ce qu'il te reste." },
+  { icon: ChartColumnIcon, title: "Rentabilité", text: "Ton vrai bénéfice, vente par vente." },
 ];
 
 export default function Home() {
@@ -20,7 +20,7 @@ export default function Home() {
             <NomApp />
           </h1>
           <p className="mt-3 text-platine sm:text-lg">
-            Le portefeuille de tes articles Pokémon : achats, ventes, stock et rentabilité au même endroit.
+            Le portefeuille de tes articles Pokémon.
           </p>
         </div>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">

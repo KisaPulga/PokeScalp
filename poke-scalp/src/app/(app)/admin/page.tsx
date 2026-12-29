@@ -16,7 +16,7 @@ export const maxDuration = 300;
 export default function AdminPage() {
   return (
     <>
-      <PageHeader title="Admin" description="Prix du marché, et articles « Autre » créés par les joueurs." />
+      <PageHeader title="Admin" />
       <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
         <AdminContent />
       </Suspense>

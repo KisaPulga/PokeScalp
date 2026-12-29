@@ -96,7 +96,7 @@ export function Annonce({
     <>
       <DialogHeader>
         <DialogTitle>Créer une annonce</DialogTitle>
-        <DialogDescription>Tes prix d&apos;achat et tes bénéfices ne sont que pour toi&nbsp;: ils ne sont pas dans l&apos;annonce.</DialogDescription>
+        <DialogDescription>Tes achats et bénéfices n&apos;apparaissent pas dans l&apos;annonce.</DialogDescription>
       </DialogHeader>
       <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4">
         <ul className="flex flex-col divide-y divide-border">
@@ -118,7 +118,7 @@ export function Annonce({
         </ul>
         {booster && (
           <p className="text-xs text-muted-foreground">
-            Cartes de booster : dans ton dashboard, leur prix calculé n&apos;est pas retiré, car tes boosters y sont déjà en dépense.
+            Cartes de booster : le dashboard compte tout le prix de vente en bénéfice.
           </p>
         )}
         {texte !== null && (

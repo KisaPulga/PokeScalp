@@ -48,14 +48,14 @@ export function EtatPrix({ etat }: { etat: EtatCotes }) {
         <h2 className="font-medium">Prix du marché</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {etat.dernier_releve
-            ? `Dernier relevé le ${dateHeure.format(new Date(etat.dernier_releve))} : ${etat.avec_prix} articles avec un prix, sur ${etat.suivis} suivis.`
+            ? `Relevé du ${dateHeure.format(new Date(etat.dernier_releve))} : ${etat.avec_prix} prix sur ${etat.suivis} articles.`
             : "Aucun relevé pour l'instant."}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button onClick={relever} disabled={releve || !etat.jeton_cree_le}>
           {releve ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />}
-          {releve ? "Relevé en cours (jusqu'à 4 min)" : "Relever les prix maintenant"}
+          {releve ? "Relevé en cours (jusqu'à 4 min)" : "Relever les prix"}
         </Button>
         <Button variant="outline" onClick={creer} disabled={creation}>
           <KeyRoundIcon />

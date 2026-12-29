@@ -32,7 +32,6 @@ export function BilanCarte({
         nonVendu={nonVendu[flux]}
         benefice={benefice}
         labelBenefice={flux === "tout" ? "Bénéfice" : "Bénéfice total"}
-        legende={`En vert : la part du non-vendu déjà couverte par le bénéfice${flux === "tout" ? "" : " (tous flux confondus)"}.`}
       />
     </Card>
   );

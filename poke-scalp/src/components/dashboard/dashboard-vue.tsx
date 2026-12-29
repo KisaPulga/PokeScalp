@@ -24,8 +24,8 @@ import { dashboardFiltresSchema, type DashboardFiltres } from "@/schemas/dashboa
 const DEFAUTS = { flux: "tout", periode: "annee" };
 
 function descriptionPeriode(periode: Periode, choisie: PeriodeChoisie, inter: Intervalle): string {
-  if (periode === "tout") return `Depuis le ${formatDate(inter.debut)}, par ${inter.granularite === "annee" ? "année" : "mois"}`;
-  return `${labelPeriode(periode, choisie)}, par ${inter.granularite === "jour" ? "jour" : "mois"}`;
+  if (periode === "tout") return `Depuis le ${formatDate(inter.debut)}`;
+  return labelPeriode(periode, choisie);
 }
 
 function tone(value: number | null) {
@@ -57,7 +57,7 @@ export function DashboardVue({
       <EmptyState
         icon={ChartColumnIcon}
         title="Pas encore de statistiques"
-        description="Enregistre tes achats et tes ventes : le dashboard se remplira automatiquement."
+        description="Ajoute un achat ou une vente pour commencer."
         action={
           <Link href={NEW_OPERATION_HREF} className={buttonVariants()}>
             Ajouter une opération
@@ -91,15 +91,15 @@ export function DashboardVue({
           value={formatEuro(t.ventes)}
           hint={
             t.ventesSansAchat > 0
-              ? `${pluriel(t.nbVentes, "vente")} · dont ${formatEuro(t.ventesSansAchat)} sans achat associé`
+              ? `${pluriel(t.nbVentes, "vente")} · dont ${formatEuro(t.ventesSansAchat)} sans achat lié`
               : pluriel(t.nbVentes, "vente")
           }
         />
-        <StatCard label="Bénéfice" value={formatEuroSigne(t.benefice)} tone={tone(t.benefice)} hint={t.ventesSansAchat > 0 ? "Ventes sans achat associé comptées en bénéfice pur" : "Ventes moins coût d'achat lié"} />
+        <StatCard label="Bénéfice" value={formatEuroSigne(t.benefice)} tone={tone(t.benefice)} hint={t.ventesSansAchat > 0 ? "Ventes sans achat lié comptées en entier" : undefined} />
         <StatCard
           label="Stock actuel"
           value={formatEuro(d.stock.valeur)}
-          hint={`${pluriel(d.stock.quantite, "article")}, au prix d'achat`}
+          hint={pluriel(d.stock.quantite, "article")}
           href={hrefAvec("/stock", {}, { flux: filtres.flux }, { flux: "tout" })}
         />
         {/* Un objet Random ne s'ouvre pas. */}
@@ -107,7 +107,7 @@ export function DashboardVue({
           <StatCard
             label="Ouvert"
             value={formatEuro(t.ouvert)}
-            hint={`${pluriel(t.nbOuverts, "article ouvert", "articles ouverts")} · hors stock`}
+            hint={pluriel(t.nbOuverts, "article")}
             // Même chose que « Stock actuel » : le stock, avec la liste des articles ouverts déjà affichée.
             href={hrefAvec("/stock", {}, { flux: filtres.flux, ouverts: "1" }, { flux: "tout" })}
           />
@@ -116,13 +116,13 @@ export function DashboardVue({
           label="ROI ventes"
           value={t.roiVentes === null ? "—" : formatPourcent(t.roiVentes)}
           tone={tone(t.roiVentes)}
-          hint={`Sur ${formatEuro(t.coutLie)} de coût d'achat vendu`}
+          hint={`Sur ${formatEuro(t.coutLie)} d'articles vendus`}
         />
         <StatCard
           label="ROI global"
           value={t.roiAchats === null ? "—" : formatPourcent(t.roiAchats)}
           tone={tone(t.roiAchats)}
-          hint="Sur toutes les dépenses de la période"
+          hint="Sur toutes les dépenses"
         />
       </div>
 

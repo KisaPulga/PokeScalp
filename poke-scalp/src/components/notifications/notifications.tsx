@@ -51,8 +51,8 @@ export function Notifications() {
           <AlertDialogTitle>Active les notifications</AlertDialogTitle>
           <AlertDialogDescription>
             {installer
-              ? "Sur iPhone, ajoute d'abord PokeScalp à ton écran d'accueil : touche Partager, puis « Sur l'écran d'accueil ». Ouvre ensuite l'app avec cette icône."
-              : "Mets un prix visé sur un article : tu es prévenu le matin où le marché l'atteint, même quand l'app est fermée."}
+              ? "Sur iPhone : touche Partager, puis « Sur l'écran d'accueil ». Ouvre ensuite l'app avec cette icône."
+              : "Tu es prévenu quand un article atteint ton prix visé, même app fermée."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
