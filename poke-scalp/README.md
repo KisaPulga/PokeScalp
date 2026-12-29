@@ -76,8 +76,12 @@ supabase/schema.sql        schéma complet de la base (seule référence SQL)
 
 ### Rapidité
 
-- **Région** : `vercel.json` fait tourner le serveur à Paris (`cdg1`). Il doit être près de la base Supabase : si elle
-  change de région, changer aussi cette ligne.
+- **Région** : `vercel.json` fait tourner le serveur à Londres (`lhr1`), comme la base Supabase (`eu-west-2`) : une page
+  fait plusieurs lectures en base pour un seul aller-retour avec le téléphone. Si la base change de région, changer aussi
+  cette ligne.
+- **Longues listes** : le stock et l'onglet Set dessinent d'abord de quoi remplir l'écran, puis le reste sans bloquer
+  (`useDeferredValue`). Leurs tuiles sont en `memo` : leur passer des fonctions qui ne changent pas.
+- **Graphiques** : `recharts` est lourd, toujours chargé à part (`next/dynamic`).
 - **Lectures des pages** : `src/server/lectures.ts`. Le résultat reste dans la mémoire du navigateur (5 minutes au plus),
   jamais sur le serveur : les pages du menu sont prêtes avant le clic. Les actions, elles, lisent toujours la base.
 - **Après une écriture**, une action appelle toujours `rafraichir()` (`src/server/rafraichir.ts`), sinon l'utilisateur

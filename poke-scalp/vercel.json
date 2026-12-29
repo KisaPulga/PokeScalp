@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["cdg1"],
+  "regions": ["lhr1"],
   "schedules": {
     "cotes": { "schedule": "20 8-10 * * *", "timezone": "Europe/Paris", "path": "/api/cotes", "requestMethod": "GET" }
   }

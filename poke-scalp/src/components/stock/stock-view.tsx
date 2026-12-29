@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type CSSProperties, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { CheckIcon, ChevronDownIcon, PackageIcon, PackageOpenIcon, RocketIcon, SearchIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -50,6 +50,9 @@ const OPTIONS_AVEC_SET: { value: OngletStock; label: string }[] = [
   ...optionsFlux(false, "Tout"),
   { value: "set", label: "Set" },
 ];
+
+// Tuiles dessinées tout de suite en arrivant (de quoi remplir l'écran) ; les autres suivent, sans bloquer la page.
+const PREMIERES_TUILES = 12;
 
 // Le stock entier est chargé une fois : changer de flux, de type ou chercher est instantané.
 // chemin : page qui affiche le stock (le flux choisi y est gardé dans l'adresse).
@@ -141,6 +144,10 @@ export function StockView({
     [set, recherche, seulementVises, lignes]
   );
 
+  const tuiles = regroupees ? regroupees.autres : lignes;
+  const avecFlux = flux === "tout";
+  const liste = useMemo(() => ({ tuiles, avecFlux, avecReste: seulementVises }), [tuiles, avecFlux, seulementVises]);
+
   const changerFlux = (value: OngletStock) => {
     setOnglet(value);
     // Garde le flux dans l'adresse (retour arrière, lien depuis le dashboard) sans recharger la page.
@@ -166,6 +173,12 @@ export function StockView({
     }
     setSelection(basculer(selection, ligne));
   };
+  // Fonction qui ne change jamais : toucher une tuile ne redessine pas toutes les autres.
+  const dernierToucher = useRef(toucher);
+  useEffect(() => {
+    dernierToucher.current = toucher;
+  });
+  const onToucher = useCallback((ligne: LigneStock) => dernierToucher.current(ligne), []);
 
   const onglets = avecSet ? (
     <SegmentedControl label="Flux" options={OPTIONS_AVEC_SET} value={onglet} onChange={changerFlux} />
@@ -328,9 +341,7 @@ export function StockView({
               </button>
             </li>
           )}
-          {(regroupees ? regroupees.autres : lignes).map((ligne) => (
-            <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecReste={seulementVises} avecFlux={flux === "tout"} choisi={selection?.has(ligne.cle)} onClick={() => toucher(ligne)} />
-          ))}
+          <Tuiles liste={liste} infos={infos} selection={selection} onToucher={onToucher} />
         </ul>
       )}
 
@@ -339,7 +350,7 @@ export function StockView({
           <h3 className="text-sm font-semibold text-muted-foreground">Cartes</h3>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {regroupees.cartes.map((ligne) => (
-              <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecFlux={flux === "tout"} choisi={selection?.has(ligne.cle)} onClick={() => toucher(ligne)} />
+              <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecFlux={avecFlux} choisi={selection?.has(ligne.cle)} onToucher={onToucher} />
             ))}
           </ul>
         </section>
@@ -369,13 +380,47 @@ export function StockView({
   );
 }
 
-function LigneTuile({
+type Liste = { tuiles: LigneStock[]; avecFlux: boolean; avecReste: boolean };
+
+// En arrivant : les premières tuiles, puis toutes. Ensuite, un filtre ou une recherche répond tout de suite et la liste suit.
+const Tuiles = memo(function Tuiles({
+  liste,
+  infos,
+  selection,
+  onToucher,
+}: {
+  liste: Liste;
+  infos: Promise<InfosManquantes>;
+  selection: Selection | null;
+  onToucher: (ligne: LigneStock) => void;
+}) {
+  const debut = useMemo(() => ({ ...liste, tuiles: liste.tuiles.slice(0, PREMIERES_TUILES) }), [liste]);
+  const { tuiles, avecFlux, avecReste } = useDeferredValue(liste, debut);
+  // Place des tuiles qui arrivent (hauteur moyenne) : un retour en arrière retrouve sa position dans la page.
+  const reste = tuiles === debut.tuiles ? liste.tuiles.length - tuiles.length : 0;
+  return (
+    <>
+      {tuiles.map((ligne) => (
+        <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecReste={avecReste} avecFlux={avecFlux} choisi={selection?.has(ligne.cle)} onToucher={onToucher} />
+      ))}
+      {reste > 0 && (
+        <li
+          aria-hidden
+          style={{ "--reste": reste } as CSSProperties}
+          className="col-span-full h-[calc(var(--reste)*78px)] sm:h-[calc(var(--reste)*54px)] lg:h-[calc(var(--reste)*40px)]"
+        />
+      )}
+    </>
+  );
+});
+
+const LigneTuile = memo(function LigneTuile({
   ligne,
   infos,
   avecFlux,
   avecReste = false,
   choisi,
-  onClick,
+  onToucher,
 }: {
   ligne: LigneStock;
   infos: Promise<InfosManquantes>;
@@ -384,7 +429,7 @@ function LigneTuile({
   avecReste?: boolean;
   // Pendant une sélection : la tuile est choisie, ou pas (undefined : pas de sélection en cours).
   choisi?: boolean;
-  onClick: () => void;
+  onToucher: (ligne: LigneStock) => void;
 }) {
   const marche = valeurMarche(ligne);
   const { atteint } = prixVise(ligne);
@@ -394,7 +439,7 @@ function LigneTuile({
     <li>
       <button
         type="button"
-        onClick={onClick}
+        onClick={() => onToucher(ligne)}
         aria-pressed={choisi}
         className={cn(
           "relative flex h-full w-full flex-col rounded-xl border px-3 pt-[15px] pb-[9px] text-left transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
@@ -463,4 +508,4 @@ function LigneTuile({
       </button>
     </li>
   );
-}
+});
