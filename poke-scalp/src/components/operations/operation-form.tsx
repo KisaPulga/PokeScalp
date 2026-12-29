@@ -429,6 +429,13 @@ export function OperationForm({
 
   const changerLiens = useCallback((l: Lien[]) => setValue("liens", l, { shouldValidate: false }), [setValue]);
 
+  // Toujours dans la partie prix, à côté de celui de la carte.
+  const champGradation = gradationPayee && (
+    <NumberField control={control} name="prix_gradation" label="Prix de la gradation" decimal suffix="€" placeholder="0,00" />
+  );
+  const champQuantite = <NumberField control={control} name="quantite" label="Quantité" placeholder="1" />;
+  const champDate = <TextField control={control} name="date_operation" label="Date" type="date" />;
+
   return (
     <form noValidate onSubmit={envoyer} className="flex max-w-2xl flex-col gap-5">
       {formError && <FormAlert>{formError}</FormAlert>}
@@ -727,19 +734,6 @@ export function OperationForm({
                       )}
                     />
                   )}
-                  {type === "achat" && (
-                    <div className="col-span-2 sm:col-span-1">
-                      <NumberField
-                        control={control}
-                        name="prix_gradation"
-                        label="Prix de la gradation"
-                        decimal
-                        suffix="€"
-                        placeholder="0,00"
-                        description="Ajouté au prix de la carte."
-                      />
-                    </div>
-                  )}
                 </div>
               )}
             </FieldSet>
@@ -787,8 +781,8 @@ export function OperationForm({
       {ouverteBooster ? (
         <>
           <div className="grid grid-cols-2 gap-4">
-            <NumberField control={control} name="quantite" label="Quantité" placeholder="1" />
-            <TextField control={control} name="date_operation" label="Date" type="date" />
+            {champQuantite}
+            {champDate}
           </div>
           {booster && idSerie === defaultValues.id_serie ? (
             <Field data-disabled>
@@ -801,23 +795,31 @@ export function OperationForm({
               Prix calculé tout seul, avec ce que tu as ouvert. S&apos;il manque, choisis l&apos;article ouvert sur la fiche de la carte.
             </p>
           )}
+          {champGradation}
         </>
       ) : (
         <>
           <div className={sansQuantite ? undefined : "grid grid-cols-2 gap-4"}>
-            {!sansQuantite && <NumberField control={control} name="quantite" label="Quantité" placeholder="1" />}
+            {!sansQuantite && !gradationPayee && champQuantite}
             <NumberField
               control={control}
               name="prix_unitaire"
-              label={sansQuantite ? "Prix de vente" : "Prix unitaire"}
+              label={sansQuantite ? "Prix de vente" : gradationPayee ? "Prix de la carte" : "Prix unitaire"}
               decimal
               suffix="€"
               placeholder="0,00"
             />
+            {champGradation}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField control={control} name="date_operation" label="Date" type="date" />
+          {gradationPayee && (
+            <div className="grid grid-cols-2 gap-4">
+              {champQuantite}
+              {champDate}
+            </div>
+          )}
+          <div className={gradationPayee ? undefined : "grid gap-4 sm:grid-cols-2"}>
+            {!gradationPayee && champDate}
             <SelectField control={control} name="id_source" label="Source" placeholder="Choisir" options={sourceOptions} />
           </div>
 
@@ -825,6 +827,7 @@ export function OperationForm({
             <p className="text-sm text-muted-foreground">
               Total :{" "}
               <span className="font-medium text-foreground tabular-nums">{total === null ? "—" : formatEuro(total)}</span>
+              {gradationPayee && " (carte + gradation)"}
             </p>
           )}
         </>
