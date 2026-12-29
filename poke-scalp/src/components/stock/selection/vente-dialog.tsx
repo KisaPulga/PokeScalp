@@ -9,7 +9,7 @@ import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/co
 import { Input } from "@/components/ui/input";
 import { arrondi, totalLie } from "@/lib/fifo";
 import { aujourdhui, formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
-import { achatsVendus, coutPaye } from "@/lib/selection";
+import { achatsVendus, coutAffiche } from "@/lib/selection";
 import type { LigneStock } from "@/lib/stock";
 import { cn } from "@/lib/utils";
 import { vendreArticlesAction } from "@/server/actions/operation.action";
@@ -49,7 +49,7 @@ export function VenteGroupee({
   });
   const complet = articles.every((a) => prixValide(a.prix) && !a.tropTot);
   const total = arrondi(articles.reduce((s, a) => s + (prixValide(a.prix) ? a.prix * a.quantite : 0), 0));
-  const benefice = arrondi(total - articles.reduce((s, a) => s + coutPaye(a.vendus), 0));
+  const benefice = arrondi(total - articles.reduce((s, a) => s + coutAffiche(a.vendus), 0));
   const booster = articles.some((a) => a.vendus.some((v) => v.lot.booster !== null));
 
   const confirmer = () => {
@@ -106,6 +106,7 @@ export function VenteGroupee({
               onQuantite={(q) => onQuantite(a.ligne, q)}
               libellePrix="Vendu"
               prix={a.prix}
+              benefice={prixValide(a.prix) && !a.tropTot ? arrondi(a.prix * a.quantite - coutAffiche(a.vendus)) : undefined}
               onPrix={(p) => onPrix(a.ligne, p)}
               erreur={
                 a.tropTot && date
@@ -119,7 +120,7 @@ export function VenteGroupee({
         </ul>
         {booster && (
           <p className="pb-1 text-xs text-muted-foreground">
-            Le prix calculé des cartes de booster est déjà compté dans tes coffrets ouverts : il n&apos;est pas retiré du bénéfice.
+            Cartes de booster : dans ton dashboard, leur prix calculé n&apos;est pas retiré, car tes boosters y sont déjà en dépense.
           </p>
         )}
       </div>
