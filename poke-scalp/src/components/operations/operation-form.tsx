@@ -38,6 +38,7 @@ import { createOperationAction, createProduitAction, updateOperationAction } fro
 import { FLUX, TYPES_OPERATION, operationSchema, type OperationValues } from "@/schemas/operation.schema";
 import type { Catalogue, ProduitOption } from "@/server/services/catalogue.service";
 import { ArticleVendu } from "./article-vendu";
+import { ChoixType } from "./choix-type";
 import { EnteteEtape } from "./etapes";
 import { LiensPanel } from "./liens-panel";
 import { PhotoField } from "./photo-field";
@@ -595,22 +596,14 @@ export function OperationForm({
                       <p className="-my-1 text-center text-sm text-muted-foreground">ou choisis</p>
                     </>
                   )}
-                  <div className="grid grid-cols-2 gap-3" role="group" aria-label="Type d'article">
-                    {typesParUsage.map((t) => (
-                      <button
-                        key={t.id_type_item}
-                        type="button"
-                        aria-pressed={t.id_type_item === typeItem}
-                        onClick={() => {
-                          if (t.id_type_item !== typeItem) choisirType(t.id_type_item, "");
-                          allerA(1);
-                        }}
-                        className="flex h-20 items-center justify-center rounded-2xl border border-input bg-card font-medium transition-colors outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-primary/12 aria-pressed:text-primary"
-                      >
-                        {t.libelle}
-                      </button>
-                    ))}
-                  </div>
+                  <ChoixType
+                    types={typesParUsage}
+                    choisi={typeItem}
+                    onChoisir={(id) => {
+                      if (id !== typeItem) choisirType(id, "");
+                      allerA(1);
+                    }}
+                  />
                 </>
               )
             ) : (
