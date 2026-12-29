@@ -2,14 +2,15 @@
 
 import { useCallback, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Image from "next/image";
-import { CameraIcon, ImageIcon, Loader2Icon, SearchIcon, XIcon } from "lucide-react";
+import { CameraIcon, ImageIcon, Loader2Icon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import { ArticlePhoto } from "@/components/article-photo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Langue } from "@/lib/langue";
+import { cn } from "@/lib/utils";
 import { type GenrePhoto, type PhotoCatalogue, filtrerPhotos } from "@/lib/photo";
 import { usePhotoCatalogue } from "@/hooks/use-photo-catalogue";
 import type { PhotoPerso } from "@/hooks/use-photo-perso";
@@ -157,44 +158,61 @@ export function PhotoField({
     </>
   );
   const description = [serieNom, genre === "carte" ? "cartes de l'extension" : "produits scellés"].filter(Boolean).join(" · ");
-  const libelle = perso.presente ? "Ta photo" : value ? "Photo du catalogue" : photoProduit ? "Photo du produit" : "Aucune photo";
+
+  // Dos de la carte, rarement ajouté : un simple bouton, puis sa vignette une fois la photo prise.
+  const dosVisible = dos !== undefined && (dos.presente || dos.preparation);
 
   return (
     <Field ref={champRef}>
-      <FieldLabel>{dos ? "Photos (facultatif)" : "Photo (facultatif)"}</FieldLabel>
-      <div className="flex items-center gap-4">
-        <Vignette preparation={perso.preparation} url={affichee} legende={dos ? "Avant" : undefined} />
-        <div className="flex min-w-0 flex-col items-start gap-1.5">
-          <p className="text-sm text-muted-foreground">{libelle}</p>
-          <div className="flex flex-wrap gap-2">
-            {perso.input}
-            <Button type="button" variant="outline" onClick={perso.choisirFichier} disabled={disabled || perso.preparation}>
-              <CameraIcon />
-              {perso.presente ? "Changer ma photo" : "Ma photo"}
-            </Button>
-            {!sansCatalogue && (
-              <Button type="button" variant="outline" onClick={ouvrir} disabled={disabled || perso.preparation || !idSerie}>
-                <ImageIcon />
-                Catalogue
-              </Button>
-            )}
-            {(perso.presente || value) && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => (perso.presente ? perso.retirer() : onChange(null))}
-                disabled={disabled || perso.preparation}
-              >
-                <XIcon />
-                Retirer
-              </Button>
-            )}
-          </div>
-        </div>
+      <div className="flex items-end justify-center gap-6">
+        <Vignette preparation={perso.preparation} url={affichee} legende={dosVisible ? "Avant" : undefined} />
+        {dosVisible && <Vignette preparation={dos.preparation} url={dos.apercu} legende="Dos" />}
       </div>
-      {dos && <PhotoDos perso={dos} disabled={disabled} />}
+      {perso.input}
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button type="button" variant="outline" onClick={perso.choisirFichier} disabled={disabled || perso.preparation}>
+          <CameraIcon />
+          {perso.presente ? "Changer" : "Ma photo"}
+        </Button>
+        {!sansCatalogue && (
+          <Button type="button" variant="outline" onClick={ouvrir} disabled={disabled || perso.preparation || !idSerie}>
+            <ImageIcon />
+            Catalogue
+          </Button>
+        )}
+        {(perso.presente || value) && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => (perso.presente ? perso.retirer() : onChange(null))}
+            disabled={disabled || perso.preparation}
+          >
+            <XIcon />
+            Retirer
+          </Button>
+        )}
+        {dos && !dosVisible && (
+          <Button type="button" variant="outline" aria-label="Ajouter le dos" onClick={dos.choisirFichier} disabled={disabled}>
+            <PlusIcon />
+            Dos
+          </Button>
+        )}
+      </div>
+      {dosVisible && (
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button type="button" variant="outline" onClick={dos.choisirFichier} disabled={disabled || dos.preparation}>
+            <CameraIcon />
+            Changer le dos
+          </Button>
+          <Button type="button" variant="ghost" onClick={dos.retirer} disabled={disabled || dos.preparation}>
+            <XIcon />
+            Retirer le dos
+          </Button>
+        </div>
+      )}
+      {dos?.input}
       {!idSerie && !sansCatalogue && (
-        <FieldDescription>Choisis la série pour ouvrir le catalogue.</FieldDescription>
+        <FieldDescription className="text-center">Choisis la série pour ouvrir le catalogue.</FieldDescription>
       )}
 
       {/* Ordinateur : fenêtre. */}
@@ -278,7 +296,7 @@ function PhotoChoix({
 function Vignette({ preparation, url, legende }: { preparation: boolean; url: string | null; legende?: string }) {
   return (
     <div className="flex shrink-0 flex-col items-center gap-1">
-      <div className="relative flex h-24 w-20 items-center justify-center rounded-lg bg-muted/40">
+      <div className={cn("relative flex items-center justify-center rounded-xl bg-muted/40", url ? "h-44 w-32" : "h-28 w-20")}>
         {preparation ? (
           <Loader2Icon className="size-6 animate-spin text-muted-foreground" aria-label="Préparation de la photo" />
         ) : url ? (
@@ -288,31 +306,6 @@ function Vignette({ preparation, url, legende }: { preparation: boolean; url: st
         )}
       </div>
       {legende && <span className="text-xs text-muted-foreground">{legende}</span>}
-    </div>
-  );
-}
-
-// Dos de la carte : seulement une photo de l'utilisateur (le catalogue n'a que l'avant).
-function PhotoDos({ perso, disabled }: { perso: PhotoPerso; disabled?: boolean }) {
-  return (
-    <div className="flex items-center gap-4">
-      <Vignette preparation={perso.preparation} url={perso.apercu} legende="Dos" />
-      <div className="flex min-w-0 flex-col items-start gap-1.5">
-        <p className="text-sm text-muted-foreground">{perso.presente ? "Ta photo du dos" : "Aucune photo du dos"}</p>
-        <div className="flex flex-wrap gap-2">
-          {perso.input}
-          <Button type="button" variant="outline" onClick={perso.choisirFichier} disabled={disabled || perso.preparation}>
-            <CameraIcon />
-            {perso.presente ? "Changer" : "Photo du dos"}
-          </Button>
-          {perso.presente && (
-            <Button type="button" variant="ghost" onClick={perso.retirer} disabled={disabled || perso.preparation}>
-              <XIcon />
-              Retirer
-            </Button>
-          )}
-        </div>
-      </div>
     </div>
   );
 }

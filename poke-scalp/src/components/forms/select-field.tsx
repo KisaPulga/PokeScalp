@@ -34,7 +34,7 @@ export function SimpleSelect({
       onValueChange={(v) => onChange(typeof v === "string" ? v : "")}
       disabled={disabled}
     >
-      <SelectTrigger id={id} aria-label={label} aria-invalid={invalid} className="h-11 w-full md:h-10">
+      <SelectTrigger id={id} aria-label={label} aria-invalid={invalid} className="w-full data-[size=default]:h-11 md:data-[size=default]:h-10">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
