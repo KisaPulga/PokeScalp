@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { z } from "zod";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PageHeader } from "@/components/layout/page-header";
 import { NouvelleVisite } from "@/components/forms/nouvelle-visite";
 import { OperationForm } from "@/components/operations/operation-form";
 import { estNoteValide } from "@/lib/gradation";
@@ -39,12 +38,9 @@ const prefillSchema = z.object({
 
 export default function NouvelleOperationPage({ searchParams }: PageProps<"/operations/nouvelle">) {
   return (
-    <>
-      <PageHeader title="Nouvelle opération" />
-      <Suspense fallback={<Skeleton className="h-[32rem] w-full max-w-2xl rounded-xl" />}>
-        <Formulaire searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense fallback={<Skeleton className="h-[32rem] w-full max-w-2xl rounded-xl" />}>
+      <Formulaire searchParams={searchParams} />
+    </Suspense>
   );
 }
 

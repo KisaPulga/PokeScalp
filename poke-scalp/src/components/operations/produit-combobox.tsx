@@ -54,7 +54,11 @@ export function ProduitCombobox({
       items={produits}
       value={value}
       onValueChange={(produit) => onChange(produit)}
-      onInputValueChange={(text) => onInputChange(text)}
+      onInputValueChange={(text, details) => {
+        // Liste refermée sans choix : le champ se vide tout seul, mais l'article libre écrit est gardé.
+        if (libre && details.reason === "input-clear") return;
+        onInputChange(text);
+      }}
       itemToStringLabel={produitLabel}
       itemToStringValue={(p) => p.id_produit}
       isItemEqualToValue={(a, b) => a.id_produit === b.id_produit}

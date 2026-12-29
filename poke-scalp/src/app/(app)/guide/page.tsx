@@ -259,8 +259,8 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
           <Question titre="J'ai acheté la carte, son prix est en gris">
             Le <Nom>+</Nom> la note comme tirée d&apos;un booster. Choisis <Nom>Achetée</Nom> et mets son prix.
           </Question>
-          <Question titre="« Afficher dans la collection ? »">
-            Décochée, la carte compte dans le set mais pas dans ton stock. Pratique pour les communes.
+          <Question titre="« Afficher dans la collection »">
+            Éteint, la carte compte dans le set mais pas dans ton stock. Pratique pour les communes.
           </Question>
         </Questions>
         <Ouvrir href="/blocs">Voir les blocs</Ouvrir>

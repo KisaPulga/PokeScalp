@@ -6,7 +6,7 @@ import type { Langue } from "@/lib/langue";
 import type { Enums } from "@/types/database.types";
 import { FluxBadge } from "./operation-badges";
 
-// Rappel de l'article en haut de la fiche courte de vente.
+// Rappel de l'article : dernière étape de l'ajout, et fiche courte de vente.
 export function ArticleVendu({
   nom,
   details,
@@ -25,7 +25,7 @@ export function ArticleVendu({
 }) {
   const sousTitre = details.filter(Boolean).join(" · ");
   return (
-    <section aria-label="Article vendu" className="flex gap-4 rounded-xl border border-border bg-card/50 p-4">
+    <section aria-label="Article" className="flex gap-4 rounded-xl border border-border bg-card/50 p-4">
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
         <FluxBadge flux={flux} />
         <h2 className="flex max-w-full items-center gap-2 text-lg leading-snug font-semibold">
