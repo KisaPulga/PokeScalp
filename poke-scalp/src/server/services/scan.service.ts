@@ -1,10 +1,11 @@
 import "server-only";
-import { type CarteScannee, type LectureCarte, type ReponseScan, choisirCartes, corrigerLecture, seriesPossibles } from "@/lib/scan";
+import { type CartePrix, type CarteScannee, type LectureCarte, type ReponseScan, choisirCartes, corrigerLecture, seriesPossibles } from "@/lib/scan";
 import { lectureSchema, reponseIaSchema } from "@/schemas/scan.schema";
 import { BusinessError, throwIfDbError } from "../error";
 import { scanRepository } from "../repositories/scan.repository";
 import { catalogueService } from "./catalogue.service";
 import { cartesDeSerie, totauxTcgdex } from "./photo.service";
+import { type SetsJaponais, tendanceService } from "./tendance.service";
 
 const CONSIGNE = `Photo d'une carte Pokémon. Lis seulement ce qui est imprimé. Réponds en JSON : {"nom": nom complet en haut de la carte, "numero": numéro de collection dans un coin du bas, exactement comme imprimé (par exemple 012/345 ou un code promo), "code": code de l'extension écrit dans le petit cadre en bas, sinon null, "langue": fr, en ou ja}. Le numéro de collection n'est pas le numéro du Pokédex (N° ...). Si un champ est illisible, mets null, n'invente pas.`;
 
@@ -128,5 +129,21 @@ export const scanService = {
       lue: [lecture.nom, lecture.numero].filter(Boolean).join(" ") || null,
       restants: data ?? 0,
     };
+  },
+  // « Prix rapide » : la même lecture, avec la tendance de chaque carte trouvée. N'utilise pas Valo.Data (limité à 250
+  // articles par mois), et n'enregistre rien.
+  async analyserPrix(photo: Blob): Promise<ReponseScan<CartePrix>> {
+    const reponse = await scanService.analyser(photo);
+    if ("attente" in reponse) return reponse;
+    const { series } = await catalogueService.getBlocsEtSeries();
+    const sets: SetsJaponais = new Map();
+    const cartes = await Promise.all(
+      reponse.cartes.map(async (carte) => {
+        const code = series.find((s) => s.id_serie === carte.id_serie)?.code;
+        const id = await tendanceService.idTcgdex(carte.photo, carte.langue, code, sets);
+        return { ...carte, prix: (id && (await tendanceService.lire(id, carte.langue))?.prix) || null };
+      })
+    );
+    return { ...reponse, cartes };
   },
 };

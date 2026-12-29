@@ -12,13 +12,15 @@ import { SignOutButton } from "./sign-out-button";
 // Barre du haut sur mobile : logo, et à droite le menu burger (Blocs, Profil, Guide débutant, Admin, déconnexion).
 // Les pages courantes sont dans la barre d'onglets du bas (MobileTabBar). Écran très bas (variante `bas`) : cette barre
 // disparaît, et le menu contient aussi l'ajout et toutes les pages.
+// prixRapide : bouton de scan à gauche du menu (rendu côté serveur, seulement si le scan est disponible).
 // adminLink : onglet Admin (rendu côté serveur, seulement pour les administrateurs).
-export function MobileHeader({ adminLink }: { adminLink?: ReactNode }) {
+export function MobileHeader({ adminLink, prixRapide }: { adminLink?: ReactNode; prixRapide?: ReactNode }) {
   const [open, setOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-30 flex h-14 bas:h-12 items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur lg:hidden">
       <Logo />
+      <div className="ml-auto">{prixRapide}</div>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger
           aria-label="Ouvrir le menu"

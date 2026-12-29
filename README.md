@@ -35,6 +35,8 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 - Versions française, anglaise et japonaise.
 - Scan d'une carte avec l'appareil photo, ou depuis une photo de la galerie : une IA lit son nom et son numéro, l'app la
   retrouve dans le catalogue et remplit la fiche. La photo scannée devient celle de l'article.
+- « Prix rapide » (icône de scan à côté du menu, sur téléphone) : on scanne une carte pour voir son prix approximatif
+  (tendance Cardmarket, toutes langues), sans rien ajouter. Pratique en brocante.
 - 210 scans par jour, partagés entre tous les utilisateurs. Si l'IA est débordée, un minuteur indique quand réessayer.
 - Cartes brutes ou gradées : PSA, PCA, CCC ou CollectAura, avec la note. Le prix de la gradation s'ajoute au prix de la carte.
 - Cartes tirées d'un booster : leur prix se calcule tout seul, en divisant ce qui a été ouvert dans l'extension par le

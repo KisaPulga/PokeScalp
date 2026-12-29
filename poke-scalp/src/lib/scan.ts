@@ -14,8 +14,12 @@ export type LectureCarte = { nom: string | null; numero: string | null; code: st
 // Carte proposée après un scan : la photo du catalogue et son extension.
 export type CarteScannee = { photo: PhotoCatalogue; id_serie: string; serie_nom: string; langue: Langue };
 // attente : les IA sont débordées, secondes avant de pouvoir réessayer (rien n'est compté).
-export type ReponseScan = { attente: number } | ResultatScan;
-export type ResultatScan = { cartes: CarteScannee[]; lue: string | null; restants: number };
+export type ReponseScan<C = CarteScannee> = { attente: number } | ResultatScan<C>;
+export type ResultatScan<C = CarteScannee> = { cartes: C[]; lue: string | null; restants: number };
+// « Prix rapide » : tendance Cardmarket toutes langues, null si la carte n'a pas de prix.
+export type CartePrix = CarteScannee & { prix: number | null };
+
+export const cleCarte = (carte: CarteScannee) => `${carte.id_serie}|${carte.langue}|${carte.photo.id}`;
 
 export type SerieScan = {
   code: string | null;
