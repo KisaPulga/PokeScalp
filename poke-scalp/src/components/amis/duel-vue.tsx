@@ -1,8 +1,8 @@
 "use client";
 
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 import { SegmentedControl } from "@/components/segmented";
-import { NiveauLogo } from "@/components/ranks/rank-visuel";
+import { NiveauLogo, RankAura } from "@/components/ranks/rank-visuel";
 import { Card } from "@/components/ui/card";
 import { type PeriodeDuel, calculerDuel } from "@/lib/duel";
 import { rankDe } from "@/lib/ranks";
@@ -23,7 +23,7 @@ export function DuelVue({ duel }: { duel: Duel }) {
   return (
     <div className="flex flex-col gap-4">
       <SegmentedControl options={PERIODES} value={periode} onChange={setPeriode} label="Période" />
-      <Card className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl p-4 text-center ring-primary/50">
+      <Card className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 rounded-2xl px-4 pt-6 pb-4 text-center sm:pt-8 ring-primary/50">
         <Personnage joueur={duel.moi} nom="Toi" />
         <div aria-live="polite">
           <p className="text-4xl font-bold tabular-nums" aria-label={`Toi ${score.moi}, ${duel.ami.pseudo} ${score.ami}`}>
@@ -65,13 +65,11 @@ function Personnage({ joueur, nom }: { joueur: Joueur; nom: string }) {
   const { actuel } = rankDe(joueur.periodes.tout.benefice);
   return (
     <div className="min-w-0">
-      {/* Aura de la couleur du niveau, qui suit la forme du Pokémon ; aucune sans niveau. */}
-      <div
-        style={{ "--rank": actuel?.couleur } as CSSProperties}
-        className={cn("mx-auto w-fit", actuel && "aura")}
-      >
-        <NiveauLogo rank={actuel} className="size-20 sm:size-24" />
-      </div>
+      {actuel ? (
+        <RankAura rank={actuel} className="mx-auto size-20 sm:size-24" />
+      ) : (
+        <NiveauLogo rank={null} className="mx-auto size-20 sm:size-24" />
+      )}
       <p className="mt-1 truncate font-semibold">{nom}</p>
       <p className="truncate text-xs text-muted-foreground">{actuel?.nom ?? "Non classé"}</p>
     </div>

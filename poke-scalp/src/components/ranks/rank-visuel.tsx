@@ -16,6 +16,24 @@ export function RankLogo({ rank, className }: { rank: Rank; className?: string }
   );
 }
 
+// Pokémon entouré de son aura, de la couleur du niveau. L'image fait deux fois sa taille et déborde tout autour. L'aura est
+// déjà dessinée dedans : calculée par le navigateur (drop-shadow), elle est coupée net sur iPhone.
+export function RankAura({ rank, className }: { rank: Rank; className?: string }) {
+  return (
+    <div className={cn("relative shrink-0", className)}>
+      <Image
+        src={`/ranks/${rank.cle}-aura.webp`}
+        alt=""
+        width={480}
+        height={480}
+        unoptimized
+        loading="eager"
+        className="pointer-events-none absolute -inset-1/2 size-[200%] max-w-none"
+      />
+    </div>
+  );
+}
+
 // Niveau d'une personne ; sans niveau, le premier à décrocher, en gris.
 export function NiveauLogo({ rank, className }: { rank: Rank | null; className?: string }) {
   return <RankLogo rank={rank ?? RANKS[0]} className={cn(className, !rank && "opacity-40 grayscale")} />;
