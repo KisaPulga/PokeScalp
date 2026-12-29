@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { SegmentedControl } from "@/components/segmented";
 import { StatCard } from "@/components/stat-card";
 import { ToggleChips } from "@/components/toggle-chips";
+import { useEtatGarde } from "@/hooks/use-etat-garde";
 import { formatEuro, pluriel } from "@/lib/format";
 import { TYPE_RANDOM, optionsFlux } from "@/lib/labels";
 import {
@@ -87,13 +88,13 @@ export function StockView({
   const [onglet, setOnglet] = useState<OngletStock>(fluxInitial === "set" && !avecSet ? "tout" : fluxInitial);
   const flux: FluxFiltre = onglet === "set" ? "tout" : onglet;
   // Aucun choix : tous les types sont affichés.
-  const [typesChoisis, setTypesChoisis] = useState<string[]>([]);
-  const [recherche, setRecherche] = useState("");
+  const [typesChoisis, setTypesChoisis] = useEtatGarde<string[]>(`${chemin}:types`, []);
+  const [recherche, setRecherche] = useEtatGarde(`${chemin}:recherche`, "");
   // Clé de la ligne affichée : la fenêtre suit le stock à jour (après une ouverture, une vente...).
   const [detailCle, setDetailCle] = useState<string | null>(null);
-  const [cartesOuvertes, setCartesOuvertes] = useState(false);
+  const [cartesOuvertes, setCartesOuvertes] = useEtatGarde(`${chemin}:cartes`, false);
   const [voirOuverts, setVoirOuverts] = useState(ouvertsInitial);
-  const [viseActif, setViseActif] = useState(viseInitial);
+  const [viseActif, setViseActif] = useEtatGarde(`${chemin}:vise`, viseInitial);
   const [tri, setTri] = useTriStock();
   // Articles choisis (null : on ne sélectionne pas). Gardés en changeant de filtre ou de recherche.
   const [selection, setSelection] = useState<Selection | null>(null);

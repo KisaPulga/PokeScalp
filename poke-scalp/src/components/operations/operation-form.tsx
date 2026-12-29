@@ -29,6 +29,7 @@ import { LANGUES, LANGUE_LABEL, type Langue, memesExtensions, seriesDeLangue } f
 import { PHOTO_AVANT, PHOTO_DOS, type PhotoCatalogue, nomDeCarte } from "@/lib/photo";
 import { type CalculBooster, texteCalcul } from "@/lib/prix-booster";
 import { revenir } from "@/lib/parcours";
+import { annoncerPosition } from "@/lib/position";
 import { avecRedirection } from "@/lib/redirection";
 import { cn } from "@/lib/utils";
 import type { CarteScannee } from "@/lib/scan";
@@ -168,7 +169,11 @@ export function OperationForm({
     return photos;
   };
 
-  const confirmer = () => toast.success(mode.kind === "creation" ? "Opération enregistrée" : "Opération modifiée");
+  const confirmer = () => {
+    // La page d'où l'on vient se rouvre là où on l'avait laissée.
+    annoncerPosition(true);
+    toast.success(mode.kind === "creation" ? "Opération enregistrée" : "Opération modifiée");
+  };
   const { onSubmit, pending, formError } = useActionForm(
     form,
     // L'action ouvre elle-même la page suivante, en remplaçant celle-ci : le bouton retour ne ramène jamais au

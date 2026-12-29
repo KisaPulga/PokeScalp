@@ -3,6 +3,7 @@ import { AdminNav } from "@/components/layout/admin-nav";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
+import { PositionPage } from "@/components/layout/position-page";
 import { RafraichirAuRetour } from "@/components/layout/rafraichir-au-retour";
 import { SuiviParcours } from "@/components/layout/suivi-parcours";
 import { Visite } from "@/components/visite/visite";
@@ -29,6 +30,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <Suspense fallback={null}>
         <RafraichirAuRetour />
         <SuiviParcours />
+        <PositionPage />
       </Suspense>
       <Suspense fallback={null}>
         <Visite />

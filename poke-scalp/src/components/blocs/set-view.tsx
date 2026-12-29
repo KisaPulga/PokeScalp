@@ -18,6 +18,7 @@ import { CarteSet } from "@/components/blocs/carte-set";
 import { SetCompletButton } from "@/components/blocs/set-complet-button";
 import { StockDetailDialog } from "@/components/stock/stock-detail-dialog";
 import { SegmentedControl } from "@/components/segmented";
+import { useEtatGarde } from "@/hooks/use-etat-garde";
 import { type PhotoCatalogue, filtrerPhotos, nomDeCarte } from "@/lib/photo";
 import { type CarteDuSet, etatDuSet } from "@/lib/set";
 import { formatDate, formatEuro } from "@/lib/format";
@@ -56,8 +57,8 @@ const nbCartes = (groupes: [string, Groupe][]) => groupes.reduce((n, [, g]) => n
 // (on y saisit le prix et la date, ou on indique qu'elle sort d'un booster).
 // Le bouton « − » d'une carte en stock la retire du set ; toucher la carte ouvre son détail (prix, achats, vente).
 export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; lots: LotStock[]; idSerie: string }) {
-  const [recherche, setRecherche] = useState("");
-  const [filtre, setFiltre] = useState<Filtre>("toutes");
+  const [recherche, setRecherche] = useEtatGarde(`set:${idSerie}:recherche`, "");
+  const [filtre, setFiltre] = useEtatGarde<Filtre>(`set:${idSerie}:filtre`, "toutes");
   // Carte achetée qu'on veut retirer : son achat s'ouvre à part.
   const [achetee, setAchetee] = useState<CarteDuSet<LotStock> | null>(null);
   // Carte dont le détail est ouvert : son identifiant, pour suivre le stock à jour (après une vente, une suppression...).
