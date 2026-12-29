@@ -63,3 +63,6 @@ export function couleurCote(marche: number, achat: number): string {
 // Un point de la courbe de la collection. ouvert : ce qu'ont coûté les articles ouverts dont viennent les cartes de
 // booster, à part du prix d'achat ; le gain réel en tient compte.
 export type PointValeur = { jour: string; valeur: number; achat: number; ouvert: number; avec_prix: boolean };
+
+// Ce que la collection a coûté : achats encore là, et articles ouverts dont viennent les cartes de booster.
+export const coutTotal = (p: Pick<PointValeur, "achat" | "ouvert">): number => arrondi(p.achat + p.ouvert);
