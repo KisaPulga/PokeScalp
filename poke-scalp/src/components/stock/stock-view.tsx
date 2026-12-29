@@ -75,7 +75,8 @@ export function StockView({
   const avecSet = set !== undefined && set.cartes.length > 0;
   const [onglet, setOnglet] = useState<OngletStock>(fluxInitial === "set" && !avecSet ? "tout" : fluxInitial);
   const flux: FluxFiltre = onglet === "set" ? "tout" : onglet;
-  const [typesMasques, setTypesMasques] = useState<string[]>([]);
+  // Aucun choix : tous les types sont affichés.
+  const [typesChoisis, setTypesChoisis] = useState<string[]>([]);
   const [recherche, setRecherche] = useState("");
   // Clé de la ligne affichée : la fenêtre suit le stock à jour (après une ouverture, une vente...).
   const [detailCle, setDetailCle] = useState<string | null>(null);
@@ -85,19 +86,28 @@ export function StockView({
   const [tri, setTri] = useTriStock();
 
   const types = useMemo(() => typesPresents(lots), [lots]);
-  const visibles = useMemo(
-    // Onglet Random : un seul type, donc pas de boutons de types ni de type masqué.
-    () => filtrerLots(lots, { flux, typesMasques: flux === "random" ? [] : typesMasques, recherche }),
-    [lots, flux, typesMasques, recherche]
+  // Onglet Random : un seul type, donc pas de boutons de types.
+  const typesProposes = useMemo(
+    () => (flux === "random" ? [] : flux === "tout" ? types : types.filter((t) => t !== TYPE_RANDOM)),
+    [types, flux]
   );
   // Prix visés : le bouton n'existe que s'il y en a. Les cartes gardées seulement dans le Set y sont aussi.
-  // Tous types confondus : le bouton reste là même si on masque leur type.
+  // Tous types confondus : le bouton reste là même si on choisit un autre type.
   const visees = useMemo(
-    () => lignesVisees(filtrerLots(lots, { flux, typesMasques: [], recherche })),
+    () => lignesVisees(filtrerLots(lots, { flux, types: [], recherche })),
     [lots, flux, recherche]
   );
   const typesVises = useMemo(() => new Set(visees.map((l) => l.type_libelle)), [visees]);
   const seulementVises = viseActif && visees.length > 0;
+  // Un choix qui n'est plus proposé (autre flux, dernier article vendu, aucun prix visé) ne filtre plus rien.
+  const typesFiltres = useMemo(
+    () => typesChoisis.filter((t) => typesProposes.includes(t) && (!seulementVises || typesVises.has(t))),
+    [typesChoisis, typesProposes, seulementVises, typesVises]
+  );
+  const visibles = useMemo(
+    () => filtrerLots(lots, { flux, types: typesFiltres, recherche }),
+    [lots, flux, typesFiltres, recherche]
+  );
   const groupe = useMemo(() => {
     if (!seulementVises) return grouperStock(visibles);
     return grouperStock(lignesVisees(visibles).flatMap((l) => l.lots));
@@ -126,12 +136,12 @@ export function StockView({
     window.history.replaceState(null, "", hrefAvec(chemin, {}, { flux: value }, { flux: "tout" }));
   };
   const basculerVises = () => {
-    // Un type masqué qui a des prix visés est réaffiché : la liste montre tous les prix visés.
-    if (!seulementVises) setTypesMasques((m) => m.filter((t) => !typesVises.has(t)));
+    // Le choix de types est remis à zéro : la liste montre tous les prix visés.
+    if (!seulementVises) setTypesChoisis([]);
     setViseActif(!seulementVises);
   };
   const basculerType = (type: string) =>
-    setTypesMasques((m) => (m.includes(type) ? m.filter((t) => t !== type) : [...m, type]));
+    setTypesChoisis((c) => (c.includes(type) ? c.filter((t) => t !== type) : [...c, type]));
 
   const onglets = avecSet ? (
     <SegmentedControl label="Flux" options={OPTIONS_AVEC_SET} value={onglet} onChange={changerFlux} />
@@ -170,8 +180,8 @@ export function StockView({
               <div className="min-w-0 flex-1">
                 <ToggleChips
                   label="Types d'article"
-                  options={flux === "tout" ? types : types.filter((t) => t !== TYPE_RANDOM)}
-                  actifs={(t) => !typesMasques.includes(t)}
+                  options={typesProposes}
+                  actifs={(t) => typesFiltres.includes(t)}
                   indisponibles={(t) => seulementVises && !typesVises.has(t)}
                   onToggle={basculerType}
                 />
