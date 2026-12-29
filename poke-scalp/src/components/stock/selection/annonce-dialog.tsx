@@ -5,7 +5,8 @@ import { CopyIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { type NumeroCarte, achatsVendus, texteAnnonce } from "@/lib/selection";
+import { type NumeroCarte, achatsVendus, coutAffiche, texteAnnonce } from "@/lib/selection";
+import { arrondi } from "@/lib/fifo";
 import type { LigneStock } from "@/lib/stock";
 import { numerosCartesAction } from "@/server/actions/photo.action";
 import { LigneArticle } from "./ligne-article";
@@ -63,10 +64,18 @@ export function Annonce({
   // Copie demandée alors qu'il manque des prix : ils sont signalés.
   const [verifie, setVerifie] = useState(false);
   const numeros = useNumeros(lignes);
-  const complet = lignes.every((l) => prixValide(prix(l)));
+  const articles = lignes.map((ligne) => {
+    const quantite = quantites(ligne);
+    const vendus = achatsVendus(ligne, quantite);
+    const souhaite = prix(ligne);
+    const benefice = prixValide(souhaite) ? arrondi(souhaite * quantite - coutAffiche(vendus)) : undefined;
+    return { ligne, quantite, vendus, prix: souhaite, benefice };
+  });
+  const booster = articles.some((a) => a.vendus.some((v) => v.lot.booster !== null));
+  const complet = articles.every((a) => prixValide(a.prix));
   const texte =
     complet && numeros
-      ? texteAnnonce(lignes.map((ligne) => ({ ligne, quantite: quantites(ligne), prix: prix(ligne), numero: numeros[ligne.cle] })))
+      ? texteAnnonce(articles.map(({ ligne, quantite, prix }) => ({ ligne, quantite, prix, numero: numeros[ligne.cle] })))
       : null;
 
   const copier = async () => {
@@ -87,25 +96,31 @@ export function Annonce({
     <>
       <DialogHeader>
         <DialogTitle>Créer une annonce</DialogTitle>
-        <DialogDescription>Tes prix d&apos;achat ne sont que pour toi : ils ne sont pas dans l&apos;annonce.</DialogDescription>
+        <DialogDescription>Tes prix d&apos;achat et tes bénéfices ne sont que pour toi&nbsp;: ils ne sont pas dans l&apos;annonce.</DialogDescription>
       </DialogHeader>
       <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4">
         <ul className="flex flex-col divide-y divide-border">
-          {lignes.map((ligne, i) => (
+          {articles.map((a, i) => (
             <LigneArticle
-              key={ligne.cle}
+              key={a.ligne.cle}
               id={`souhaite-${i}`}
-              ligne={ligne}
-              vendus={achatsVendus(ligne, quantites(ligne))}
-              quantite={quantites(ligne)}
-              onQuantite={(q) => onQuantite(ligne, q)}
+              ligne={a.ligne}
+              vendus={a.vendus}
+              quantite={a.quantite}
+              onQuantite={(q) => onQuantite(a.ligne, q)}
               libellePrix="Souhaité"
-              prix={prix(ligne)}
-              onPrix={(p) => onPrix(ligne, p)}
-              erreur={verifie && !prixValide(prix(ligne)) ? "Indique un prix souhaité" : undefined}
+              prix={a.prix}
+              onPrix={(p) => onPrix(a.ligne, p)}
+              benefice={a.benefice}
+              erreur={verifie && !prixValide(a.prix) ? "Indique un prix souhaité" : undefined}
             />
           ))}
         </ul>
+        {booster && (
+          <p className="text-xs text-muted-foreground">
+            Cartes de booster : dans ton dashboard, leur prix calculé n&apos;est pas retiré, car tes boosters y sont déjà en dépense.
+          </p>
+        )}
         {texte !== null && (
           <section aria-labelledby="apercu-annonce" className="flex flex-col gap-2 pb-1">
             <h3 id="apercu-annonce" className="font-medium">

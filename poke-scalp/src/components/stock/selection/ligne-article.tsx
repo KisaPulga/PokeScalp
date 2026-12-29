@@ -4,10 +4,11 @@ import { MinusIcon, PlusIcon } from "lucide-react";
 import { ArticlePhoto } from "@/components/article-photo";
 import { NumberInput } from "@/components/forms/number-field";
 import { Button } from "@/components/ui/button";
-import { formatEuro } from "@/lib/format";
+import { formatEuro, formatEuroSigne } from "@/lib/format";
 import { sousTitre } from "@/lib/operation";
 import { type achatsVendus, coutAffiche } from "@/lib/selection";
 import type { LigneStock } from "@/lib/stock";
+import { cn } from "@/lib/utils";
 
 // Un article choisi : ce qu'il a coûté à gauche, le prix à écrire à droite.
 export function LigneArticle({
@@ -19,6 +20,7 @@ export function LigneArticle({
   libellePrix,
   prix,
   onPrix,
+  benefice,
   erreur,
 }: {
   id: string;
@@ -29,6 +31,8 @@ export function LigneArticle({
   libellePrix: string;
   prix: number;
   onPrix: (prix: number) => void;
+  // Prix à écrire moins le coût affiché, pour la quantité choisie. Absent : rien n'est affiché.
+  benefice?: number;
   erreur?: string;
 }) {
   const calcule = vendus.some((v) => v.lot.booster !== null);
@@ -43,8 +47,18 @@ export function LigneArticle({
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="line-clamp-2 font-medium break-words">{ligne.nom}</span>
           <span className="truncate text-xs text-muted-foreground">{sousTitre(ligne)}</span>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {calcule ? "Prix calculé" : "Achat"} : <span className="text-foreground">{formatEuro(coutAffiche(vendus))}</span>
+          <span className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
+            <span>
+              {calcule ? "Prix calculé" : "Achat"} : <span className="text-foreground">{formatEuro(coutAffiche(vendus))}</span>
+            </span>
+            {benefice !== undefined && (
+              <span>
+                {calcule ? "Bénéfice sur la carte" : "Bénéfice"} :{" "}
+                <span className={cn("font-medium", benefice > 0 && "text-success", benefice < 0 && "text-loss")}>
+                  {formatEuroSigne(benefice)}
+                </span>
+              </span>
+            )}
           </span>
         </div>
         <div className="flex w-28 shrink-0 flex-col gap-1">

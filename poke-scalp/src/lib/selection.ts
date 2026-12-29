@@ -35,11 +35,10 @@ export function achatsVendus(ligne: LigneStock, quantite: number, date?: string)
 
 type Vendus = ReturnType<typeof achatsVendus>;
 
-// Coût affiché (avec le prix calculé des cartes de booster), et coût payé : le seul retiré du bénéfice.
+// Ce qu'ont coûté les articles, avec le prix calculé des cartes de booster : il sert au bénéfice sur chaque carte. Le
+// dashboard, lui, ne le retire pas : les boosters ouverts y sont déjà en dépense.
 export const coutAffiche = (vendus: Vendus): number =>
   arrondi(vendus.reduce((s, v) => s + v.quantite * coutUnitaire(v.lot), 0));
-export const coutPaye = (vendus: Vendus): number =>
-  arrondi(vendus.reduce((s, v) => s + v.quantite * v.lot.prix_unitaire, 0));
 
 // imprime : numéro écrit sur la carte (121/088) ; catalogue : celui qui est dans le nom de l'article (121).
 export type NumeroCarte = { imprime: string; catalogue: string };
