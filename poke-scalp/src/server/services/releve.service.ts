@@ -158,9 +158,10 @@ async function chercherValo(
 ): Promise<{ id: string; nom: string } | null> {
   const edition = a.serie!.valo_id!;
   if (a.type !== "Carte") {
-    const type = typeValo(a.type, a.sous_type);
+    const type = typeValo(a.type, a.sous_type, a.produit);
+    // Chaque produit de la liste reçue compte dans les 250 du mois : on demande le type le plus précis, et peu de lignes.
     const { items } = scellesValoSchema.parse(
-      await valo.lire(recherche("sealed", { edition_id: edition, product_type: type, page_size: type ? 5 : 30 }))
+      await valo.lire(recherche("sealed", { edition_id: edition, product_type: type, page_size: type && !type.endsWith("tin") ? 5 : 30 }))
     );
     const trouve = scelleParNom(items, a.produit, a.serie!.nom);
     return trouve && { id: `sealed:${trouve.sealed_id}`, nom: trouve.name };
