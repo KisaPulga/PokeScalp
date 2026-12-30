@@ -6,6 +6,7 @@ export const NOUVEAUTES: readonly { date: string; versions: readonly Version[] }
   {
     date: "2026-12-30",
     versions: [
+      ["2.17.2", "Prix des coffrets : recherche plus précise, pour garder de la place pour plus d'articles"],
       ["2.17.1", "Le prix des Pokébox est maintenant trouvé"],
       ["2.17.0", "Page Nouveautés : toutes les versions de l'app depuis le début"],
     ],
