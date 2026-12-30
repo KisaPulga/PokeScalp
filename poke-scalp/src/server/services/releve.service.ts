@@ -7,6 +7,7 @@ import {
   cartesValoSchema,
   lirePrix,
   lotValoSchema,
+  motCherche,
   numeroValo,
   scelleParNom,
   scellesValoSchema,
@@ -159,9 +160,11 @@ async function chercherValo(
   const edition = a.serie!.valo_id!;
   if (a.type !== "Carte") {
     const type = typeValo(a.type, a.sous_type, a.produit);
-    // Chaque produit de la liste reçue compte dans les 250 du mois : on demande le type le plus précis, et peu de lignes.
+    // Chaque produit de la liste reçue compte dans les 250 du mois : un coffret est cherché par le mot qui le distingue.
+    const q = type && !type.endsWith("tin") ? null : motCherche(a.produit, a.serie!.nom);
+    if (!type && !q) return null;
     const { items } = scellesValoSchema.parse(
-      await valo.lire(recherche("sealed", { edition_id: edition, product_type: type, page_size: type && !type.endsWith("tin") ? 5 : 30 }))
+      await valo.lire(recherche("sealed", { edition_id: edition, product_type: type, q, page_size: q ? 10 : 5 }))
     );
     const trouve = scelleParNom(items, a.produit, a.serie!.nom);
     return trouve && { id: `sealed:${trouve.sealed_id}`, nom: trouve.name };

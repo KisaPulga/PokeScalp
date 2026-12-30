@@ -95,6 +95,24 @@ export function scelleParNom(scelles: ScelleValo[], nom: string, extension: stri
   return candidats[0].s;
 }
 
+// Mots partagés par trop de produits d'une même extension : cherchés seulement s'il n'y a rien de mieux.
+const MOTS_COURANTS = new Set(["pokebox", "mini", "tin", "figurine", "ex", "gx", "vmax", "vstar"]);
+
+// Mot à chercher pour un scellé : le plus long de ceux qui le distinguent (« Nymphali »), avec ses accents, car la
+// recherche de Valo.Data en tient compte. null si rien ne le distingue.
+export function motCherche(nom: string, extension: string): string | null {
+  const deSerie = new Set(mots(extension));
+  const utiles = nom
+    .split(/[^\p{L}\p{N}]+/u)
+    .map((brut) => ({ brut, simple: mots(brut).join("") }))
+    .filter(({ simple }) => simple.length >= 2 && !MOTS_VIDES.has(simple) && !deSerie.has(simple))
+    .sort(
+      (a, b) =>
+        Number(MOTS_COURANTS.has(a.simple)) - Number(MOTS_COURANTS.has(b.simple)) || b.simple.length - a.simple.length
+    );
+  return utiles[0]?.brut ?? null;
+}
+
 // Type de produit chez Valo.Data, quand le nôtre a un équivalent exact.
 // Pokébox et Mini Tin sont des coffrets chez nous : leur nom les distingue.
 export function typeValo(type: string, sousType: string | null, nom: string): string | null {
