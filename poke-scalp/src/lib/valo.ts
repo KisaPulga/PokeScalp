@@ -96,8 +96,12 @@ export function scelleParNom(scelles: ScelleValo[], nom: string, extension: stri
 }
 
 // Type de produit chez Valo.Data, quand le nôtre a un équivalent exact.
-export function typeValo(type: string, sousType: string | null): string | null {
+// Pokébox et Mini Tin sont des coffrets chez nous : leur nom les distingue.
+export function typeValo(type: string, sousType: string | null, nom: string): string | null {
   if (type === "Booster") return "booster";
+  const debut = mots(nom).join(" ");
+  if (debut.startsWith("pokebox ")) return "tin";
+  if (debut.startsWith("mini tin ")) return "mini-tin";
   return { ETB: "etb", Display: "display", Bundle: "bundle" }[sousType ?? ""] ?? null;
 }
 
