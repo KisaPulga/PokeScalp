@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { FormAlert } from "@/components/forms/form-alert";
 import { NumberField } from "@/components/forms/number-field";
-import { SelectField, SimpleSelect } from "@/components/forms/select-field";
+import { SimpleSelect } from "@/components/forms/select-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { TextField } from "@/components/forms/text-field";
 import { PageHeader } from "@/components/layout/page-header";
@@ -46,6 +46,7 @@ import { PhotoField } from "./photo-field";
 import { ProduitCombobox, produitLabel } from "./produit-combobox";
 import { ProduitDialog } from "./produit-dialog";
 import { SerieCombobox } from "./serie-combobox";
+import { SourceCombobox, useSource } from "./source-combobox";
 
 // Champs qui décrivent l'article : cachés sur la fiche courte de vente.
 const CHAMPS_ARTICLE = [
@@ -319,10 +320,16 @@ export function OperationForm({
   const sourceOptions = catalogue.sources
     .filter((s) => s.id_source !== sourceBooster?.id_source || (!choixProvenance && s.id_source === idSource))
     .map((s) => ({ value: s.id_source, label: s.libelle }));
+  const source = useSource({
+    options: sourceOptions,
+    value: idSource,
+    onChange: (id) => setValue("id_source", id, { shouldValidate: id !== "", shouldDirty: true }),
+  });
   const choisirProvenance = (provenance: Provenance) => {
     const booster = provenance === "booster";
     setValue("prix_unitaire", booster ? 0 : NaN, { shouldValidate: booster });
     setValue("id_source", booster ? (sourceBooster?.id_source ?? "") : "", { shouldValidate: booster });
+    source.setTexte("");
     // Affichée dans la collection, sauf une carte tirée d'un booster ajoutée depuis l'onglet Set.
     setValue("afficher_collection", !booster || defaultValues.afficher_collection);
   };
@@ -501,6 +508,7 @@ export function OperationForm({
       return;
     }
     if (!(await ajouterTexteLibre())) return;
+    if ((await source.valider()) === null) return;
     if (lienObligatoire && totalLie(liens) !== quantite) {
       setLienManquant(true);
       // Les autres erreurs (prix, source...) s'affichent en même temps.
@@ -941,7 +949,11 @@ export function OperationForm({
             )}
             <div className={gradationPayee ? undefined : "grid grid-cols-2 gap-4"}>
               {!gradationPayee && champDate}
-              <SelectField control={control} name="id_source" label="Source" placeholder="Choisir" options={sourceOptions} />
+              <Field data-invalid={Boolean(errors.id_source) || undefined}>
+                <FieldLabel htmlFor="id_source">Source</FieldLabel>
+                <SourceCombobox id="id_source" source={source} invalid={Boolean(errors.id_source)} />
+                <FieldError errors={[errors.id_source]} />
+              </Field>
             </div>
 
             {/* En étapes, le total est sur le bouton : le détail seulement s'il faut calculer. */}

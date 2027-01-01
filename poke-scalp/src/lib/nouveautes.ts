@@ -5,7 +5,10 @@ export type Version = readonly [numero: string, texte: string];
 export const NOUVEAUTES: readonly { date: string; versions: readonly Version[] }[] = [
   {
     date: "2027-01-01",
-    versions: [["2.18.0", "Dashboard, duel et widget : les 12 derniers mois, au lieu de repartir à zéro au 1er janvier"]],
+    versions: [
+      ["2.19.0", "Source d'un achat ou d'une vente : choisis-la dans la liste, ou écris la tienne"],
+      ["2.18.0", "Dashboard, duel et widget : les 12 derniers mois, au lieu de repartir à zéro au 1er janvier"],
+    ],
   },
   {
     date: "2026-12-30",

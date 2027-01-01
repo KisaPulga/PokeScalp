@@ -165,6 +165,12 @@ export const produitSchema = z.object({
 
 export type ProduitInput = z.input<typeof produitSchema>;
 
+// Source ajoutée par un utilisateur, pour lui seul.
+export const sourceSchema = z.object({
+  libelle: z.string().trim().min(1, "Nom obligatoire").max(50, "50 caractères maximum"),
+});
+export type SourceInput = z.output<typeof sourceSchema>;
+
 // Filtres des listes (lus dans l'URL).
 export const listeFiltresSchema = z.object({
   q: z.string().trim().max(100).catch(""),

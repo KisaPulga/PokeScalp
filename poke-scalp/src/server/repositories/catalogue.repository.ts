@@ -49,9 +49,19 @@ export const catalogueRepository = {
     const supabase = await createClient();
     return supabase.from("type_item").select("*").order("libelle");
   },
+  // Sources communes, les mêmes pour tout le monde.
   async getSources() {
     const supabase = await createClient();
-    return supabase.from("source").select("*").order("libelle");
+    return supabase.from("source").select("id_source, libelle").is("created_by", null).order("libelle");
+  },
+  // Sources ajoutées par l'utilisateur : les siennes seulement, d'après la RLS.
+  async getMesSources() {
+    const supabase = await createClient();
+    return supabase.from("source").select("id_source, libelle").not("created_by", "is", null).order("libelle");
+  },
+  async creerSource(libelle: string) {
+    const supabase = await createClient();
+    return supabase.rpc("creer_source", { p_libelle: libelle }).single();
   },
   async getGradations() {
     const supabase = await createClient();
