@@ -9,7 +9,7 @@ import { WidgetInstallation } from "./widget-installation";
 export function WidgetContenu() {
   return (
     <>
-      <p className="text-muted-foreground">Ton bénéfice de l&apos;année et ton non vendu, sans ouvrir l&apos;app.</p>
+      <p className="text-muted-foreground">Ton bénéfice des 12 derniers mois et ton non vendu, sans ouvrir l&apos;app.</p>
       <WidgetApercus />
       <Suspense fallback={<Skeleton className="h-56 w-full rounded-xl" />}>
         <Installation />

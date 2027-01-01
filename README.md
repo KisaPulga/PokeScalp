@@ -119,7 +119,7 @@ ou Random n'en ont jamais : sauf pour Random, on peut écrire la valeur soi-mêm
 
 **Dashboard**
 
-- Affichage par semaine, mois, année ou depuis le début, pour chaque flux ou au total.
+- Affichage par semaine, mois, 12 derniers mois, année ou depuis le début, pour chaque flux ou au total.
 - Dépenses réparties entre vendu, ouvert et restant.
 - Ventes, bénéfice et stock actuel, avec le détail du stock par catégorie.
 - ROI des ventes (bénéfice par rapport au coût des articles vendus) et ROI global (par rapport à toutes les dépenses).
@@ -155,7 +155,7 @@ Le bénéfice total, tous flux confondus, débloque un des 13 niveaux.
 ## Amis et duel
 
 - On choisit quelqu'un dans la liste des utilisateurs, et il accepte ou refuse la demande, qui s'affiche en haut de son accueil.
-- Duel : ses statistiques face à celles d'un ami, sur le mois, l'année ou depuis le début. Bénéfice, marge, articles
+- Duel : ses statistiques face à celles d'un ami, sur le mois, les 12 derniers mois ou depuis le début. Bénéfice, marge, articles
   vendus, meilleure vente et valeur de la collection rapportent chacun un point.
 - Chaque joueur est représenté par le Pokémon de son niveau, entouré d'une aura de sa couleur.
 - Un ami voit seulement ces statistiques et le niveau. Le stock, l'historique et les prix d'achat restent privés.
@@ -176,7 +176,7 @@ Le bénéfice total, tous flux confondus, débloque un des 13 niveaux.
 L'app s'utilise dans le navigateur, sur téléphone comme sur ordinateur. Elle peut aussi être ajoutée à l'écran d'accueil et
 s'ouvre alors en plein écran.
 
-Un widget iPhone, via l'app gratuite [Scriptable](https://scriptable.app), affiche le bénéfice de l'année face à ce qui n'est
+Un widget iPhone, via l'app gratuite [Scriptable](https://scriptable.app), affiche le bénéfice des 12 derniers mois face à ce qui n'est
 pas encore vendu :
 
 - vues Total, Scalp, Collection ou Random ;

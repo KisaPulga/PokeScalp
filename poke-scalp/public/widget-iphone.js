@@ -1,5 +1,5 @@
 // PokeScalp — widget iPhone pour l'app Scriptable.
-// Bénéfice de l'année (tous flux) face à ce qui n'est pas vendu (ouvert + restant).
+// Bénéfice des 12 derniers mois (tous flux) face à ce qui n'est pas vendu (ouvert + restant).
 //
 // 1. Lance ce script une fois dans Scriptable et colle le jeton créé dans PokeScalp > Guide débutant > Widget iPhone.
 // 2. Ajoute un widget Scriptable, choisis ce script, et mets dans « Parameter » : total, scalp, collection ou random.

@@ -12,4 +12,5 @@ export const widgetStatsSchema = z.object({
 });
 
 // Réponse de /api/widget : rank = clé du niveau (logo public/ranks/<clé>.png), null si non classé ou inconnu.
-export type WidgetStats = z.output<typeof widgetStatsSchema> & { rank: string | null };
+// annee : texte affiché en haut du widget, tel quel par les scripts déjà installés.
+export type WidgetStats = Omit<z.output<typeof widgetStatsSchema>, "annee"> & { annee: string; rank: string | null };
