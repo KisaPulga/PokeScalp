@@ -2113,7 +2113,6 @@ cross join public.type_item p
 where p.libelle = 'Scellé';
 
 insert into public.source (libelle, est_plateforme) values
-  ('Cardmarket', true),
   ('eBay', true),
   ('Vinted', true),
   ('Leboncoin', true),

@@ -46,7 +46,7 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
 
 - En trois étapes : le type d'article, puis lequel, puis le prix.
 - Recherche du produit par extension. Un produit absent de la liste peut être créé depuis le formulaire.
-- Quantité, prix unitaire, date et source : Cardmarket, eBay, Vinted, Leboncoin, boutique, etc., ou une source
+- Quantité, prix unitaire, date et source : Vinted, RMP, eBay, Leboncoin, boutique, etc., ou une source
   écrite par l'utilisateur, visible par lui seul.
 - Photo prise avec le téléphone, choisie dans la galerie, ou reprise du catalogue de l'extension.
 
