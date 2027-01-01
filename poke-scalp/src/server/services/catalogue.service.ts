@@ -4,7 +4,7 @@ import { enMemoire } from "../memoire";
 import { catalogueRepository } from "../repositories/catalogue.repository";
 import { BusinessError, DB_ERROR, throwIfDbError } from "../error";
 import type { Enums, Tables } from "@/types/database.types";
-import type { ProduitInput } from "@/schemas/operation.schema";
+import type { ProduitInput, SourceInput } from "@/schemas/operation.schema";
 
 export type ProduitOption = {
   id_produit: string;
@@ -21,10 +21,12 @@ export type ProduitOption = {
 export type SerieOption = Pick<Tables<"serie">, "id_serie" | "nom" | "code" | "id_bloc" | "date_sortie" | "japonaise">;
 export type BlocOption = Pick<Tables<"bloc">, "id_bloc" | "nom" | "ordre" | "en_cours">;
 
+export type SourceOption = Pick<Tables<"source">, "id_source" | "libelle">;
+
 export type Catalogue = {
   produits: ProduitOption[];
   types: Tables<"type_item">[];
-  sources: Tables<"source">[];
+  sources: SourceOption[];
   series: SerieOption[];
   blocs: BlocOption[];
   gradations: Tables<"gradation">[];
@@ -42,7 +44,8 @@ function lignes<T>({ data, error }: { data: T[] | null; error: PostgrestError | 
 }
 
 // Références lisibles par tous les utilisateurs connectés : relues au plus toutes les 5 minutes, et dès qu'un admin
-// les modifie. Les produits en attente (privés) n'y sont jamais.
+// les modifie. Les produits en attente et les sources ajoutées par un utilisateur (privés) n'y sont
+// jamais.
 const references = enMemoire(async () => {
   const [produits, types, sources, series, blocs, gradations] = await Promise.all([
     catalogueRepository.getProduitsValides(),
@@ -65,15 +68,17 @@ const references = enMemoire(async () => {
 // Appeler requireUser() avant ces lectures : une donnée en mémoire ne repasse pas par la RLS.
 export const catalogueService = {
   async getCatalogue(): Promise<Catalogue> {
-    const [{ produits, types, sources, series, blocs, gradations }, nonValides] = await Promise.all([
+    const [{ produits, types, sources, series, blocs, gradations }, nonValides, mesSources] = await Promise.all([
       references.get(),
       catalogueRepository.getProduitsNonValides(),
+      catalogueRepository.getMesSources(),
     ]);
     const enAttente = lignes(nonValides).map(toOption);
+    const ajoutees = lignes(mesSources);
     return {
       produits: enAttente.length > 0 ? [...produits, ...enAttente].sort((a, b) => a.nom.localeCompare(b.nom, "fr")) : produits,
       types,
-      sources,
+      sources: ajoutees.length > 0 ? [...sources, ...ajoutees].sort((a, b) => a.libelle.localeCompare(b.libelle, "fr")) : sources,
       series: series.map(({ id_serie, nom, code, id_bloc, date_sortie, japonaise }) => ({
         id_serie,
         nom,
@@ -116,6 +121,13 @@ export const catalogueService = {
     throwIfDbError(error);
     if (!data) throw new BusinessError("Produit introuvable", "id_produit");
     return { id_serie: data.id_serie, nom_libre_requis: data.type_item?.nom_libre_requis ?? false };
+  },
+
+  // Source absente de la liste : ajoutée pour l'utilisateur seul, ou celle qui porte déjà ce nom.
+  async creerSource({ libelle }: SourceInput): Promise<SourceOption> {
+    const { data, error } = await catalogueRepository.creerSource(libelle);
+    throwIfDbError(error, { [DB_ERROR.UNIQUE_VIOLATION]: "Cette source existe déjà : choisis-la dans la liste." });
+    return data!;
   },
 
   // Un utilisateur propose un produit : il est créé "en attente" (visible par lui seul et les admins).

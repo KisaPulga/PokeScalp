@@ -107,8 +107,8 @@ export type Database = {
         Relationships: [FK<"serie_id_bloc_fkey", "id_bloc", "bloc", "id_bloc">];
       };
       source: {
-        Row: { id_source: string; libelle: string; est_plateforme: boolean };
-        Insert: { id_source?: string; libelle: string; est_plateforme?: boolean };
+        Row: { id_source: string; libelle: string; est_plateforme: boolean; created_by: string | null };
+        Insert: { id_source?: string; libelle: string; est_plateforme?: boolean; created_by?: string | null };
         Update: { libelle?: string; est_plateforme?: boolean };
         Relationships: [];
       };
@@ -385,6 +385,7 @@ export type Database = {
       creer_groupe: { Args: { p_nom: string }; Returns: string };
       rejoindre_groupe: { Args: { p_code: string }; Returns: string };
       quitter_groupe: { Args: { p_id_groupe: string }; Returns: undefined };
+      creer_source: { Args: { p_libelle: string }; Returns: { id_source: string; libelle: string }[] };
       creer_jeton_widget: { Args: never; Returns: string };
       supprimer_jeton_widget: { Args: never; Returns: undefined };
       widget_stats: { Args: { p_jeton: string }; Returns: Json };

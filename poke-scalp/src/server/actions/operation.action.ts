@@ -7,9 +7,9 @@ import type { AchatDisponible } from "@/lib/fifo";
 import { PHOTO_AVANT, PHOTO_DOS } from "@/lib/photo";
 import { cheminRetour } from "@/lib/url";
 import type { Ouverture } from "@/lib/prix-booster";
-import { achatsDisponiblesSchema, lienOuvertureSchema, operationSchema, ouvertureSchema, produitSchema, setCompletSchema, ventesSchema } from "@/schemas/operation.schema";
+import { achatsDisponiblesSchema, lienOuvertureSchema, operationSchema, ouvertureSchema, produitSchema, setCompletSchema, sourceSchema, ventesSchema } from "@/schemas/operation.schema";
 import { idSchema } from "@/schemas/serie.schema";
-import { catalogueService, type ProduitOption } from "../services/catalogue.service";
+import { catalogueService, type ProduitOption, type SourceOption } from "../services/catalogue.service";
 import { type NouvellesPhotos, operationService } from "../services/operation.service";
 import { requireUser } from "../services/user.service";
 import { rafraichir } from "../rafraichir";
@@ -114,6 +114,13 @@ export async function createProduitAction(input: unknown): Promise<ActionResult<
   await requireUser();
   const result = await validated(produitSchema, input, (data) => catalogueService.proposerProduit(data));
   // Le nouveau produit doit être proposé à la prochaine ouverture du formulaire.
+  if (result.ok) rafraichir();
+  return result;
+}
+
+export async function creerSourceAction(input: unknown): Promise<ActionResult<SourceOption>> {
+  await requireUser();
+  const result = await validated(sourceSchema, input, (data) => catalogueService.creerSource(data));
   if (result.ok) rafraichir();
   return result;
 }

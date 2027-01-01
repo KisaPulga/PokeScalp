@@ -89,9 +89,12 @@ create table public.serie (
 
 create table public.source (
   id_source      uuid primary key default gen_random_uuid(),
-  libelle        text not null unique check (char_length(trim(libelle)) between 1 and 50),
-  est_plateforme boolean not null default false
+  libelle        text not null check (char_length(trim(libelle)) between 1 and 50),
+  est_plateforme boolean not null default false,
+  -- null : source commune ; sinon ajoutée par un utilisateur, visible par lui seul (voir creer_source()).
+  created_by     uuid references public.profil (id_user) on delete cascade
 );
+create unique index source_libelle_unique on public.source (lower(libelle), created_by) nulls not distinct;
 
 -- Sociétés de gradation des cartes (PSA, CCC...). Une carte sans gradation est "loose".
 create table public.gradation (
@@ -1101,13 +1104,46 @@ create policy serie_select on public.serie for select to authenticated using (tr
 create policy serie_admin on public.serie for all to authenticated
   using ((select public.is_admin())) with check ((select public.is_admin()));
 
-create policy source_select on public.source for select to authenticated using (true);
+-- Sources : les communes pour tous ; une source ajoutée par un utilisateur n'est visible que par lui, même pour un admin.
+create policy source_select on public.source for select to authenticated
+  using (created_by is null or created_by = (select auth.uid()));
 create policy source_admin on public.source for all to authenticated
-  using ((select public.is_admin())) with check ((select public.is_admin()));
+  using (created_by is null and (select public.is_admin())) with check (created_by is null and (select public.is_admin()));
 
 create policy gradation_select on public.gradation for select to authenticated using (true);
 create policy gradation_admin on public.gradation for all to authenticated
   using ((select public.is_admin())) with check ((select public.is_admin()));
+
+-- Source ajoutée par l'utilisateur, pour lui seul. Renvoie celle qui existe déjà si le nom est connu. Ses anciennes
+-- sources jamais utilisées (faute de frappe) sont retirées au passage.
+create function public.creer_source(p_libelle text)
+returns table (id_source uuid, libelle text) language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_user uuid := (select auth.uid());
+  v_nom  text := trim(regexp_replace(p_libelle, '\s+', ' ', 'g'));
+begin
+  if v_user is null then
+    raise exception 'Connexion requise';
+  end if;
+  if lower(v_nom) = 'booster ouvert' then
+    raise exception 'Cette source est réservée aux cartes de booster';
+  end if;
+  return query
+    select s.id_source, s.libelle from public.source s
+    where lower(s.libelle) = lower(v_nom) and (s.created_by is null or s.created_by = v_user)
+    order by s.created_by nulls first limit 1;
+  if found then
+    return;
+  end if;
+  delete from public.source s
+  where s.created_by = v_user and not exists (select 1 from public.operation o where o.id_source = s.id_source);
+  return query
+    insert into public.source as s (libelle, created_by) values (v_nom, v_user) returning s.id_source, s.libelle;
+end;
+$$;
+revoke execute on function public.creer_source(text) from public, anon, authenticated;
+grant execute on function public.creer_source(text) to authenticated;
 
 -- Produits : approuvés visibles par tous ; en attente visibles par leur créateur et les admins.
 create policy produit_select on public.produit for select to authenticated

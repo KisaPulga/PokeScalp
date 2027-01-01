@@ -17,6 +17,25 @@ export function produitLabel(produit: ProduitOption): string {
   return serie && !produit.nom.toLowerCase().includes(serie.toLowerCase()) ? `${produit.nom} · ${serie}` : produit.nom;
 }
 
+export type AjoutLibre = { texte: string; onAjouter: () => void; pending: boolean };
+
+// Texte tapé absent de la liste : bouton doré en haut de la liste déroulante.
+export function BoutonAjoutLibre({ libelle, onAjouter, pending }: Omit<AjoutLibre, "texte"> & { libelle: string }) {
+  return (
+    <button
+      type="button"
+      // Garde le focus dans le champ : la liste ne se ferme pas avant le clic.
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onAjouter}
+      disabled={pending}
+      className="m-1 flex min-h-10 w-[calc(100%-0.5rem)] items-center gap-2 rounded-md bg-primary px-3 py-2 text-left text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
+    >
+      {pending ? <Loader2Icon className="size-4 shrink-0 animate-spin" /> : <PlusIcon className="size-4 shrink-0" />}
+      <span className="truncate">{libelle}</span>
+    </button>
+  );
+}
+
 // Le catalogue compte des milliers de produits : on n'en affiche qu'une partie, la recherche affine.
 const MAX_RESULTATS = 100;
 
@@ -47,7 +66,7 @@ export function ProduitCombobox({
   // Croix à droite du champ (produit choisi ou texte tapé) pour tout effacer d'un coup.
   effacable?: boolean;
   // « Autre » : texte tapé absent de la liste, proposé en haut de la liste déroulante (visible même clavier ouvert).
-  ajoutLibre?: { texte: string; onAjouter: () => void; pending: boolean } | null;
+  ajoutLibre?: AjoutLibre | null;
 }) {
   return (
     <Combobox
@@ -74,19 +93,7 @@ export function ProduitCombobox({
         className="h-11 w-full md:h-10"
       />
       <ComboboxContent>
-        {ajoutLibre && (
-          <button
-            type="button"
-            // Garde le focus dans le champ : la liste ne se ferme pas avant le clic.
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={ajoutLibre.onAjouter}
-            disabled={ajoutLibre.pending}
-            className="m-1 flex min-h-10 items-center gap-2 rounded-md bg-primary px-3 py-2 text-left text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
-          >
-            {ajoutLibre.pending ? <Loader2Icon className="size-4 shrink-0 animate-spin" /> : <PlusIcon className="size-4 shrink-0" />}
-            <span className="truncate">Utiliser « {ajoutLibre.texte} »</span>
-          </button>
-        )}
+        {ajoutLibre && <BoutonAjoutLibre libelle={`Utiliser « ${ajoutLibre.texte} »`} onAjouter={ajoutLibre.onAjouter} pending={ajoutLibre.pending} />}
         <ComboboxEmpty className={ajoutLibre ? "group-data-empty/combobox-content:hidden" : undefined}>
           Aucun produit trouvé
         </ComboboxEmpty>

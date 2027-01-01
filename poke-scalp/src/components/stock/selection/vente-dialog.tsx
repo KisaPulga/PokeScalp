@@ -3,7 +3,8 @@
 import { use, useState, useTransition } from "react";
 import { Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
-import { type SelectOption, SimpleSelect } from "@/components/forms/select-field";
+import type { SelectOption } from "@/components/forms/select-field";
+import { SourceCombobox, useSource } from "@/components/operations/source-combobox";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -37,7 +38,8 @@ export function VenteGroupee({
 }) {
   const options = use(sources);
   const [date, setDate] = useState(aujourdhui);
-  const [source, setSource] = useState("");
+  const [idSource, setIdSource] = useState("");
+  const source = useSource({ options, value: idSource, onChange: setIdSource });
   const [verifie, setVerifie] = useState(false);
   const [enCours, lancer] = useTransition();
 
@@ -53,15 +55,18 @@ export function VenteGroupee({
   const booster = articles.some((a) => a.vendus.some((v) => v.lot.booster !== null));
 
   const confirmer = () => {
-    if (!complet || !source || !date) {
+    const sansSource = !idSource && !source.ajout && !source.connue;
+    if (!complet || sansSource || !date) {
       setVerifie(true);
-      toast.error(!source ? "Choisis une source" : "Vérifie les champs en rouge");
+      toast.error(sansSource ? "Choisis une source" : "Vérifie les champs en rouge");
       return;
     }
     lancer(async () => {
+      const id_source = await source.valider();
+      if (!id_source) return;
       const result = await vendreArticlesAction({
         date_operation: date,
-        id_source: source,
+        id_source,
         ventes: articles.map((a) => ({ prix_unitaire: arrondi(a.prix), liens: a.liens })),
       });
       if (!result.ok) {
@@ -91,7 +96,7 @@ export function VenteGroupee({
             <label htmlFor="ventes-source" className="font-medium">
               Source
             </label>
-            <SimpleSelect id="ventes-source" options={options} value={source} onChange={setSource} placeholder="Choisir" invalid={verifie && !source} />
+            <SourceCombobox id="ventes-source" source={source} invalid={verifie && !idSource} />
           </div>
         </div>
         <ul className="flex flex-col divide-y divide-border">
