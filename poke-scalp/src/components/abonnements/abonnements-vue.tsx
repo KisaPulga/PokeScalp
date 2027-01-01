@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { type Abonnement, estTermine, totalAbonnements } from "@/lib/abonnement";
+import { type Abonnement, estTermine, nomsProposes, totalAbonnements } from "@/lib/abonnement";
 import { formatDate, formatEuro } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AbonnementForm } from "./abonnement-form";
@@ -90,7 +90,7 @@ export function AbonnementsVue({ abonnements, aujourdhui }: { abonnements: Abonn
             <DialogTitle>{choisi ? "Modifier l'abonnement" : "Nouvel abonnement"}</DialogTitle>
           </DialogHeader>
           {/* Monté seulement à l'ouverture : le formulaire repart à chaque fois des bonnes valeurs. */}
-          {ouvert && <AbonnementForm abonnement={choisi} aujourdhui={aujourdhui} onFini={() => setOuvert(false)} />}
+          {ouvert && <AbonnementForm abonnement={choisi} noms={nomsProposes(abonnements)} aujourdhui={aujourdhui} onFini={() => setOuvert(false)} />}
         </DialogContent>
       </Dialog>
     </div>

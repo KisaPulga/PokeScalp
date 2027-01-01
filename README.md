@@ -132,6 +132,7 @@ ou Random n'en ont jamais : sauf pour Random, on peut écrire la valeur soi-mêm
 
 - Ce que l'utilisateur paie chaque mois pour ses achats (un Discord par exemple) : nom, prix par mois, premier paiement et
   date de fin.
+- Nom choisi dans une liste (PokeCop, avec son prix de 25 € rempli tout seul, et ceux déjà ajoutés) ou écrit librement.
 - Comptés tout seuls chaque mois, dans le dashboard seulement : le stock, le bénéfice des ventes, les niveaux, le duel et le
   widget ne changent pas.
 - Visibles par l'utilisateur seul.

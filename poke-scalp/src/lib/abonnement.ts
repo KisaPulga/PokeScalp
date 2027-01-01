@@ -11,6 +11,22 @@ export type Abonnement = {
   date_fin: string | null;
 };
 
+// Proposés à tout le monde, avec leur prix par mois.
+const CONNUS = [{ nom: "PokeCop", prix: 25 }];
+
+export const memeNom = (a: string, b: string) => a.trim().localeCompare(b.trim(), "fr", { sensitivity: "base" }) === 0;
+
+export function prixConnu(nom: string): number | null {
+  return CONNUS.find((c) => memeNom(c.nom, nom))?.prix ?? null;
+}
+
+// Noms proposés : les connus, puis ceux déjà ajoutés par l'utilisateur.
+export function nomsProposes(abonnements: Pick<Abonnement, "nom">[]): string[] {
+  const noms = CONNUS.map((c) => c.nom);
+  for (const { nom } of abonnements) if (!noms.some((n) => memeNom(n, nom))) noms.push(nom);
+  return noms;
+}
+
 // Nombre de paiements entre deux dates comprises. Le 31, un mois plus court est payé son dernier jour.
 export function nbPaiements({ date_debut, date_fin }: Pick<Abonnement, "date_debut" | "date_fin">, debut: string, fin: string): number {
   const dernier = date_fin && date_fin < fin ? date_fin : fin;
