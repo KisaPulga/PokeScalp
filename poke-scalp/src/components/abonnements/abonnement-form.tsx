@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, Trash2Icon } from "lucide-react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/forms/form-alert";
 import { NumberField } from "@/components/forms/number-field";
@@ -19,18 +19,22 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { useActionForm } from "@/hooks/use-action-form";
-import { type Abonnement, nbPaiements } from "@/lib/abonnement";
+import { type Abonnement, memeNom, nbPaiements, prixConnu } from "@/lib/abonnement";
 import { type AbonnementValues, abonnementSchema } from "@/schemas/abonnement.schema";
 import { enregistrerAbonnementAction, supprimerAbonnementAction } from "@/server/actions/abonnement.action";
+import { NomCombobox } from "./nom-combobox";
 
 // abonnement null : ajout.
 export function AbonnementForm({
   abonnement,
+  noms,
   aujourdhui,
   onFini,
 }: {
   abonnement: Abonnement | null;
+  noms: string[];
   aujourdhui: string;
   onFini: () => void;
 }) {
@@ -45,12 +49,26 @@ export function AbonnementForm({
   });
   const { onSubmit, pending, formError } = useActionForm(
     form,
-    (values) => enregistrerAbonnementAction(abonnement?.id_abonnement ?? null, values),
+    (values) =>
+      // « pokecop » écrit à la main : même nom que dans la liste.
+      enregistrerAbonnementAction(abonnement?.id_abonnement ?? null, {
+        ...values,
+        nom: noms.find((n) => memeNom(n, values.nom)) ?? values.nom,
+      }),
     () => {
       toast.success(abonnement ? "Abonnement modifié" : "Abonnement ajouté");
       onFini();
     }
   );
+  // Abonnement connu : son prix se remplit tout seul, et repart si on change de nom sans l'avoir modifié.
+  const changerNom = (nom: string) => {
+    const avant = prixConnu(form.getValues("nom"));
+    const apres = prixConnu(nom);
+    form.setValue("nom", nom, { shouldDirty: true, shouldValidate: nom.trim() !== "" });
+    if (avant === apres) return;
+    if (apres !== null) form.setValue("prix_mois", apres, { shouldDirty: true, shouldValidate: true });
+    else if (!abonnement && form.getValues("prix_mois") === avant) form.setValue("prix_mois", NaN);
+  };
   const prix = useWatch({ control: form.control, name: "prix_mois" });
   // Un seul prix par abonnement : le changer recompte aussi les mois déjà payés.
   const prixChange =
@@ -59,7 +77,17 @@ export function AbonnementForm({
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={onSubmit}>
       {formError && <FormAlert>{formError}</FormAlert>}
-      <TextField control={form.control} name="nom" label="Nom" placeholder="Ex. Discord d'achats" maxLength={60} />
+      <Controller
+        control={form.control}
+        name="nom"
+        render={({ field, fieldState }) => (
+          <Field data-invalid={fieldState.invalid || undefined}>
+            <FieldLabel htmlFor="nom">Nom</FieldLabel>
+            <NomCombobox id="nom" noms={noms} value={field.value} onChange={changerNom} invalid={fieldState.invalid} />
+            <FieldError errors={[fieldState.error]} />
+          </Field>
+        )}
+      />
       <NumberField
         control={form.control}
         name="prix_mois"

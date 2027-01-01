@@ -330,7 +330,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
             +20 % = 20 € gagnés pour 100 € dépensés.
           </Question>
           <Question titre="Je paie un Discord chaque mois">
-            Ajoute-le dans <Nom>Abonnements</Nom>, avec son prix. Sous ton bénéfice, le dashboard montre ce qu&apos;il te reste
+            Dans <Nom>Abonnements</Nom>, choisis-le dans la liste ou écris son nom, puis son prix. Sous ton bénéfice, le dashboard montre ce qu&apos;il te reste
             après l&apos;avoir payé. Tu l&apos;arrêtes ? Touche-le et mets une date de fin.
           </Question>
           <Question titre="C'est quoi le coût total de ma collection ?">
