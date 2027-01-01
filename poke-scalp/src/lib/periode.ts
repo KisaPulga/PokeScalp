@@ -1,5 +1,5 @@
-// Périodes choisissables (dashboard, historique) : une semaine (du lundi au dimanche), un mois ou une année
-// précis. Fonctions pures ; les dates sont des chaînes ISO « AAAA-MM-JJ ».
+// Périodes choisissables (dashboard, historique) : une semaine (du lundi au dimanche) ou un mois précis, les 12 derniers
+// mois ou une année précise. Fonctions pures ; les dates sont des chaînes ISO « AAAA-MM-JJ ».
 
 export const PERIODES = ["semaine", "mois", "annee", "tout"] as const;
 export type Periode = (typeof PERIODES)[number];
@@ -7,7 +7,10 @@ export type Periode = (typeof PERIODES)[number];
 // Période précise choisie (chaque valeur peut manquer : on prend alors celle d'aujourd'hui).
 export type ChoixPeriode = { semaine?: string; mois?: string; annee?: number };
 // Période précise retenue (toujours valide et dans la liste proposée).
-export type PeriodeChoisie = { semaine: string; mois: string; annee: number };
+// douzeMois : aucune année précise demandée, « Année » montre les 12 derniers mois jusqu'à aujourd'hui.
+export type PeriodeChoisie = { semaine: string; mois: string; annee: number; douzeMois: boolean };
+
+export const LABEL_DOUZE_MOIS = "12 derniers mois";
 
 const JOUR = 86_400_000;
 const MOIS_COURT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
@@ -21,6 +24,13 @@ function versDate(iso: string): Date {
 }
 export function ajouterJours(iso: string, n: number): string {
   return new Date(versDate(iso).getTime() + n * JOUR).toISOString().slice(0, 10);
+}
+
+// Premier jour des 12 derniers mois : le 2 janvier 2026 pour le 1er janvier 2027 (même calcul dans widget_stats() et
+// statistiques_duel()).
+export function debutDouzeMois(aujourdhui: string): string {
+  const memeJour = `${Number(aujourdhui.slice(0, 4)) - 1}${aujourdhui.slice(4, 10)}`;
+  return ajouterJours(memeJour.replace(/-02-29$/, "-02-28"), 1);
 }
 
 // Lundi de la semaine d'une date.
@@ -112,10 +122,11 @@ export function periodeChoisie(choix: ChoixPeriode, premiereDate: string | null,
         ? lundiDe(aujourdhui)
         : (semaines[0] ?? lundiDe(aujourdhui));
 
-  return { semaine, mois, annee };
+  return { semaine, mois, annee, douzeMois: choix.annee === undefined };
 }
 
-// Listes affichées sous les onglets : Semaine → semaine + mois + année ; Mois → mois + année ; Année → année.
+// Listes affichées sous les onglets : Semaine → semaine + mois + année ; Mois → mois + année ; Année → 12 derniers mois
+// ou une année.
 // Chaque option donne la période complète à laquelle elle mène (ex. changer d'année garde le même mois si possible).
 export type NiveauPeriode = "semaine" | "mois" | "annee";
 export type SelectPeriode = {
@@ -138,15 +149,17 @@ export function selectsPeriode(
   const vers = (choix: ChoixPeriode) => periodeChoisie(choix, premiereDate, aujourdhui);
   return niveauxDe(periode).map((niveau) => {
     if (niveau === "annee") {
+      const annees = anneesProposees(premiereDate, aujourdhui).map((a) => ({
+        cle: String(a),
+        label: String(a),
+        choisie: vers({ annee: a, mois: `${a}-${choisie.mois.slice(5, 7)}` }),
+      }));
+      const seule = periode === "annee";
       return {
         niveau,
         label: "Année",
-        valeur: String(choisie.annee),
-        options: anneesProposees(premiereDate, aujourdhui).map((a) => ({
-          cle: String(a),
-          label: String(a),
-          choisie: vers({ annee: a, mois: `${a}-${choisie.mois.slice(5, 7)}` }),
-        })),
+        valeur: seule && choisie.douzeMois ? "douze" : String(choisie.annee),
+        options: seule ? [{ cle: "douze", label: LABEL_DOUZE_MOIS, choisie: vers({}) }, ...annees] : annees,
       };
     }
     if (niveau === "mois") {
@@ -180,7 +193,7 @@ export function paramsPeriode(periode: Periode, choisie: PeriodeChoisie): Record
   return {
     semaine: niveaux.includes("semaine") ? choisie.semaine : null,
     mois: niveaux.includes("mois") ? choisie.mois : null,
-    annee: niveaux.includes("annee") ? String(choisie.annee) : null,
+    annee: niveaux.includes("annee") && !(periode === "annee" && choisie.douzeMois) ? String(choisie.annee) : null,
   };
 }
 
@@ -197,13 +210,15 @@ export function bornesPeriode(
     case "mois":
       return { debut: `${choisie.mois}-01`, fin: finDuMois(choisie.mois) };
     case "annee":
-      return { debut: `${choisie.annee}-01-01`, fin: `${choisie.annee}-12-31` };
+      return choisie.douzeMois
+        ? { debut: debutDouzeMois(aujourdhui), fin: aujourdhui }
+        : { debut: `${choisie.annee}-01-01`, fin: `${choisie.annee}-12-31` };
     case "tout":
       return { debut: premiereDate && premiereDate < aujourdhui ? premiereDate : aujourdhui, fin: aujourdhui };
   }
 }
 
-// Libellé de la période choisie (« Semaine du 14 – 20 déc. 2026 », « Décembre 2026 », « 2026 »).
+// Libellé de la période choisie (« Semaine du 14 – 20 déc. 2026 », « Décembre 2026 », « 12 derniers mois », « Année 2026 »).
 export function labelPeriode(periode: Periode, choisie: PeriodeChoisie): string {
   switch (periode) {
     case "semaine":
@@ -211,7 +226,7 @@ export function labelPeriode(periode: Periode, choisie: PeriodeChoisie): string 
     case "mois":
       return labelMois(choisie.mois);
     case "annee":
-      return `Année ${choisie.annee}`;
+      return choisie.douzeMois ? LABEL_DOUZE_MOIS : `Année ${choisie.annee}`;
     case "tout":
       return "Depuis le début";
   }

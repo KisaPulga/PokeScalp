@@ -1209,7 +1209,7 @@ as $$
   delete from public.jeton_widget where id_user = (select auth.uid());
 $$;
 
--- Totaux de l'année en cours (heure de Paris) du propriétaire du jeton ; null si le jeton est inconnu.
+-- Totaux des 12 derniers mois (heure de Paris) du propriétaire du jeton ; null si le jeton est inconnu.
 -- Mêmes règles que le dashboard (src/lib/stats.ts) : bénéfice de tous les flux, et pour chaque flux
 -- ce qui n'est pas vendu au prix d'achat (ouvert + restant).
 create function public.widget_stats(p_jeton text)
@@ -1217,7 +1217,7 @@ returns jsonb language plpgsql stable security definer set search_path = ''
 as $$
 declare
   v_user  uuid;
-  v_annee integer := extract(year from now() at time zone 'Europe/Paris');
+  v_jour  date := (now() at time zone 'Europe/Paris')::date;
   v_stats jsonb;
 begin
   select id_user into v_user
@@ -1228,7 +1228,7 @@ begin
   end if;
 
   select jsonb_build_object(
-    'annee', v_annee,
+    'annee', extract(year from v_jour),
     'benefice', coalesce(sum(o.quantite * o.prix_unitaire - coalesce(cout.total, 0)) filter (where o.type_operation = 'vente'), 0),
     'non_vendu', jsonb_build_object(
       'tout', coalesce(sum(nv.total), 0),
@@ -1252,7 +1252,7 @@ begin
     where l.id_operation_achat = o.id_operation
   ) nv on o.type_operation = 'achat'
   where o.id_user = v_user
-    and o.date_operation between make_date(v_annee, 1, 1) and make_date(v_annee, 12, 31);
+    and o.date_operation between (v_jour - interval '1 year')::date + 1 and v_jour;
 
   -- Bénéfice depuis le début, tous flux : il donne le niveau affiché sur le widget.
   return v_stats || jsonb_build_object('benefice_total', (
@@ -1857,7 +1857,8 @@ as $$
   periodes as (
     select 'mois' as cle, date_trunc('month', j)::date as debut, (date_trunc('month', j) + interval '1 month - 1 day')::date as fin from jour
     union all
-    select 'annee', date_trunc('year', j)::date, (date_trunc('year', j) + interval '1 year - 1 day')::date from jour
+    -- Les 12 derniers mois, comme le dashboard.
+    select 'annee', (j - interval '1 year')::date + 1, j from jour
     union all
     select 'tout', '-infinity', j from jour
   ),

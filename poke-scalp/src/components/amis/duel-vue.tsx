@@ -11,7 +11,7 @@ import type { Duel, Joueur } from "@/schemas/ami.schema";
 
 const PERIODES: { value: PeriodeDuel; label: string }[] = [
   { value: "mois", label: "Ce mois" },
-  { value: "annee", label: "Cette année" },
+  { value: "annee", label: "12 mois" },
   { value: "tout", label: "Depuis le début" },
 ];
 

@@ -30,6 +30,6 @@ export const widgetService = {
     throwIfDbError(error);
     if (data === null) return null;
     const stats = widgetStatsSchema.parse(data);
-    return { ...stats, rank: rankDe(stats.benefice_total ?? 0).actuel?.cle ?? null };
+    return { ...stats, annee: "12 mois", rank: rankDe(stats.benefice_total ?? 0).actuel?.cle ?? null };
   },
 };
