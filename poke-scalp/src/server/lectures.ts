@@ -4,6 +4,7 @@ import { bilanDepuisLeDebut } from "@/lib/dashboard";
 import { SOURCE_BOOSTER } from "@/lib/labels";
 import { aujourdhuiParis } from "@/lib/stats";
 import type { ListeFiltres } from "@/schemas/operation.schema";
+import { abonnementService } from "./services/abonnement.service";
 import { amiService } from "./services/ami.service";
 import { catalogueService } from "./services/catalogue.service";
 import { coteService } from "./services/cote.service";
@@ -47,7 +48,14 @@ export async function lireValeurCollection() {
 export async function lireDashboard() {
   "use cache: private";
   cacheLife("session");
-  return { lignes: await dashboardService.lignes(), aujourdhui: aujourdhuiParis() };
+  const [lignes, abonnements] = await Promise.all([dashboardService.lignes(), abonnementService.liste()]);
+  return { lignes, abonnements, aujourdhui: aujourdhuiParis() };
+}
+
+export async function lireAbonnements() {
+  "use cache: private";
+  cacheLife("session");
+  return { abonnements: await abonnementService.liste(), aujourdhui: aujourdhuiParis() };
 }
 
 export async function lireStock(idSerie?: string) {

@@ -1414,6 +1414,27 @@ create policy prix_vise_all on public.prix_vise for all to authenticated
       and o.type_operation = 'achat'
   ));
 
+-- Abonnements payés pour avoir accès aux achats (ex. un Discord), au mois. Privés : ni les amis ni les admins ne les
+-- voient. Ils ne comptent que dans la ligne « Abonnements » du dashboard, jamais dans le duel ni dans le widget.
+create table public.abonnement (
+  id_abonnement uuid primary key default gen_random_uuid(),
+  id_user       uuid not null default auth.uid() references public.profil (id_user) on delete cascade,
+  nom           text not null check (char_length(trim(nom)) between 1 and 60),
+  prix_mois     numeric(8, 2) not null check (prix_mois > 0),
+  -- Premier paiement ; les suivants tombent le même jour de chaque mois, jusqu'à date_fin comprise.
+  date_debut    date not null,
+  date_fin      date check (date_fin >= date_debut)
+);
+create index abonnement_user on public.abonnement (id_user);
+
+alter table public.abonnement enable row level security;
+revoke all on public.abonnement from public, anon, authenticated;
+grant select, delete on public.abonnement to authenticated;
+grant insert (nom, prix_mois, date_debut, date_fin), update (nom, prix_mois, date_debut, date_fin)
+  on public.abonnement to authenticated;
+create policy abonnement_all on public.abonnement for all to authenticated
+  using (id_user = (select auth.uid())) with check (id_user = (select auth.uid()));
+
 -- Empreinte d'un article : deux achats du même article, dans la même langue, ont la même.
 -- null = pas de prix automatique (carte gradée, Autre, Random, scellé ou booster non français, carte sans extension).
 create function public.cle_cote(

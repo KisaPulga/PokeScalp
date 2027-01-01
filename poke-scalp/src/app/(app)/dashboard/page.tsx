@@ -35,7 +35,7 @@ function DashboardSkeleton() {
 
 async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
   const user = await requireUser();
-  const [params, { lignes, aujourdhui }, { random_actif: randomActif }] = await Promise.all([
+  const [params, { lignes, abonnements, aujourdhui }, { random_actif: randomActif }] = await Promise.all([
     searchParams,
     lireDashboard(),
     lireProfil(user.id),
@@ -47,6 +47,7 @@ async function Contenu({ searchParams }: Pick<PageProps<"/dashboard">, "searchPa
     <DashboardVue
       key={JSON.stringify(filtres)}
       lignes={lignes}
+      abonnements={abonnements}
       aujourdhui={aujourdhui}
       filtresInitiaux={filtres}
       randomActif={randomActif}

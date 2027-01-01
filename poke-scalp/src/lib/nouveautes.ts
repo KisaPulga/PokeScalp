@@ -6,6 +6,7 @@ export const NOUVEAUTES: readonly { date: string; versions: readonly Version[] }
   {
     date: "2027-01-01",
     versions: [
+      ["2.20.0", "Abonnements : note ce que tu paies chaque mois (un Discord par exemple), le dashboard montre ce qu'il te reste"],
       ["2.19.1", "Liste des sources raccourcie : Facebook et Salon TCG passent dans RMP, Lucky Hand et Sneyzen Corp dans Autre, Cardmarket est retirée"],
       ["2.19.0", "Source d'un achat ou d'une vente : choisis-la dans la liste, ou écris la tienne"],
       ["2.18.0", "Dashboard, duel et widget : les 12 derniers mois, au lieu de repartir à zéro au 1er janvier"],

@@ -252,6 +252,12 @@ export type Database = {
         Update: { valeur?: number };
         Relationships: [FK<"estimation_id_operation_fkey", "id_operation", "operation", "id_operation">];
       };
+      abonnement: {
+        Row: { id_abonnement: string; id_user: string; nom: string; prix_mois: number; date_debut: string; date_fin: string | null };
+        Insert: { nom: string; prix_mois: number; date_debut: string; date_fin?: string | null };
+        Update: { nom?: string; prix_mois?: number; date_debut?: string; date_fin?: string | null };
+        Relationships: [FK<"abonnement_id_user_fkey", "id_user", "profil", "id_user">];
+      };
       prix_vise: {
         Row: { id_operation: string; valeur: number; prevenu_le: string | null };
         Insert: { id_operation: string; valeur: number };

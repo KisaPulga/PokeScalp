@@ -123,9 +123,18 @@ ou Random n'en ont jamais : sauf pour Random, on peut écrire la valeur soi-mêm
 - Affichage par semaine, mois, 12 derniers mois, année ou depuis le début, pour chaque flux ou au total.
 - Dépenses réparties entre vendu, ouvert et restant.
 - Ventes, bénéfice et stock actuel, avec le détail du stock par catégorie.
+- Sous le bénéfice, ce qu'il reste une fois les abonnements payés.
 - ROI des ventes (bénéfice par rapport au coût des articles vendus) et ROI global (par rapport à toutes les dépenses).
 - Graphique des dépenses, des ventes et du bénéfice dans le temps.
 - Courbe de la valeur de la collection, la même que sur l'accueil.
+
+**Abonnements**
+
+- Ce que l'utilisateur paie chaque mois pour ses achats (un Discord par exemple) : nom, prix par mois, premier paiement et
+  date de fin.
+- Comptés tout seuls chaque mois, dans le dashboard seulement : le stock, le bénéfice des ventes, les niveaux, le duel et le
+  widget ne changent pas.
+- Visibles par l'utilisateur seul.
 
 ## Historique
 
