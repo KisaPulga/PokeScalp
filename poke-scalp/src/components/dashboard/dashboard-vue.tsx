@@ -108,7 +108,6 @@ export function DashboardVue({
           label="Bénéfice"
           value={formatEuroSigne(t.benefice)}
           tone={tone(t.benefice)}
-          hint={t.ventesSansAchat > 0 ? "Ventes sans achat lié comptées en entier" : undefined}
           detail={
             abonnes > 0 && (
               <p className="text-xs text-muted-foreground tabular-nums">
