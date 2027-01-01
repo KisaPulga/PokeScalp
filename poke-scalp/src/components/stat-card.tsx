@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRightIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -9,11 +10,13 @@ type StatCardProps = {
   // "gain" = vert, "loss" = rouge, "neutral" = couleur normale
   tone?: "gain" | "loss" | "neutral";
   hint?: string;
+  // Lignes en plus sous le chiffre.
+  detail?: ReactNode;
   // Rend la carte cliquable (ex. "Stock actuel" -> page Stock).
   href?: string;
 };
 
-export function StatCard({ label, value, tone = "neutral", hint, href }: StatCardProps) {
+export function StatCard({ label, value, tone = "neutral", hint, detail, href }: StatCardProps) {
   const contenu = (
     <>
       <p className="flex items-center justify-between gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
@@ -30,6 +33,7 @@ export function StatCard({ label, value, tone = "neutral", hint, href }: StatCar
         {value}
       </p>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {detail}
     </>
   );
 

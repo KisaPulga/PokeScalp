@@ -12,6 +12,8 @@ import { PeriodeFiltre, paramsCourants } from "@/components/periode-filtre";
 import { EvolutionCharts } from "@/components/dashboard/evolution-charts";
 import { DepensesCard } from "@/components/dashboard/depenses-card";
 import { StockCategories } from "@/components/dashboard/stock-categories";
+import { type Abonnement, totalAbonnements } from "@/lib/abonnement";
+import { arrondi } from "@/lib/fifo";
 import { type LigneStats, calculerDashboard } from "@/lib/dashboard";
 import { formatDate, formatEuro, formatEuroSigne, formatPourcent, pluriel } from "@/lib/format";
 import { optionsFlux } from "@/lib/labels";
@@ -35,12 +37,14 @@ function tone(value: number | null) {
 // Toutes les opérations (réduites aux chiffres) sont chargées une fois : changer de flux ou de période est instantané.
 export function DashboardVue({
   lignes,
+  abonnements,
   aujourdhui,
   filtresInitiaux,
   randomActif,
   collection,
 }: {
   lignes: LigneStats[];
+  abonnements: Abonnement[];
   aujourdhui: string;
   filtresInitiaux: DashboardFiltres;
   // Option du profil : onglet Random, et graphique du total avec ou sans Random.
@@ -76,6 +80,11 @@ export function DashboardVue({
   };
 
   const t = d.totaux;
+  // Sous le bénéfice du total seulement : un abonnement sert à tous les flux. Le bénéfice lui-même ne change pas.
+  const abonnes =
+    filtres.flux === "tout"
+      ? totalAbonnements(abonnements, aujourdhui, filtres.periode === "tout" ? "" : d.intervalle.debut, d.intervalle.fin)
+      : 0;
   return (
     <div className="flex flex-col gap-4">
       {/* Grand écran : tous les filtres sur une ligne, dès qu'elle peut contenir aussi les trois listes de « Semaine ». */}
@@ -95,7 +104,21 @@ export function DashboardVue({
               : pluriel(t.nbVentes, "vente")
           }
         />
-        <StatCard label="Bénéfice" value={formatEuroSigne(t.benefice)} tone={tone(t.benefice)} hint={t.ventesSansAchat > 0 ? "Ventes sans achat lié comptées en entier" : undefined} />
+        <StatCard
+          label="Bénéfice"
+          value={formatEuroSigne(t.benefice)}
+          tone={tone(t.benefice)}
+          hint={t.ventesSansAchat > 0 ? "Ventes sans achat lié comptées en entier" : undefined}
+          detail={
+            abonnes > 0 && (
+              <p className="text-xs text-muted-foreground tabular-nums">
+                Abonnements : {formatEuroSigne(-abonnes)}
+                <br />
+                Reste : <span className="font-medium text-foreground">{formatEuroSigne(arrondi(t.benefice - abonnes))}</span>
+              </p>
+            )
+          }
+        />
         <StatCard
           label="Stock actuel"
           value={formatEuro(d.stock.valeur)}
