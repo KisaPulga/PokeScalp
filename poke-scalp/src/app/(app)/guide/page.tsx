@@ -211,7 +211,9 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
         <Points>
           <Point icone={TagIcon} titre="Le petit prix sous ton prix d'achat">
             <span className="font-medium text-success">Vert</span> : ça vaut plus.{" "}
-            <span className="font-medium text-loss">Rouge</span> : ça vaut moins. Gris : pareil, ou pas encore de prix.
+            <span className="font-medium text-loss">Rouge</span> : ça vaut moins.{" "}
+            <span className="font-medium text-mitige">Orange</span> : tu en as plusieurs, et ça vaut plus que l&apos;une mais moins que
+            l&apos;autre. Gris : pareil, ou pas encore de prix.
           </Point>
           <Point icone={ClockIcon} titre="Mis à jour chaque matin">
             Entre 8 h et 11 h. Tu n&apos;as rien à faire.

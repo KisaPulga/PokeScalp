@@ -6,6 +6,7 @@ export const NOUVEAUTES: readonly { date: string; versions: readonly Version[] }
   {
     date: "2027-01-02",
     versions: [
+      ["2.23.1", "Prix du marché en orange quand tu as plusieurs fois la carte et qu'il est au-dessus du prix de l'une, mais en dessous de l'autre"],
       ["2.23.0", "Page d'une extension : le stock y est exactement comme dans la page Stock, avec « Sélectionner » en haut et toutes les cartes visibles"],
       ["2.22.2", "Symboles de rareté : plus aucun appui perdu entre deux boutons, et les réimpressions passent avant le RGB"],
       ["2.22.1", "Cartes non affichées : en haut, il est écrit « Valeur du stock » comme pour le reste du stock"],

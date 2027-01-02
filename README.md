@@ -108,8 +108,8 @@ dans le catalogue.
 - Prix visé sur chaque article : l'accueil et la page Stock signalent ceux dont le prix du marché l'a atteint.
   Une fusée au-dessus de la recherche du stock n'affiche que ces articles, avec ce qu'il manque à chacun.
 - Notifications (facultatives, par appareil) : le matin, quand un article atteint son prix visé, et à chaque demande d'ami.
-- Sur chaque article, le prix s'affiche en vert au-dessus du prix d'achat, en rouge en dessous, et en gris s'il est
-  identique ou encore inconnu. La date du dernier relevé est indiquée dans la fiche.
+- Sur chaque article, le prix s'affiche en vert au-dessus du prix d'achat, en rouge en dessous, en orange s'il
+  est entre les prix de deux exemplaires, et en gris s'il est identique ou encore inconnu. La date du dernier relevé est indiquée dans la fiche.
 
 Limites : le nombre de recherches par jour et par mois est plafonné, donc un nouvel article peut attendre quelques jours et
 certaines cartes peu chères rester sans prix. Les lots de cartes, les scellés anglais ou japonais et les articles « Autre »

@@ -49,7 +49,7 @@ export function coteDeLigne(ligne: Pick<LigneStock, "lots">): Cote | null {
 
 // Prix à l'unité d'une carte du set, et ce qu'on l'a payée en moyenne : seulement ses achats qui ont un prix.
 // Une carte gradée ne vaut pas le prix d'une carte normale : son prix ne sert que s'il n'y en a pas d'autre.
-export function prixCarteDuSet(lots: LotCote[]): { marche: number; achat: number } | null {
+export function prixCarteDuSet(lots: LotCote[]): { marche: number; achat: number; mitige: boolean } | null {
   const avecPrix = lots.filter((l) => l.quantite_restante > 0 && prixDe(l.cote) !== null);
   const normales = avecPrix.filter((l) => l.id_gradation === null);
   const retenus = normales.length > 0 ? normales : avecPrix;
@@ -57,12 +57,23 @@ export function prixCarteDuSet(lots: LotCote[]): { marche: number; achat: number
   if (quantite === 0) return null;
   const moyenne = (prix: (l: LotCote) => number) =>
     arrondi(retenus.reduce((total, l) => total + prix(l) * l.quantite_restante, 0) / quantite);
-  return { marche: moyenne((l) => prixDe(l.cote)!), achat: moyenne(coutUnitaire) };
+  return { marche: moyenne((l) => prixDe(l.cote)!), achat: moyenne(coutUnitaire), mitige: estMitige(retenus) };
 }
 type LotCote = Pick<LotStock, "cote" | "id_gradation" | "prix_unitaire" | "booster" | "quantite_restante">;
 
-// Vert au-dessus du prix d'achat, rouge en dessous, neutre à égalité.
-export function couleurCote(marche: number, achat: number): string {
+// Plusieurs achats de prix différents, et un prix du marché entre les deux : on gagne sur l'un et on perd sur l'autre.
+// prix : celui à comparer (par défaut, le prix de chaque achat).
+export function estMitige(lots: Pick<LotCote, "cote" | "prix_unitaire" | "booster" | "quantite_restante">[], prix?: number): boolean {
+  const ecarts = lots.flatMap((l) => {
+    const marche = prix ?? prixDe(l.cote);
+    return l.quantite_restante > 0 && marche !== null ? [marche - coutUnitaire(l)] : [];
+  });
+  return ecarts.some((e) => e > 0) && ecarts.some((e) => e < 0);
+}
+
+// Vert au-dessus du prix d'achat, rouge en dessous, neutre à égalité ; orange si ça dépend de l'achat (estMitige).
+export function couleurCote(marche: number, achat: number, mitige = false): string {
+  if (mitige) return "text-mitige";
   if (marche > achat) return "text-success";
   return marche < achat ? "text-loss" : "text-muted-foreground";
 }

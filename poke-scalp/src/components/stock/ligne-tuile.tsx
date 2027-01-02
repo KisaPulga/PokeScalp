@@ -6,7 +6,7 @@ import { ArticlePhoto } from "@/components/article-photo";
 import { Drapeau } from "@/components/drapeau";
 import { FluxBadge } from "@/components/operations/operation-badges";
 import { PrixTire } from "@/components/prix-tire";
-import { couleurCote, estTendance, valeurMarche } from "@/lib/cote";
+import { couleurCote, estMitige, estTendance, valeurMarche } from "@/lib/cote";
 import { formatDateMini, formatEuro, pluriel } from "@/lib/format";
 import { libelleGradation } from "@/lib/gradation";
 import type { InfosManquantes } from "@/lib/info-manquante";
@@ -35,6 +35,7 @@ export const LigneTuile = memo(function LigneTuile({
   onToucher: (ligne: LigneStock) => void;
 }) {
   const marche = valeurMarche(ligne);
+  const mitige = estMitige(ligne.lots);
   const { atteint } = prixVise(ligne);
   // Prix visé atteint : tuile dorée, textes foncés pour rester lisibles.
   const discret = atteint ? "text-primary-foreground/80" : "text-muted-foreground";
@@ -97,8 +98,8 @@ export const LigneTuile = memo(function LigneTuile({
               <span
                 className={cn(
                   "flex items-center gap-1.5 text-xs font-medium whitespace-nowrap tabular-nums",
-                  marche === null ? discret : couleurCote(marche, ligne.cout),
-                  atteint && marche !== null && (marche < ligne.cout ? "text-[#7a1416]" : "text-[#0b4a24]")
+                  marche === null ? discret : couleurCote(marche, ligne.cout, mitige),
+                  atteint && marche !== null && (mitige ? "text-[#6b3000]" : marche < ligne.cout ? "text-[#7a1416]" : "text-[#0b4a24]")
                 )}
               >
                 <span className="sr-only">Prix du marché : </span>

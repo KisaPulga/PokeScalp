@@ -17,14 +17,15 @@ import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { completerSetAction, deleteOperationAction } from "@/server/actions/operation.action";
 
-// Prix du marché d'une carte possédée : vert au-dessus du prix payé, rouge en dessous, gris à égalité ou sans prix.
+// Prix du marché d'une carte possédée : vert au-dessus du prix payé, rouge en dessous, orange si ça
+// dépend de l'exemplaire, gris à égalité ou sans prix.
 function BadgePrix({ lots }: { lots: LotStock[] }) {
   const prix = prixCarteDuSet(lots);
   return (
     <span
       className={cn(
         "rounded-full border border-border bg-background/90 px-1.5 text-[11px] leading-4 font-semibold tabular-nums shadow-md",
-        prix ? couleurCote(prix.marche, prix.achat) : "text-muted-foreground"
+        prix ? couleurCote(prix.marche, prix.achat, prix.mitige) : "text-muted-foreground"
       )}
     >
       <span className="sr-only">{prix ? "Prix du marché : " : "Pas encore de prix"}</span>
