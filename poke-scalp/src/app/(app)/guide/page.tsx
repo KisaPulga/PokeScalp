@@ -61,9 +61,9 @@ const RARETES_GUIDE = [
   "Méga hyper rare",
   "HIGH-TECH rare",
   "Chromatique rare",
-  "Collection Classique",
   "Pikachu rare",
   "Futuriste rare",
+  "Collection Classique",
   "RGB rare",
 ];
 

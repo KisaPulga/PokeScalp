@@ -35,8 +35,8 @@ const RARETES: readonly [nom: string, ...sources: string[]][] = [
   ["Méga hyper rare", "Mega Hyper Rare"],
   ["Rare Noir Blanc", "Black White Rare"],
   ["Futuriste rare", "Futuristic Rare"],
-  ["RGB rare", "RGB Rare"],
   ["Collection Classique", "Classic Collection"],
+  ["RGB rare", "RGB Rare"],
   ["Promo", "Promo"],
 ];
 const NOMS = new Map(RARETES.flatMap(([nom, ...sources]) => sources.map((s) => [s, nom] as const)));

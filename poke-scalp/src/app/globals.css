@@ -191,6 +191,12 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Appuis rapides sur un bouton : sans ça, l'iPhone attend un double appui (zoom) et peut en perdre un. */
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
   /* iPhone : sans ça, Safari dessine le champ date à sa façon et il dépasse de l'écran. */
   input[type="date"] {
     appearance: none;
