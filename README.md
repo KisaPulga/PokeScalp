@@ -40,7 +40,8 @@ Site : [poke-scalp.vercel.app](https://poke-scalp.vercel.app)
   nombre de cartes de booster. Il baisse à chaque carte ajoutée, monte à chaque ouverture, et ne compte jamais deux fois dans
   les dépenses. En dessous de 5 cartes notées par article ouvert, la carte reste à 0 €.
 - Rien d'ouvert dans l'extension de la carte (une promo, par exemple), ou trop peu de cartes notées : on choisit l'article ouvert dont elle vient.
-- Ce prix est indicatif : il ne compte pas dans le prix d'achat de la collection. Le gain, lui, enlève ce qui a été ouvert.
+- Ce prix est indicatif : il s'affiche dans une pastille en pointillés, à ne pas confondre avec un prix payé, et
+  ne compte pas dans le prix d'achat de la collection. Le gain, lui, enlève ce qui a été ouvert.
 
 **Saisie**
 

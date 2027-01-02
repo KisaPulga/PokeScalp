@@ -127,6 +127,9 @@ export type LigneStock = {
 
 export const coutUnitaire = (lot: Pick<LotStock, "booster" | "prix_unitaire">): number => lot.booster?.prix ?? lot.prix_unitaire;
 
+// Que des cartes tirées d'un booster : rien n'a été payé pour elles. Avec un achat payé dans la ligne, le prix reste normal.
+export const toutTire = (ligne: LigneStock): boolean => ligne.lots.every((lot) => lot.booster !== null);
+
 // Regroupe les lots par produit (et carte, avec sa gradation), par série, par langue et par flux. Les articles ouverts
 // et les cartes gardées seulement pour le Set sont exclus.
 // Valeur = Σ quantité restante × prix d'achat réel du lot (jamais de prix moyen).

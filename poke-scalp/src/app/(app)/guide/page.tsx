@@ -38,6 +38,7 @@ import {
   ExemplePrixVise,
   ExempleSet,
   ExempleStock,
+  ExempleTiree,
 } from "@/components/guide/exemples";
 import { GuidePartie, Nom, Ouvrir, Point, Points, Question, Questions } from "@/components/guide/guide-partie";
 import { PageHeader } from "@/components/layout/page-header";
@@ -90,7 +91,8 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
         <Questions>
           <Question titre="J'ai tiré la carte d'un booster">
             Choisis <Nom>Ouverte d&apos;un booster</Nom>. Son prix se calcule tout seul : ce que tu as ouvert dans
-            l&apos;extension, divisé par tes cartes de booster. Exemple : 700 € ouverts et 100 cartes = 7 € par carte. En dessous
+            l&apos;extension, divisé par tes cartes de booster. Exemple : 700 € ouverts et 100 cartes = 7 € par carte. Il s&apos;affiche dans
+            une pastille en pointillés, pour ne pas le confondre avec un prix payé. En dessous
             de 5 cartes notées par article ouvert, choisis l&apos;article sur la fiche de la carte. Ce prix est indicatif : il ne
             compte pas dans tes dépenses.
           </Question>
@@ -128,6 +130,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
     contenu: (
       <>
         <ExempleStock />
+        <ExempleTiree />
         <Points>
           <Point icone={SearchIcon} titre="Retrouver un article">
             Touche <Nom>Carte</Nom> pour ne voir que les cartes, ou plusieurs boutons à la fois. Rien d&apos;allumé : tu vois

@@ -171,6 +171,28 @@ export function ExempleStock() {
   );
 }
 
+const TIREE: LotStock = {
+  ...CARTE,
+  nom_libre: "Pikachu 025",
+  image_url: photo("025"),
+  image_catalogue: photo("025"),
+  source_libelle: "Booster ouvert",
+  prix_unitaire: 0,
+  booster: { prix: 7, total: 700, cartes: 100 },
+  tiree: true,
+  cote: cote(1.5),
+};
+export function ExempleTiree() {
+  return (
+    <Exemple legende="Achetée, puis tirée d'un booster">
+      <div className={COTE_A_COTE}>
+        <Tuile lot={CARTE} />
+        <Tuile lot={TIREE} />
+      </div>
+    </Exemple>
+  );
+}
+
 export function ExemplePrix() {
   return (
     <Exemple legende="Touche un article : ses prix s'affichent">
