@@ -9,6 +9,7 @@ import { BackButton } from "@/components/back-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { ChoixOuverture } from "@/components/operations/choix-ouverture";
 import { DeleteOperationButton } from "@/components/operations/delete-operation-button";
+import { PrixTire } from "@/components/prix-tire";
 import { OuvertureButton } from "@/components/stock/ouverture-button";
 import { FluxBadge, PendingBadge, TypeBadge } from "@/components/operations/operation-badges";
 import { formatDate, formatEuro, formatEuroSigne, pluriel } from "@/lib/format";
@@ -129,13 +130,17 @@ export default async function OperationPage({ params, searchParams }: PageProps<
           <Info label="Source">{o.source_libelle}</Info>
           <Info label="Quantité">{o.quantite}</Info>
           <Info label={booster ? "Prix automatique" : "Prix unitaire"}>
-            <span className={cn(booster && "text-muted-foreground")}>{formatEuro(prixReel(o))}</span>
+            {booster ? <PrixTire>{formatEuro(prixReel(o))}</PrixTire> : formatEuro(prixReel(o))}
           </Info>
           {Number(o.prix_gradation ?? 0) > 0 && (
             <Info label="Dont gradation">{formatEuro(Number(o.prix_gradation))}</Info>
           )}
           <Info label="Total">
-            <span className={cn(booster && "text-muted-foreground")}>{formatEuro(arrondi(o.quantite * prixReel(o)))}</span>
+            {booster ? (
+              <PrixTire>{formatEuro(arrondi(o.quantite * prixReel(o)))}</PrixTire>
+            ) : (
+              formatEuro(arrondi(o.quantite * prixReel(o)))
+            )}
           </Info>
           {achat ? (
             <>

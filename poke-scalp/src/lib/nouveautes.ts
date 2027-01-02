@@ -4,6 +4,10 @@ export type Version = readonly [numero: string, texte: string];
 
 export const NOUVEAUTES: readonly { date: string; versions: readonly Version[] }[] = [
   {
+    date: "2027-01-02",
+    versions: [["2.20.3", "Cartes tirées d'un booster : leur prix est dans une pastille en pointillés, pour ne plus le confondre avec un prix payé"]],
+  },
+  {
     date: "2027-01-01",
     versions: [
       ["2.20.2", "Dashboard : une phrase en moins sous le bénéfice, pour aller à l'essentiel"],

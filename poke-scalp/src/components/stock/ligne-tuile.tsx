@@ -5,12 +5,13 @@ import { CheckIcon } from "lucide-react";
 import { ArticlePhoto } from "@/components/article-photo";
 import { Drapeau } from "@/components/drapeau";
 import { FluxBadge } from "@/components/operations/operation-badges";
+import { PrixTire } from "@/components/prix-tire";
 import { couleurCote, estTendance, valeurMarche } from "@/lib/cote";
 import { formatDateMini, formatEuro, pluriel } from "@/lib/format";
 import { libelleGradation } from "@/lib/gradation";
 import type { InfosManquantes } from "@/lib/info-manquante";
 import { prixVise } from "@/lib/prix-vise";
-import { type LigneStock, dernierAchat } from "@/lib/stock";
+import { type LigneStock, dernierAchat, toutTire } from "@/lib/stock";
 import { cn } from "@/lib/utils";
 import { IconeInfoManquante } from "./info-manquante";
 import { LignePrixVise } from "./prix-vise";
@@ -81,8 +82,15 @@ export const LigneTuile = memo(function LigneTuile({
         {/* Bas de la card : prix à gauche, photo à droite dans tout l'espace libre (sans agrandir la card). */}
         <span className="flex flex-1 items-end gap-2">
           <span className="flex shrink-0 flex-col pt-3">
-            <span className={cn("text-lg font-semibold whitespace-nowrap tabular-nums", ligne.lots.some((l) => l.booster) && discret)}>
-              {formatEuro(ligne.cout)}
+            {/* Même hauteur dans les deux cas : les tuiles restent alignées. */}
+            <span className="flex h-7 items-center text-lg font-semibold whitespace-nowrap tabular-nums">
+              {toutTire(ligne) ? (
+                <PrixTire className={atteint ? "border-primary-foreground/80 text-primary-foreground" : undefined}>
+                  {formatEuro(ligne.cout)}
+                </PrixTire>
+              ) : (
+                formatEuro(ligne.cout)
+              )}
             </span>
             {/* Prix du marché toujours sous le prix d'achat, même pas encore trouvé : les cards restent alignées. */}
             {ligne.flux !== "random" && (

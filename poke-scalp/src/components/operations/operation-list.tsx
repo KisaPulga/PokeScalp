@@ -1,5 +1,6 @@
 import { ChevronRightIcon } from "lucide-react";
 import { LienPrepare } from "@/components/lien-prepare";
+import { PrixTire } from "@/components/prix-tire";
 import { formatDate, formatEuro, formatEuroSigne } from "@/lib/format";
 import { TYPE_AUTRE } from "@/lib/labels";
 import { Drapeau } from "@/components/drapeau";
@@ -58,8 +59,12 @@ export function OperationList({ operations, retour }: { operations: Detail[]; re
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className={cn("font-semibold tabular-nums", o.prix_booster !== null && "text-muted-foreground")}>
-                {formatEuro(arrondi(o.quantite * prixReel(o)))}
+              <p className="font-semibold tabular-nums">
+                {o.prix_booster !== null ? (
+                  <PrixTire>{formatEuro(arrondi(o.quantite * prixReel(o)))}</PrixTire>
+                ) : (
+                  formatEuro(arrondi(o.quantite * prixReel(o)))
+                )}
               </p>
               <p className="text-xs text-muted-foreground tabular-nums">
                 {o.quantite} × {formatEuro(prixReel(o))}

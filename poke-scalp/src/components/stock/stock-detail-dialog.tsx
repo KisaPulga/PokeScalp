@@ -2,13 +2,14 @@
 
 import { ChevronRightIcon, PencilIcon, ShoppingCartIcon } from "lucide-react";
 import { LienPrepare } from "@/components/lien-prepare";
+import { PrixTire } from "@/components/prix-tire";
 import { ArticlePhoto } from "@/components/article-photo";
 import { buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDate, formatEuro, pluriel } from "@/lib/format";
 import { FLUX_LABEL } from "@/lib/labels";
 import type { InfosManquantes } from "@/lib/info-manquante";
-import { type LigneStock, coutUnitaire } from "@/lib/stock";
+import { type LigneStock, coutUnitaire, toutTire } from "@/lib/stock";
 import { sousTitre } from "@/lib/operation";
 import { hrefAvec } from "@/lib/url";
 import { ChoixOuverture } from "@/components/operations/choix-ouverture";
@@ -37,7 +38,7 @@ export function StockDetailDialog({
   infos?: Promise<InfosManquantes>;
 }) {
   const photo = ligne?.image_url ?? null;
-  // Carte tirée d'un booster : son prix est calculé, donc en gris et expliqué.
+  // Carte tirée d'un booster : son prix est calculé, donc en pastille et expliqué.
   const tirees = ligne?.lots.filter((lot) => lot.tiree) ?? [];
   const booster = tirees.find((lot) => lot.booster !== null)?.booster ?? null;
   return (
@@ -58,9 +59,11 @@ export function StockDetailDialog({
               <div className="flex min-w-0 flex-1 flex-col gap-3">
                 <PrixMarche ligne={ligne} />
                 <p className="text-sm">
-                  <span className={cn("text-lg font-semibold tabular-nums", booster && "text-muted-foreground")}>
-                    {formatEuro(ligne.cout)}
-                  </span>
+                  {toutTire(ligne) ? (
+                    <PrixTire>{formatEuro(ligne.cout)}</PrixTire>
+                  ) : (
+                    <span className="text-lg font-semibold tabular-nums">{formatEuro(ligne.cout)}</span>
+                  )}
                   <span className="text-muted-foreground"> · {pluriel(ligne.quantite, "article")}</span>
                 </p>
               </div>
@@ -98,9 +101,13 @@ export function StockDetailDialog({
                     <span className="min-w-0 flex-1 truncate text-muted-foreground">
                       {formatDate(lot.date_operation)} · {lot.source_libelle}
                     </span>
-                    <span className={cn("shrink-0 tabular-nums", lot.booster && "text-muted-foreground")}>
-                      {lot.quantite_restante} × {formatEuro(coutUnitaire(lot))}
-                    </span>
+                    {lot.booster ? (
+                      <PrixTire>{`${lot.quantite_restante} × ${formatEuro(coutUnitaire(lot))}`}</PrixTire>
+                    ) : (
+                      <span className="shrink-0 tabular-nums">
+                        {lot.quantite_restante} × {formatEuro(coutUnitaire(lot))}
+                      </span>
+                    )}
                     <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
                   </LienPrepare>
                   {lot.ouvrable && (
