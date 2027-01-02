@@ -77,12 +77,6 @@ export async function lireHistorique(filtres: ListeFiltres) {
   return operationService.historique(filtres);
 }
 
-export async function lireOperationsDeSerie(idSerie: string, page: number) {
-  "use cache: private";
-  cacheLife("session");
-  return operationService.liste({ flux: "tout", type: "tout", q: "", page }, { idSerie });
-}
-
 export async function lireOperation(id: string) {
   "use cache: private";
   cacheLife("session");

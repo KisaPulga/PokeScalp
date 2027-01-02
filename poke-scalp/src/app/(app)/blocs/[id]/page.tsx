@@ -1,21 +1,16 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { HistoryIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BackButton } from "@/components/back-button";
 import { SerieLogo, SerieSymbole } from "@/components/blocs/serie-logo";
 import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/empty-state";
-import { Pagination } from "@/components/pagination";
 import { ListeSkeleton } from "@/components/operations/liste-skeleton";
-import { OperationList } from "@/components/operations/operation-list";
 import { StockView } from "@/components/stock/stock-view";
 import { formatMois, pluriel } from "@/lib/format";
 import { fluxAutorise } from "@/lib/labels";
-import { hrefAvec } from "@/lib/url";
 import { listeFiltresSchema } from "@/schemas/operation.schema";
 import { idSchema } from "@/schemas/serie.schema";
-import { lireCartesDeSerie, lireInfosManquantes, lireSourcesVente, lireOperationsDeSerie, lireSerie, lireStock } from "@/server/lectures";
+import { lireCartesDeSerie, lireInfosManquantes, lireSourcesVente, lireSerie, lireStock } from "@/server/lectures";
 import { requireUser } from "@/server/services/user.service";
 
 type Props = PageProps<"/blocs/[id]">;
@@ -37,14 +32,6 @@ export default function SeriePage({ params, searchParams }: Props) {
           }
         >
           <Stock params={params} searchParams={searchParams} />
-        </Suspense>
-      </section>
-      <section className="flex flex-col gap-3" aria-labelledby="historique-titre">
-        <h2 id="historique-titre" className="text-lg font-semibold">
-          Historique
-        </h2>
-        <Suspense fallback={<ListeSkeleton />}>
-          <Historique params={params} searchParams={searchParams} />
         </Suspense>
       </section>
     </div>
@@ -110,31 +97,5 @@ async function Stock({ params, searchParams }: Props) {
       chemin={`/blocs/${id}`}
       set={{ idSerie: id, cartes }}
     />
-  );
-}
-
-async function Historique({ params, searchParams }: Props) {
-  await requireUser();
-  const [id, filtres] = await Promise.all([idSerie(params), searchParams.then((p) => listeFiltresSchema.parse(p))]);
-  const { items, total, pages } = await lireOperationsDeSerie(id, filtres.page);
-
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        icon={HistoryIcon}
-        title="Aucune opération pour cette série"
-      />
-    );
-  }
-  return (
-    <>
-      <p className="text-sm text-muted-foreground">{pluriel(total, "opération")}</p>
-      <OperationList operations={items} retour={`/blocs/${id}`} />
-      <Pagination
-        page={filtres.page}
-        pages={pages}
-        href={(page) => hrefAvec(`/blocs/${id}`, {}, { page, flux: filtres.flux }, { page: 1, flux: "tout" })}
-      />
-    </>
   );
 }
