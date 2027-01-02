@@ -4,6 +4,7 @@ import { HistoryIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BackButton } from "@/components/back-button";
 import { SerieLogo, SerieSymbole } from "@/components/blocs/serie-logo";
+import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/empty-state";
 import { Pagination } from "@/components/pagination";
 import { ListeSkeleton } from "@/components/operations/liste-skeleton";
@@ -26,11 +27,15 @@ export default function SeriePage({ params, searchParams }: Props) {
       <Suspense fallback={<Skeleton className="h-32 w-full rounded-2xl" />}>
         <EnTete params={params} />
       </Suspense>
-      <section className="flex flex-col gap-3" aria-labelledby="stock-titre">
-        <h2 id="stock-titre" className="text-lg font-semibold">
-          En stock
-        </h2>
-        <Suspense fallback={<ListeSkeleton lignes={3} />}>
+      <section aria-label="Stock">
+        <Suspense
+          fallback={
+            <>
+              <PageHeader title="Stock" niveau="h2" />
+              <ListeSkeleton lignes={3} />
+            </>
+          }
+        >
           <Stock params={params} searchParams={searchParams} />
         </Suspense>
       </section>
