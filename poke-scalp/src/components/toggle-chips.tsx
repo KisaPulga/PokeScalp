@@ -38,7 +38,10 @@ export function ToggleChips({
             onClick={() => onToggle(option)}
             className={cn(
               "flex h-8 shrink-0 items-center justify-center rounded-full border text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
-              symbole ? "h-9 max-w-20 grow px-0.5 sm:grow-0 sm:px-3" : "px-3",
+              symbole
+                ? // before : la zone d'appui va jusqu'au bouton voisin, et un peu au-dessus et au-dessous. Aucun appui perdu entre deux.
+                  "relative h-9 max-w-20 grow px-0.5 select-none before:absolute before:-inset-x-[3px] before:-inset-y-[7px] sm:grow-0 sm:px-3 sm:before:-inset-x-1"
+                : "px-3",
               actif
                 ? // Un symbole garde ses couleurs : fond à peine doré, sinon une étoile jaune s'y perdrait.
                   symbole

@@ -91,7 +91,8 @@ dans le catalogue.
 - Les extensions classées par bloc, des premières séries Wizards à Méga-Évolution, avec une liste à part pour le Japon.
 - Pour chaque extension, le stock correspondant et la liste des cartes du set : en couleur celles qu'on a, en gris celles
   qui manquent.
-- Tri par rareté : un bouton par symbole imprimé sur les cartes (rond, losange, étoiles), tous visibles sans défiler,
+- Tri par rareté : un bouton par symbole imprimé sur les cartes (rond, losange, étoiles), de la plus courante à la plus
+  rare, tous visibles sans défiler,
   plusieurs à la fois si on veut (raretés données par TCGplayer).
 - Ajout et retrait d'une carte directement depuis le set. La dernière date utilisée est proposée à l'ajout suivant, tant que
   l'app reste ouverte.
