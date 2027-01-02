@@ -83,6 +83,7 @@ dans le catalogue.
   l'explication dans la fiche.
 - Ouverture d'un scellé ou d'un booster de la Collection : il quitte le stock, et les cartes tirées peuvent être ajoutées
   dans la foulée. Une ouverture peut être annulée.
+- Case « Cartes non affichées » : elle montre les cartes gardées seulement dans le set, à la place du stock.
 
 ## Blocs et sets
 

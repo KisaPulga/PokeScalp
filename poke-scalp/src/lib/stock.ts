@@ -230,6 +230,11 @@ export function recapOuverts(lots: LotStock[]): { lots: LotStock[]; quantite: nu
   };
 }
 
+// Cartes gardées seulement pour le Set : en stock, mais pas affichées dans la collection. Rendues affichables, pour leur
+// propre liste.
+export const lotsNonAffiches = (lots: LotStock[]): LotStock[] =>
+  lots.filter((lot) => lot.quantite_restante > 0 && !lot.afficher).map((lot) => ({ ...lot, afficher: true }));
+
 // Types d'article présents, dans l'ordre alphabétique.
 export function typesPresents(lots: LotStock[]): string[] {
   return [...new Set(lots.map((l) => l.type_libelle))].sort((a, b) => a.localeCompare(b, "fr"));

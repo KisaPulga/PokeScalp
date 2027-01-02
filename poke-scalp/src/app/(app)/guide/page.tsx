@@ -186,6 +186,9 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
           <Question titre="Ajouter les cartes que j'ai tirées">
             Touche <Nom>Ouverts · hors stock</Nom>, puis <Nom>Ajouter les cartes tirées</Nom>.
           </Question>
+          <Question titre="Voir les cartes que je n'affiche pas">
+            Touche <Nom>Cartes non affichées</Nom>, au début du stock. Touche-la encore pour revenir.
+          </Question>
           <Question titre="Le prix souhaité est déjà rempli">
             C&apos;est ton prix visé, si tu en as mis un sur l&apos;article. Tu peux le changer juste pour l&apos;annonce.
           </Question>
@@ -341,7 +344,8 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
             </span>
           </Question>
           <Question titre="« Afficher dans la collection »">
-            Éteint, la carte compte dans le set mais pas dans ton stock. Pratique pour les communes. Il est
+            Éteint, la carte compte dans le set mais pas dans ton stock. Pratique pour les communes. Tu les retrouves dans la
+            case <Nom>Cartes non affichées</Nom> du stock. Il est
             allumé avec le <Nom>+</Nom> du menu, et éteint avec le <Nom>+</Nom> d&apos;une carte du set.
           </Question>
         </Questions>
