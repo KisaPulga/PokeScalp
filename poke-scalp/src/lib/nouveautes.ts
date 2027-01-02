@@ -6,6 +6,7 @@ export const NOUVEAUTES: readonly { date: string; versions: readonly Version[] }
   {
     date: "2027-01-02",
     versions: [
+      ["2.22.1", "Cartes non affichées : en haut, il est écrit « Valeur du stock » comme pour le reste du stock"],
       ["2.22.0", "Stock : une case « Cartes non affichées » pour voir les cartes gardées seulement dans le set"],
       ["2.21.2", "Page Nouveautés : les grandes versions (V1 et V2) ressortent, avec toute la case en doré"],
       ["2.21.1", "Symboles de rareté : nouveaux dessins pour les réimpressions, Mew et Mewtwo futuristes et le RGB, et tous visibles sans glisser"],

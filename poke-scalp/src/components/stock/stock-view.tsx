@@ -295,12 +295,13 @@ export function StockView({
         </div>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {seulementNonAffichees ? (
-            <StatCard label="Coût des cartes" value={formatEuro(lignes.reduce((s, l) => s + l.cout, 0))} />
-          ) : (
-            <StatCard label="Valeur du stock" value={formatEuro(valeur)} hint="Au prix d'achat" />
-          )}
-          <StatCard label={seulementNonAffichees ? "Non affichées" : "Articles en stock"} value={String(quantite + (seulementVises ? 0 : setSeul))} hint={setSeul > 0 && !seulementVises ? `dont ${setSeul} dans le set` : undefined} />
+          {/* Cartes non affichées : presque toutes tirées de boosters, donc avec leur prix calculé (sinon, 0 €). */}
+          <StatCard
+            label="Valeur du stock"
+            value={formatEuro(seulementNonAffichees ? lignes.reduce((s, l) => s + l.cout, 0) : valeur)}
+            hint={seulementNonAffichees ? "Avec la part des boosters" : "Au prix d'achat"}
+          />
+          <StatCard label="Articles en stock" value={String(quantite + (seulementVises ? 0 : setSeul))} hint={setSeul > 0 && !seulementVises ? `dont ${setSeul} dans le set` : undefined} />
         </div>
 
         {!titre && selectionner && <div className="flex justify-end">{selectionner}</div>}
