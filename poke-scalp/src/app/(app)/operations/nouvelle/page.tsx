@@ -75,6 +75,9 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
   const nomRequis = catalogue.types.find((t) => t.id_type_item === produit?.id_type_item)?.nom_libre_requis ?? false;
   const venteRapide = prefill.type === "vente" && produit !== undefined && (!nomRequis || prefill.nom !== "");
 
+  const retour = cheminRetour(prefill.retour);
+  const depuisSet = prefill.type === "achat" && prefill.carte !== undefined && retour?.startsWith("/blocs/") === true;
+
   const defaultValues: OperationValues = {
     type_operation: prefill.type,
     flux: prefill.flux,
@@ -110,8 +113,9 @@ async function Formulaire({ searchParams }: Pick<PageProps<"/operations/nouvelle
         randomActif={randomActif}
         mode={{ kind: "creation" }}
         defaultValues={defaultValues}
-        retour={cheminRetour(prefill.retour)}
+        retour={retour}
         venteRapide={venteRapide ? { unSeul: prefill.stock === 1 } : null}
+        depuisSet={depuisSet}
         scan={!produit && scanService.actif()}
       />
     </NouvelleVisite>

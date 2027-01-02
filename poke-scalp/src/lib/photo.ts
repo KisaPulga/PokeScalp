@@ -29,6 +29,8 @@ export type PhotoCatalogue = {
   alias?: string;
   // Sous-set de l'extension (ex. « Collection Classique »), absent pour les cartes principales.
   sous_set?: string;
+  // Rareté en français, absente si elle n'est pas connue.
+  rarete?: string;
   // Photo TCGplayer à utiliser si celle de TCGdex ne se charge pas.
   secours?: string;
 };

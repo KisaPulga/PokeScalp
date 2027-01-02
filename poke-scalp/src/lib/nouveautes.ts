@@ -5,7 +5,11 @@ export type Version = readonly [numero: string, texte: string];
 export const NOUVEAUTES: readonly { date: string; versions: readonly Version[] }[] = [
   {
     date: "2027-01-02",
-    versions: [["2.20.3", "Cartes tirées d'un booster : leur prix est dans une pastille en pointillés, pour ne plus le confondre avec un prix payé"]],
+    versions: [
+      ["2.21.0", "Sets : les symboles de rareté (rond, losange, étoiles) pour n'afficher que ces cartes, et la dernière date utilisée est gardée quand tu ajoutes plusieurs cartes"],
+      ["2.20.4", "Courbe de la collection : les cartes tirées d'un booster comptent dès leur ajout, sans faux gain quand leur prix arrive"],
+      ["2.20.3", "Cartes tirées d'un booster : leur prix est dans une pastille en pointillés, pour ne plus le confondre avec un prix payé"],
+    ],
   },
   {
     date: "2027-01-01",

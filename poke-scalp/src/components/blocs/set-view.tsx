@@ -15,11 +15,14 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { CarteSet } from "@/components/blocs/carte-set";
+import { SymboleRarete } from "@/components/blocs/symbole-rarete";
 import { SetCompletButton } from "@/components/blocs/set-complet-button";
 import { StockDetailDialog } from "@/components/stock/stock-detail-dialog";
 import { SegmentedControl } from "@/components/segmented";
+import { ToggleChips } from "@/components/toggle-chips";
 import { useEtatGarde } from "@/hooks/use-etat-garde";
 import { type PhotoCatalogue, filtrerPhotos, nomDeCarte } from "@/lib/photo";
+import { rareteDe, raretesPresentes } from "@/lib/rarete";
 import { type CarteDuSet, etatDuSet } from "@/lib/set";
 import { formatDate, formatEuro } from "@/lib/format";
 import { libelleGradation } from "@/lib/gradation";
@@ -59,6 +62,9 @@ const nbCartes = (groupes: [string, Groupe][]) => groupes.reduce((n, [, g]) => n
 export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; lots: LotStock[]; idSerie: string }) {
   const [recherche, setRecherche] = useEtatGarde(`set:${idSerie}:recherche`, "");
   const [filtre, setFiltre] = useEtatGarde<Filtre>(`set:${idSerie}:filtre`, "toutes");
+  // Aucun choix : toutes les raretés sont affichées.
+  const [raretesChoisies, setRaretesChoisies] = useEtatGarde<string[]>(`set:${idSerie}:raretes`, []);
+  const raretes = useMemo(() => raretesPresentes(cartes), [cartes]);
   // Carte achetée qu'on veut retirer : son achat s'ouvre à part.
   const [achetee, setAchetee] = useState<CarteDuSet<LotStock> | null>(null);
   // Carte dont le détail est ouvert : son identifiant, pour suivre le stock à jour (après une vente, une suppression...).
@@ -70,9 +76,10 @@ export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; l
     return etat.cartes.filter(
       (c) =>
         trouvees.has(c.id) &&
+        (raretesChoisies.length === 0 || raretesChoisies.includes(rareteDe(c))) &&
         (filtre === "toutes" || (filtre === "possedees" ? c.quantite > 0 : c.quantite === 0))
     );
-  }, [etat, recherche, filtre]);
+  }, [etat, recherche, filtre, raretesChoisies]);
   // Cartes principales d'abord, puis chaque sous-set sous son titre, avec sa progression.
   const groupes = useMemo(() => {
     const parSousSet = new Map<string, Groupe>();
@@ -99,6 +106,15 @@ export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; l
         <SetCompletButton idSerie={idSerie} manquantes={manquantes} />
       </div>
 
+      {raretes.length > 0 && (
+        <ToggleChips
+          label="Raretés"
+          options={raretes}
+          symbole={(r) => <SymboleRarete rarete={r} />}
+          actifs={(r) => raretesChoisies.includes(r)}
+          onToggle={(r) => setRaretesChoisies((choix) => (choix.includes(r) ? choix.filter((x) => x !== r) : [...choix, r]))}
+        />
+      )}
       <div className="flex flex-col gap-3 sm:flex-row">
         <SegmentedControl label="Cartes affichées" options={FILTRES} value={filtre} onChange={setFiltre} />
         <InputGroup className="h-11 md:h-10">
