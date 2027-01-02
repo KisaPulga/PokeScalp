@@ -5,7 +5,7 @@ import { ClockIcon, ExternalLinkIcon, Loader2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { couleurCote, coteDeLigne, dateDuPrix, retientFr } from "@/lib/cote";
+import { couleurCote, coteDeLigne, dateDuPrix, estMitige, retientFr } from "@/lib/cote";
 import { arrondi } from "@/lib/fifo";
 import { formatDate, formatEuro, pluriel } from "@/lib/format";
 import { libelleGradation } from "@/lib/gradation";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { estimerAction } from "@/server/actions/cote.action";
 
 // Prix du marché d'un article, dans sa fenêtre de détail : annonce française la moins chère, tendance toutes langues
-// et ventes eBay, en vert au-dessus du prix d'achat et en rouge en dessous. Carte gradée, ou article
+// et ventes eBay, en vert au-dessus du prix d'achat, en rouge en dessous, en orange entre deux achats. Carte gradée, ou article
 // sans prix en ligne : valeur saisie à la main.
 export function PrixMarche({ ligne }: { ligne: LigneStock }) {
   // Random n'a pas de prix du marché.
@@ -43,7 +43,7 @@ export function PrixMarche({ ligne }: { ligne: LigneStock }) {
             <dd
               className={cn(
                 "text-sm font-semibold tabular-nums",
-                prix === null ? "font-normal text-muted-foreground" : couleurCote(arrondi(prix * ligne.quantite), ligne.cout)
+                prix === null ? "font-normal text-muted-foreground" : couleurCote(arrondi(prix * ligne.quantite), ligne.cout, estMitige(ligne.lots, prix))
               )}
             >
               {prix === null ? "Pas de prix" : formatEuro(prix)}
@@ -131,7 +131,7 @@ function Estimation({ ligne }: { ligne: LigneStock }) {
             onChange={(e) => setSaisie(e.target.value)}
             inputMode="decimal"
             placeholder="0,00"
-            className={cn("min-w-0 flex-1", actuelle !== null && couleurCote(arrondi(actuelle * ligne.quantite), ligne.cout))}
+            className={cn("min-w-0 flex-1", actuelle !== null && couleurCote(arrondi(actuelle * ligne.quantite), ligne.cout, estMitige(ligne.lots, actuelle)))}
           />
           <Button type="submit" variant="outline" disabled={enCours}>
             {enCours ? <Loader2Icon className="animate-spin" /> : "OK"}
