@@ -184,7 +184,7 @@ Le bénéfice total, tous flux confondus, débloque un des 13 niveaux.
 - Trois couleurs de fond : bleu nuit, pétrole et violet.
 - Pseudo et mot de passe modifiables à tout moment.
 - Guide intégré, avec des exemples faits des vrais écrans de l'app.
-- Page « Nouveautés » : toutes les versions de l'app, jour par jour.
+- Page « Nouveautés » : toutes les versions de l'app, jour par jour, avec les grandes versions (V1, V2) mises en avant.
 - Après un ajout, une modification ou un rechargement, la page se rouvre là où on l'avait laissée.
 
 ## Installation et widget iPhone

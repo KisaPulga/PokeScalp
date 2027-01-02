@@ -6,6 +6,7 @@ export const NOUVEAUTES: readonly { date: string; versions: readonly Version[] }
   {
     date: "2027-01-02",
     versions: [
+      ["2.21.2", "Page Nouveautés : les grandes versions (V1 et V2) ressortent, avec toute la case en doré"],
       ["2.21.1", "Symboles de rareté : nouveaux dessins pour les réimpressions, Mew et Mewtwo futuristes et le RGB, et tous visibles sans glisser"],
       ["2.21.0", "Sets : les symboles de rareté (rond, losange, étoiles) pour n'afficher que ces cartes, et la dernière date utilisée est gardée quand tu ajoutes plusieurs cartes"],
       ["2.20.4", "Courbe de la collection : les cartes tirées d'un booster comptent dès leur ajout, sans faux gain quand leur prix arrive"],
@@ -101,7 +102,7 @@ export const NOUVEAUTES: readonly { date: string; versions: readonly Version[] }
       ["2.0.3", "Prix du marché sous le prix d'achat dans le stock"],
       ["2.0.2", "Menu animé sur téléphone"],
       ["2.0.1", "Filtres sur une seule ligne sur ordinateur"],
-      ["2.0.0", "Prix du marché pour tous, expliqués dans le guide"],
+      ["2.0.0", "Nouvelle version de l'app : le prix du marché de tous les articles de ton stock"],
       ["1.16.4", "Détail d'une carte depuis le set"],
       ["1.16.3", "Prix affiché sur les cartes du set"],
       ["1.16.2", "Prix du marché dans le set"],
