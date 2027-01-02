@@ -1476,7 +1476,9 @@ $$;
 -- Valeur de ma collection, un point par jour où elle change : chaque article en stock ce jour-là, au dernier prix
 -- connu (cote ou estimation), sinon à son prix d'achat. achat = les mêmes articles à leur prix d'achat.
 -- Carte de booster : elle ne compte jamais dans achat (sauf sa gradation). Sa part des articles ouverts est à part, dans
--- ouvert : gain réel = valeur - achat - ouvert. Sans prix du marché, elle ne vaut rien de plus que sa gradation.
+-- ouvert : gain réel = valeur - achat - ouvert. Avant le premier relevé de prix, elle vaut ce qu'elle a coûté (part
+-- comprise), comme un article acheté ; ensuite, en attendant son prix, elle prend déjà le premier trouvé (pas de faux
+-- pic). Si aucun prix n'a jamais été trouvé, elle ne vaut rien de plus que sa gradation.
 -- Les articles ouverts ne comptent pas (leur date d'ouverture n'est pas enregistrée).
 create function public.valeur_collection()
 returns table (jour date, valeur numeric, achat numeric, avec_prix boolean, ouvert numeric)
@@ -1506,9 +1508,24 @@ as $$
     where l.id_gradation is not null
        or not exists (select 1 from public.cote_historique h where h.cle = l.cle and h.jour <= e.jour)
   ),
+  premiers as (
+    select distinct on (id) id, jour, prix from evenements where prix is not null order by id, jour
+  ),
+  -- Carte de booster dont le prix arrive après le premier relevé : il compte dès ce relevé.
+  avances as (
+    select x.id, x.debut, 0, x.prix
+    from (
+      select p.id, p.jour, p.prix, greatest(l.date_operation, (select min(jour) from premiers)) as debut
+      from premiers p join lots l on l.id = p.id
+      where l.part_ouverte > 0 and l.id_gradation is null
+    ) x
+    where x.jour > x.debut
+  ),
   -- Un seul évènement par lot et par jour.
   jours as (
-    select id, jour, sum(quantite) as quantite, max(prix) as prix from evenements group by id, jour
+    select id, jour, sum(quantite) as quantite, max(prix) as prix
+    from (select * from evenements union all select * from avances) e
+    group by id, jour
   ),
   suivi as (
     select id, jour, prix is not null as nouveau_prix, prix,
@@ -1518,10 +1535,13 @@ as $$
   ),
   valeurs as (
     select s.jour, s.nouveau_prix and s.en_stock > 0 as nouveau_prix, s.id,
-           s.en_stock * coalesce(max(s.prix) over (partition by s.id, s.rang), l.prix_unitaire) as valeur,
+           s.en_stock * coalesce(
+             max(s.prix) over (partition by s.id, s.rang),
+             l.prix_unitaire + case when p.id is null then 0 else l.part_ouverte end
+           ) as valeur,
            s.en_stock * l.prix_unitaire as achat,
            s.en_stock * l.part_ouverte as ouvert
-    from suivi s join lots l on l.id = s.id
+    from suivi s join lots l on l.id = s.id left join premiers p on p.id = s.id
   ),
   ecarts as (
     select v.jour, v.nouveau_prix,

@@ -41,11 +41,27 @@ import {
   ExempleTiree,
 } from "@/components/guide/exemples";
 import { GuidePartie, Nom, Ouvrir, Point, Points, Question, Questions } from "@/components/guide/guide-partie";
+import { SymboleRarete } from "@/components/blocs/symbole-rarete";
 import { PageHeader } from "@/components/layout/page-header";
 import { FluxBadge } from "@/components/operations/operation-badges";
 import { WidgetContenu } from "@/components/widgets/widget-contenu";
 import { NEW_OPERATION_HREF } from "@/lib/navigation";
 import { SCANS_PAR_JOUR } from "@/lib/scan";
+
+const RARETES_GUIDE = [
+  "Commune",
+  "Peu commune",
+  "Rare",
+  "Rare holo",
+  "Double rare",
+  "Ultra rare",
+  "Illustration rare",
+  "Illustration spéciale rare",
+  "Hyper rare",
+  "Méga hyper rare",
+  "HIGH-TECH rare",
+  "Chromatique rare",
+];
 
 // Une partie par sujet, avec l'icône du menu : un exemple tiré de l'app, l'essentiel en quelques lignes,
 // et trois questions au plus.
@@ -290,7 +306,11 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
         <ExempleSet />
         <Points>
           <Point icone={PlusIcon} titre="Ajouter une carte">
-            Ouvre une extension, onglet <Nom>Set</Nom>, puis appuie sur le <Nom>+</Nom> de la carte.
+            Ouvre une extension, onglet <Nom>Set</Nom>, puis appuie sur le <Nom>+</Nom> de la carte. Si tu changes
+            la date, elle est gardée pour la carte suivante.
+          </Point>
+          <Point icone={SparklesIcon} titre="Trier par rareté">
+            Touche un ou plusieurs symboles pour ne voir que ces cartes. Rien d&apos;allumé : tu vois tout.
           </Point>
           <Point icone={MinusIcon} titre="Retirer une carte">
             Appuie sur son <Nom>−</Nom>.
@@ -300,8 +320,21 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
           </Point>
         </Points>
         <Questions>
-          <Question titre="J'ai acheté la carte, son prix est en gris">
+          <Question titre="J'ai acheté la carte, son prix est en pointillés">
             Le <Nom>+</Nom> la note comme tirée d&apos;un booster. Choisis <Nom>Achetée</Nom> et mets son prix.
+          </Question>
+          <Question titre="Que veulent dire les symboles de rareté ?">
+            Ce sont ceux imprimés en bas des cartes.
+            <span className="mt-2 grid grid-cols-1 gap-1.5 min-[375px]:grid-cols-2">
+              {RARETES_GUIDE.map((r) => (
+                <span key={r} className="flex items-center gap-2">
+                  <span className="flex w-12 shrink-0 justify-center">
+                    <SymboleRarete rarete={r} />
+                  </span>
+                  {r}
+                </span>
+              ))}
+            </span>
           </Question>
           <Question titre="« Afficher dans la collection »">
             Éteint, la carte compte dans le set mais pas dans ton stock. Pratique pour les communes. Il est

@@ -21,6 +21,7 @@ import { SegmentedControl } from "@/components/segmented";
 import { useActionForm } from "@/hooks/use-action-form";
 import { usePhotoPerso } from "@/hooks/use-photo-perso";
 import { type Lien, totalLie } from "@/lib/fifo";
+import { derniereDate, retenirDate } from "@/lib/derniere-date";
 import { aujourdhui, formatEuro } from "@/lib/format";
 import { LABELS_GRADATION, NOTES_GRADATION, formatNote, type LabelGradation, libelleGradation } from "@/lib/gradation";
 import { FLUX_LABEL, SOURCE_BOOSTER, TYPE_AUTRE, TYPE_LABEL, TYPE_RANDOM } from "@/lib/labels";
@@ -107,6 +108,7 @@ export function OperationForm({
   retour = null,
   scan = false,
   venteRapide = null,
+  depuisSet = false,
 }: {
   catalogue: Catalogue;
   // Option du profil : la catégorie Random est proposée.
@@ -124,6 +126,8 @@ export function OperationForm({
   scan?: boolean;
   // « Vendre » depuis un article : fiche courte, l'article est seulement rappelé en haut. unSeul : un seul en stock.
   venteRapide?: { unSeul: boolean } | null;
+  // Ajout d'une carte depuis un set : la date du précédent est proposée.
+  depuisSet?: boolean;
 }) {
   const router = useRouter();
   const enModification = mode.kind === "modification";
@@ -173,6 +177,7 @@ export function OperationForm({
   const confirmer = () => {
     // La page d'où l'on vient se rouvre là où on l'avait laissée.
     annoncerPosition(true);
+    if (depuisSet) retenirDate(form.getValues("date_operation"));
     toast.success(mode.kind === "creation" ? "Opération enregistrée" : "Opération modifiée");
   };
   const { onSubmit, pending, formError } = useActionForm(
@@ -201,10 +206,10 @@ export function OperationForm({
     }
   );
 
-  // Date du jour fixée côté navigateur (fuseau de l'utilisateur, pas celui du serveur).
+  // Date fixée côté navigateur : celle du jour (fuseau de l'utilisateur, pas celui du serveur), ou du dernier ajout au set.
   useEffect(() => {
-    if (!form.getValues("date_operation")) setValue("date_operation", aujourdhui());
-  }, [form, setValue]);
+    if (!form.getValues("date_operation")) setValue("date_operation", (depuisSet && derniereDate()) || aujourdhui());
+  }, [form, setValue, depuisSet]);
 
   const [
     type,

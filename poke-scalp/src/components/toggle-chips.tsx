@@ -9,6 +9,7 @@ export function ToggleChips({
   options,
   actifs,
   indisponibles = () => false,
+  symbole,
   onToggle,
 }: {
   label: string;
@@ -16,6 +17,8 @@ export function ToggleChips({
   actifs: (option: string) => boolean;
   // Options sans aucun résultat : éteintes et non cliquables.
   indisponibles?: (option: string) => boolean;
+  // Dessin affiché à la place du nom, qui reste lu et montré au survol.
+  symbole?: (option: string) => React.ReactNode;
   onToggle: (option: string) => void;
 }) {
   return (
@@ -28,16 +31,21 @@ export function ToggleChips({
             key={option}
             type="button"
             aria-pressed={actif}
+            aria-label={symbole && option}
+            title={symbole && option}
             disabled={indisponible}
             onClick={() => onToggle(option)}
             className={cn(
-              "h-8 shrink-0 rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+              "flex h-8 shrink-0 items-center rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
               actif
-                ? "border-primary bg-primary text-primary-foreground"
+                ? // Un symbole garde ses couleurs : fond à peine doré, sinon une étoile jaune s'y perdrait.
+                  symbole
+                  ? "border-primary bg-primary/25 text-foreground ring-1 ring-primary"
+                  : "border-primary bg-primary text-primary-foreground"
                 : "border-border text-muted-foreground hover:text-foreground"
             )}
           >
-            {option}
+            {symbole ? symbole(option) : option}
           </button>
         );
       })}

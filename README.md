@@ -89,7 +89,10 @@ dans le catalogue.
 - Les extensions classées par bloc, des premières séries Wizards à Méga-Évolution, avec une liste à part pour le Japon.
 - Pour chaque extension, le stock correspondant et la liste des cartes du set : en couleur celles qu'on a, en gris celles
   qui manquent.
-- Ajout et retrait d'une carte directement depuis le set.
+- Tri par rareté : un bouton par symbole imprimé sur les cartes (rond, losange, étoiles), plusieurs à la fois si on
+  veut (raretés données par TCGplayer).
+- Ajout et retrait d'une carte directement depuis le set. La dernière date utilisée est proposée à l'ajout suivant, tant que
+  l'app reste ouverte.
 - « J'ai tout le set » ajoute d'un coup les cartes manquantes, comme tirées de boosters.
 - Une carte peut compter dans le set sans apparaître dans le stock, ce qui évite de le remplir de communes.
 
@@ -117,7 +120,8 @@ ou Random n'en ont jamais : sauf pour Random, on peut écrire la valeur soi-mêm
 - En haut, les demandes d'amis reçues et les articles qui ont atteint leur prix visé.
 - Bilan rapide : bénéfice et argent encore immobilisé, par flux.
 - Niveau actuel et progression vers le suivant.
-- Courbe de la valeur de la collection, au prix du marché.
+- Courbe de la valeur de la collection, au prix du marché. Avant le premier relevé de prix, un article acheté y vaut son prix
+  d'achat, et une carte de booster sa part de ce qui a été ouvert.
 
 **Dashboard**
 

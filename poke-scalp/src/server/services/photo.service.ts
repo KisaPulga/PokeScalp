@@ -5,6 +5,7 @@ import { nomFrancais } from "../noms-pokemon";
 import type { Langue } from "@/lib/langue";
 import { imagesTcgplayer } from "@/lib/images-cartes";
 import { type GenrePhoto, type PhotoCatalogue, separerCartesLettres } from "@/lib/photo";
+import { nomRarete } from "@/lib/rarete";
 import type { NumeroCarte } from "@/lib/selection";
 import { numeroCourt, trouverCarte } from "@/lib/set";
 import { BusinessError } from "../error";
@@ -32,7 +33,7 @@ const groupeTcgplayerSchema = z.object({ results: z.array(produitTcgplayerSchema
 
 type SetTcgdex = z.infer<typeof setTcgdexSchema>;
 // carte : a des caractéristiques de carte (rareté, type...). Les vieilles cartes japonaises n'ont pas de numéro.
-type ProduitTcgplayer = { id: string; nom: string; numero: string | null; carte: boolean; url: string };
+type ProduitTcgplayer = { id: string; nom: string; numero: string | null; carte: boolean; rarete?: string; url: string };
 
 async function lireJson(url: string): Promise<unknown> {
   // tcgcsv.com refuse les requêtes sans User-Agent.
@@ -70,13 +71,28 @@ async function produitsTcgplayer(idGroupe: number, categorie = TCGPLAYER_MONDE):
   const data = groupeTcgplayerSchema.parse(await lireJson(`https://tcgcsv.com/tcgplayer/${categorie}/${idGroupe}/products`));
   return data.results
     .filter((p) => p.imageUrl)
-    .map((p) => ({
-      id: String(p.productId),
-      nom: p.name,
-      numero: p.extendedData?.find((e) => e.name === "Number")?.value ?? null,
-      carte: (p.extendedData ?? []).some((e) => e.name !== "Description"),
-      url: `https://tcgplayer-cdn.tcgplayer.com/product/${p.productId}_400w.jpg`,
-    }));
+    .map((p) => {
+      const rarete = nomRarete(p.extendedData?.find((e) => e.name === "Rarity")?.value);
+      return {
+        id: String(p.productId),
+        nom: p.name,
+        numero: p.extendedData?.find((e) => e.name === "Number")?.value ?? null,
+        carte: (p.extendedData ?? []).some((e) => e.name !== "Description"),
+        ...(rarete ? { rarete } : {}),
+        url: `https://tcgplayer-cdn.tcgplayer.com/product/${p.productId}_400w.jpg`,
+      };
+    });
+}
+
+// Rareté de chaque numéro du set. Numéro partagé par des cartes de raretés différentes : on ne choisit pas (null).
+function raretesParNumero(produits: ProduitTcgplayer[]): Map<string, string | null> {
+  const raretes = new Map<string, string | null>();
+  for (const { numero, rarete } of produits) {
+    if (!numero || !rarete) continue;
+    const cle = numeroCourt(numero);
+    raretes.set(cle, (raretes.get(cle) ?? rarete) === rarete && raretes.get(cle) !== null ? rarete : null);
+  }
+  return raretes;
 }
 
 // Une source indisponible ne bloque pas les autres.
@@ -125,6 +141,8 @@ async function cartesDuSet(
     // (TCGdex annonce parfois des images pas encore en ligne, ex. Mew R/G/B du 30ᵉ Anniversaire).
     const vendus = (await produits()).filter((p) => p.numero !== null);
     const numeros = new Map(vendus.map((p) => [p.url, p.numero]));
+    const raretes = raretesParNumero(vendus);
+    const parPhoto = new Map(vendus.map((p) => [p.url, p.rarete]));
     const set = fr.cards.length > 0 ? fr : en;
     const tcgplayer = imagesTcgplayer(
       cartes.map((c) => ({ nomAnglais: anglaises.get(c.localId)?.name ?? c.name, numero: c.localId })),
@@ -138,7 +156,8 @@ async function cartesDuSet(
       if (!url) return [];
       const alias = langue === "en" && anglaise && anglaise.name !== c.name ? { alias: anglaise.name } : {};
       const imprime = numeroImprime(c.localId, secours && numeros.get(secours), set, sousSet);
-      return [{ id: c.id, nom: c.name, numero: c.localId, ...(imprime ? { imprime } : {}), url, ...alias, ...(image && secours ? { secours } : {}) }];
+      const rarete = raretes.get(numeroCourt(c.localId)) ?? (secours ? parPhoto.get(secours) : undefined);
+      return [{ id: c.id, nom: c.name, numero: c.localId, ...(imprime ? { imprime } : {}), ...(rarete ? { rarete } : {}), url, ...alias, ...(image && secours ? { secours } : {}) }];
     });
     if (photos.length > 0) return { nom, cartes: photos };
   }
@@ -177,7 +196,7 @@ async function photosCartesJaponaises(idGroupe: number | null): Promise<PhotoCat
     .map((p) => {
       const nom = p.nom.replace(NUMERO_DANS_NOM, "");
       const alias = nomFrancais(nom);
-      return { id: p.id, nom, numero: p.numero, url: p.url, ...(alias ? { alias } : {}) };
+      return { id: p.id, nom, numero: p.numero, url: p.url, ...(p.rarete ? { rarete: p.rarete } : {}), ...(alias ? { alias } : {}) };
     });
 }
 
