@@ -7,7 +7,6 @@ import { Drapeau } from "@/components/drapeau";
 import { beneficeOperation, nomOperation, sousTitre } from "@/lib/operation";
 import { arrondi } from "@/lib/fifo";
 import { prixReel } from "@/lib/prix-booster";
-import { hrefAvec } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import type { Views } from "@/types/database.types";
 import { FluxBadge, PendingBadge, TypeBadge } from "./operation-badges";
@@ -33,14 +32,13 @@ function Resume({ operation }: { operation: Detail }) {
 }
 
 // Liste d'opérations (cartes cliquables, lisibles sur mobile comme sur ordinateur).
-// retour : page où ramènent ensuite une modification ou une suppression (ex. l'extension), sinon l'historique.
-export function OperationList({ operations, retour }: { operations: Detail[]; retour?: string }) {
+export function OperationList({ operations }: { operations: Detail[] }) {
   return (
     <ul className="flex flex-col gap-2">
       {operations.map((o) => (
         <li key={o.id_operation}>
           <LienPrepare
-            href={hrefAvec(`/operations/${o.id_operation}`, {}, { retour })}
+            href={`/operations/${o.id_operation}`}
             className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <div className="min-w-0 flex-1">

@@ -146,7 +146,8 @@ ou Random n'en ont jamais : sauf pour Random, on peut écrire la valeur soi-mêm
 
 ## Historique
 
-- Toutes les opérations, filtrables par flux, par achat ou vente et par période, avec une recherche.
+- Toutes les opérations, filtrables par flux, par achat ou vente et par période, avec une recherche (article, carte,
+  extension ou source).
 - Modification et suppression. Le stock et le bénéfice se recalculent.
 - Supprimer une vente remet ses articles en stock. Un achat lié à des ventes ne peut pas être supprimé avant elles.
 

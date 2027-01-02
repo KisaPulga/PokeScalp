@@ -192,11 +192,10 @@ export const operationService = {
 
   async liste(
     filtres: Pick<ListeFiltres, "flux" | "type" | "q" | "page">,
-    { idSerie, bornes }: { idSerie?: string; bornes?: { debut: string; fin: string } | null } = {}
+    { bornes }: { bornes?: { debut: string; fin: string } | null } = {}
   ) {
     const { data, error, count } = await operationRepository.list({
       flux: filtres.flux === "tout" ? undefined : filtres.flux,
-      idSerie,
       type: filtres.type === "tout" ? undefined : filtres.type,
       recherche: filtres.q,
       debut: bornes?.debut,

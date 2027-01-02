@@ -140,9 +140,10 @@ export function SetView({ cartes, lots, idSerie }: { cartes: PhotoCatalogue[]; l
       </div>
 
       {visibles.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Aucune carte ne correspond.</p>
+        <p className="min-h-dvh py-8 text-center text-sm text-muted-foreground">Aucune carte ne correspond.</p>
       ) : (
-        <div className="flex flex-col gap-6">
+        // Peu de cartes : la page garde de la hauteur, sinon elle remonterait et les boutons bougeraient sous le doigt.
+        <div className={cn("flex flex-col gap-6", visibles.length < cartes.length && "min-h-dvh")}>
           {affiches.map(([sousSet, groupe]) => (
             <section key={sousSet} aria-label={sousSet || "Cartes de l'extension"} className="flex flex-col gap-3">
               {sousSet && (
