@@ -1,7 +1,7 @@
 "use client";
 
 import { type CSSProperties, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { CheckIcon, ChevronDownIcon, PackageIcon, PackageOpenIcon, RocketIcon, SearchIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, EyeIcon, EyeOffIcon, PackageIcon, PackageOpenIcon, RocketIcon, SearchIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
@@ -20,6 +20,7 @@ import {
   type LotStock,
   filtrerLots,
   grouperStock,
+  lotsNonAffiches,
   recapOuverts,
   separerCartes,
   trierLignes,
@@ -95,6 +96,7 @@ export function StockView({
   const [cartesOuvertes, setCartesOuvertes] = useEtatGarde(`${chemin}:cartes`, false);
   const [voirOuverts, setVoirOuverts] = useState(ouvertsInitial);
   const [viseActif, setViseActif] = useEtatGarde(`${chemin}:vise`, viseInitial);
+  const [voirNonAffichees, setVoirNonAffichees] = useEtatGarde(`${chemin}:non-affichees`, false);
   const [tri, setTri] = useTriStock();
   // Articles choisis (null : on ne sélectionne pas). Gardés en changeant de filtre ou de recherche.
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -122,10 +124,18 @@ export function StockView({
     () => filtrerLots(lots, { flux, types: typesFiltres, recherche }),
     [lots, flux, typesFiltres, recherche]
   );
+  // Cartes gardées seulement pour le Set : une case les affiche à la place du stock. Sur la page d'une extension, l'onglet
+  // Set les montre déjà. La case reste là pendant une recherche sans résultat, pour pouvoir revenir au stock.
+  const nonAffichees = useMemo(() => (set === undefined ? lotsNonAffiches(visibles) : []), [set, visibles]);
+  const aNonAffichees = useMemo(
+    () => set === undefined && lotsNonAffiches(filtrerLots(lots, { flux, types: [], recherche: "" })).length > 0,
+    [set, lots, flux]
+  );
+  const seulementNonAffichees = voirNonAffichees && aNonAffichees && !seulementVises;
   const groupe = useMemo(() => {
-    if (!seulementVises) return grouperStock(visibles);
-    return grouperStock(lignesVisees(visibles).flatMap((l) => l.lots));
-  }, [visibles, seulementVises]);
+    if (seulementVises) return grouperStock(lignesVisees(visibles).flatMap((l) => l.lots));
+    return grouperStock(seulementNonAffichees ? nonAffichees : visibles);
+  }, [visibles, seulementVises, seulementNonAffichees, nonAffichees]);
   const { quantite, valeur } = groupe;
   // Page d'une extension : les cartes gardées seulement pour le Set comptent dans le total, sans être dans la liste.
   const setSeul = useMemo(
@@ -157,6 +167,11 @@ export function StockView({
     // Le choix de types est remis à zéro : la liste montre tous les prix visés.
     if (!seulementVises) setTypesChoisis([]);
     setViseActif(!seulementVises);
+  };
+  const basculerNonAffichees = () => {
+    // Le choix de types est remis à zéro : ce ne sont que des cartes.
+    if (!seulementNonAffichees) setTypesChoisis([]);
+    setVoirNonAffichees(!seulementNonAffichees);
   };
   const basculerType = (type: string) =>
     setTypesChoisis((c) => (c.includes(type) ? c.filter((t) => t !== type) : [...c, type]));
@@ -207,7 +222,9 @@ export function StockView({
     );
   }
 
-  const rien = lignes.length === 0 && (ouverts.quantite === 0 || seulementVises);
+  const caseNonAffichees = !seulementVises && (seulementNonAffichees || nonAffichees.length > 0);
+  const caseOuverts = ouverts.quantite > 0 && !seulementVises && !seulementNonAffichees;
+  const rien = lignes.length === 0 && !caseOuverts && !caseNonAffichees;
   const retour = hrefAvec(chemin, {}, { flux: onglet }, { flux: "tout" });
 
   // -my-1 : le bouton ne pousse pas la page en arrivant.
@@ -278,8 +295,12 @@ export function StockView({
         </div>
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard label="Valeur du stock" value={formatEuro(valeur)} hint="Au prix d'achat" />
-          <StatCard label="Articles en stock" value={String(quantite + (seulementVises ? 0 : setSeul))} hint={setSeul > 0 && !seulementVises ? `dont ${setSeul} dans le set` : undefined} />
+          {seulementNonAffichees ? (
+            <StatCard label="Coût des cartes" value={formatEuro(lignes.reduce((s, l) => s + l.cout, 0))} />
+          ) : (
+            <StatCard label="Valeur du stock" value={formatEuro(valeur)} hint="Au prix d'achat" />
+          )}
+          <StatCard label={seulementNonAffichees ? "Non affichées" : "Articles en stock"} value={String(quantite + (seulementVises ? 0 : setSeul))} hint={setSeul > 0 && !seulementVises ? `dont ${setSeul} dans le set` : undefined} />
         </div>
 
         {!titre && selectionner && <div className="flex justify-end">{selectionner}</div>}
@@ -290,7 +311,7 @@ export function StockView({
           <EmptyState icon={PackageIcon} title="Aucun article ne correspond" />
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {ouverts.quantite > 0 && !seulementVises && (
+            {caseOuverts && (
               <li>
                 <button
                   type="button"
@@ -307,6 +328,34 @@ export function StockView({
                   <span className="text-xs text-muted-foreground">{pluriel(ouverts.quantite, "article")}</span>
                 </button>
               </li>
+            )}
+            {caseNonAffichees && (
+              <li>
+                <button
+                  type="button"
+                  aria-pressed={seulementNonAffichees}
+                  onClick={basculerNonAffichees}
+                  // Une même carte peut être dans les deux listes : on n'en change pas pendant une sélection.
+                  disabled={selection !== null}
+                  className="flex h-full min-h-24 w-full flex-col rounded-xl border border-dashed border-border p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40 aria-pressed:border-solid aria-pressed:border-primary aria-pressed:bg-primary/10"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">Cartes non affichées</span>
+                    {seulementNonAffichees ? (
+                      <EyeIcon aria-hidden className="size-4 shrink-0 text-primary" />
+                    ) : (
+                      <EyeOffIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                    )}
+                  </span>
+                  <span className="mt-auto pt-3 text-lg font-semibold tabular-nums">
+                    {pluriel(nonAffichees.reduce((n, l) => n + l.quantite_restante, 0), "carte")}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{seulementNonAffichees ? "Revenir au stock" : "Seulement dans le set"}</span>
+                </button>
+              </li>
+            )}
+            {seulementNonAffichees && lignes.length === 0 && (
+              <li className="flex items-center justify-center p-3 text-center text-sm text-muted-foreground">Aucune carte ne correspond</li>
             )}
             {regroupees && regroupees.cartes.length > 0 && (
               <li>
