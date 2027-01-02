@@ -3,7 +3,8 @@
 import { cn } from "@/lib/utils";
 
 // Boutons à bascule (plusieurs choix possibles), ex. types d'article affichés.
-// Toujours sur une seule ligne : défilement horizontal si l'écran est trop étroit.
+// Noms : une seule ligne, défilement horizontal si l'écran est trop étroit.
+// Symboles : serrés pour être tous visibles sans défiler (à la ligne si l'extension en a vraiment beaucoup).
 export function ToggleChips({
   label,
   options,
@@ -22,7 +23,7 @@ export function ToggleChips({
   onToggle: (option: string) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="no-scrollbar -mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 py-0.5">
+    <div role="group" aria-label={label} className={symbole ? "flex flex-wrap gap-1 sm:gap-1.5" : "no-scrollbar -mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 py-0.5"}>
       {options.map((option) => {
         const indisponible = indisponibles(option);
         const actif = !indisponible && actifs(option);
@@ -36,7 +37,8 @@ export function ToggleChips({
             disabled={indisponible}
             onClick={() => onToggle(option)}
             className={cn(
-              "flex h-8 shrink-0 items-center rounded-full border px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+              "flex h-8 shrink-0 items-center justify-center rounded-full border text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+              symbole ? "h-9 max-w-20 grow px-0.5 sm:grow-0 sm:px-3" : "px-3",
               actif
                 ? // Un symbole garde ses couleurs : fond à peine doré, sinon une étoile jaune s'y perdrait.
                   symbole

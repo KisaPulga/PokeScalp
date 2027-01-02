@@ -61,6 +61,10 @@ const RARETES_GUIDE = [
   "Méga hyper rare",
   "HIGH-TECH rare",
   "Chromatique rare",
+  "Collection Classique",
+  "Pikachu rare",
+  "Futuriste rare",
+  "RGB rare",
 ];
 
 // Une partie par sujet, avec l'icône du menu : un exemple tiré de l'app, l'essentiel en quelques lignes,
@@ -324,7 +328,7 @@ const PARTIES: { icone: LucideIcon; titre: string; resume: string; contenu: Reac
             Le <Nom>+</Nom> la note comme tirée d&apos;un booster. Choisis <Nom>Achetée</Nom> et mets son prix.
           </Question>
           <Question titre="Que veulent dire les symboles de rareté ?">
-            Ce sont ceux imprimés en bas des cartes.
+            Ce sont, pour la plupart, ceux imprimés en bas des cartes.
             <span className="mt-2 grid grid-cols-1 gap-1.5 min-[375px]:grid-cols-2">
               {RARETES_GUIDE.map((r) => (
                 <span key={r} className="flex items-center gap-2">

@@ -1,7 +1,7 @@
 // Symbole de chaque rareté, comme il est imprimé sur les cartes : des formes, et parfois quelques lettres.
 // noir : plein, bordé de clair pour rester visible sur fond sombre. vide : seulement le contour.
-export type Couleur = "noir" | "blanc" | "or" | "rose" | "vert" | "violet" | "arc" | "rouge" | "bleu";
-export type Forme = { forme: "rond" | "losange" | "etoile" | "eclat" | "pikachu"; couleur: Couleur; vide?: true };
+export type Couleur = "noir" | "blanc" | "or" | "rose" | "vert" | "arc" | "duo" | "metal";
+export type Forme = { forme: "rond" | "losange" | "etoile" | "eclat" | "pikachu" | "rvb"; couleur: Couleur; vide?: true };
 export type Symbole = { formes: Forme[]; lettres?: string };
 
 const etoiles = (nombre: number, couleur: Couleur, vide?: true): Forme[] =>
@@ -43,10 +43,10 @@ const SYMBOLES: Record<string, Symbole> = {
   "Méga ultra rare": { formes: seul("eclat", "or"), lettres: "U" },
   "Méga hyper rare": { formes: seul("eclat", "or") },
   "Rare Noir Blanc": { formes: [...etoiles(1, "blanc"), ...etoiles(1, "blanc", true)] },
-  "Futuriste rare": { formes: etoiles(1, "violet") },
-  "RGB rare": { formes: [...seul("rond", "rouge"), ...seul("rond", "vert"), ...seul("rond", "bleu")] },
-  // Cartes sans symbole imprimé, ou marquées en lettres.
-  "Collection Classique": { formes: [], lettres: "Classique" },
+  "Futuriste rare": { formes: etoiles(1, "duo") },
+  "RGB rare": { formes: seul("rvb", "arc") },
+  // Réimpressions sans symbole à elles : une étoile de l'or brillant de leurs bordures.
+  "Collection Classique": { formes: etoiles(1, "metal") },
   Promo: { formes: etoiles(1, "noir"), lettres: "PROMO" },
   "Sans rareté": { formes: [], lettres: "—" },
 };
