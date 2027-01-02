@@ -1,11 +1,10 @@
 "use client";
 
-import { type CSSProperties, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { CheckIcon, ChevronDownIcon, EyeIcon, EyeOffIcon, PackageIcon, PackageOpenIcon, RocketIcon, SearchIcon, XIcon } from "lucide-react";
+import { type CSSProperties, type ReactNode, memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { CheckIcon, EyeIcon, EyeOffIcon, PackageIcon, PackageOpenIcon, RocketIcon, SearchIcon, XIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
-import { ArticlePhoto } from "@/components/article-photo";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { SegmentedControl } from "@/components/segmented";
@@ -22,7 +21,6 @@ import {
   grouperStock,
   lotsNonAffiches,
   recapOuverts,
-  separerCartes,
   trierLignes,
   typesPresents,
 } from "@/lib/stock";
@@ -30,13 +28,11 @@ import { atteintsDAbord, lignesVisees } from "@/lib/prix-vise";
 import type { InfosManquantes } from "@/lib/info-manquante";
 import { type Selection, basculer } from "@/lib/selection";
 import { hrefAvec } from "@/lib/url";
-import { cn } from "@/lib/utils";
 import { SetView } from "@/components/blocs/set-view";
 import type { PhotoCatalogue } from "@/lib/photo";
 import type { SelectOption } from "@/components/forms/select-field";
 import { MAX_SELECTION } from "@/schemas/operation.schema";
 import { SelectionStock } from "./selection/selection-stock";
-import { IconeInfoManquante } from "./info-manquante";
 import { OuvertsDialog } from "./ouverts-dialog";
 import { LigneTuile } from "./ligne-tuile";
 import { StockDetailDialog } from "./stock-detail-dialog";
@@ -54,8 +50,7 @@ const PREMIERES_TUILES = 12;
 
 // Le stock entier est chargé une fois : changer de flux, de type ou chercher est instantané.
 // chemin : page qui affiche le stock (le flux choisi y est gardé dans l'adresse).
-// set : cartes de l'extension (page d'une extension), affichées dans l'onglet « Set ». Sur cette page, les cartes
-// en stock tiennent sur une seule tuile (total et nombre) qu'on déplie pour les voir.
+// set : cartes de l'extension (page d'une extension), affichées dans l'onglet « Set ». Le reste est comme la page Stock.
 export function StockView({
   lots,
   infos,
@@ -63,7 +58,6 @@ export function StockView({
   fluxInitial,
   randomActif = false,
   chemin = "/stock",
-  titre,
   set,
   ouvertsInitial = false,
   viseInitial = false,
@@ -77,8 +71,6 @@ export function StockView({
   // Onglet Random (option du profil).
   randomActif?: boolean;
   chemin?: string;
-  // Titre de la page, avec le bouton « Sélectionner » à sa droite (sans titre : le bouton est au-dessus de la liste).
-  titre?: string;
   // Arrivée depuis la carte « Ouvert » du dashboard : la liste des articles ouverts est déjà affichée.
   ouvertsInitial?: boolean;
   // Arrivée depuis l'accueil : seulement les articles qui ont un prix visé.
@@ -93,7 +85,6 @@ export function StockView({
   const [recherche, setRecherche] = useEtatGarde(`${chemin}:recherche`, "");
   // Clé de la ligne affichée : la fenêtre suit le stock à jour (après une ouverture, une vente...).
   const [detailCle, setDetailCle] = useState<string | null>(null);
-  const [cartesOuvertes, setCartesOuvertes] = useEtatGarde(`${chemin}:cartes`, false);
   const [voirOuverts, setVoirOuverts] = useState(ouvertsInitial);
   const [viseActif, setViseActif] = useEtatGarde(`${chemin}:vise`, viseInitial);
   const [voirNonAffichees, setVoirNonAffichees] = useEtatGarde(`${chemin}:non-affichees`, false);
@@ -124,12 +115,12 @@ export function StockView({
     () => filtrerLots(lots, { flux, types: typesFiltres, recherche }),
     [lots, flux, typesFiltres, recherche]
   );
-  // Cartes gardées seulement pour le Set : une case les affiche à la place du stock. Sur la page d'une extension, l'onglet
-  // Set les montre déjà. La case reste là pendant une recherche sans résultat, pour pouvoir revenir au stock.
-  const nonAffichees = useMemo(() => (set === undefined ? lotsNonAffiches(visibles) : []), [set, visibles]);
+  // Cartes gardées seulement pour le Set : une case les affiche à la place du stock. Elle reste là pendant une recherche
+  // sans résultat, pour pouvoir revenir au stock.
+  const nonAffichees = useMemo(() => lotsNonAffiches(visibles), [visibles]);
   const aNonAffichees = useMemo(
-    () => set === undefined && lotsNonAffiches(filtrerLots(lots, { flux, types: [], recherche: "" })).length > 0,
-    [set, lots, flux]
+    () => lotsNonAffiches(filtrerLots(lots, { flux, types: [], recherche: "" })).length > 0,
+    [lots, flux]
   );
   const seulementNonAffichees = voirNonAffichees && aNonAffichees && !seulementVises;
   const groupe = useMemo(() => {
@@ -137,26 +128,14 @@ export function StockView({
     return grouperStock(seulementNonAffichees ? nonAffichees : visibles);
   }, [visibles, seulementVises, seulementNonAffichees, nonAffichees]);
   const { quantite, valeur } = groupe;
-  // Page d'une extension : les cartes gardées seulement pour le Set comptent dans le total, sans être dans la liste.
-  const setSeul = useMemo(
-    () => (set === undefined ? 0 : visibles.reduce((n, l) => n + (l.afficher ? 0 : l.quantite_restante), 0)),
-    [set, visibles]
-  );
   const lignes = useMemo(() => {
     const triees = trierLignes(groupe.lignes, tri);
     return seulementVises ? atteintsDAbord(triees) : triees;
   }, [groupe, tri, seulementVises]);
   const ouverts = useMemo(() => recapOuverts(visibles), [visibles]);
   const detail = lignes.find((l) => l.cle === detailCle) ?? null;
-  // Une recherche montre directement les cartes trouvées.
-  const regroupees = useMemo(
-    () => (set !== undefined && !recherche.trim() && !seulementVises ? separerCartes(lignes) : null),
-    [set, recherche, seulementVises, lignes]
-  );
-
-  const tuiles = regroupees ? regroupees.autres : lignes;
   const avecFlux = flux === "tout";
-  const liste = useMemo(() => ({ tuiles, avecFlux, avecReste: seulementVises }), [tuiles, avecFlux, seulementVises]);
+  const liste = useMemo(() => ({ tuiles: lignes, avecFlux, avecReste: seulementVises }), [lignes, avecFlux, seulementVises]);
 
   const changerFlux = (value: OngletStock) => {
     setOnglet(value);
@@ -201,19 +180,25 @@ export function StockView({
     <SegmentedControl label="Flux" options={optionsFlux(randomActif, "Tout")} value={flux} onChange={changerFlux} />
   );
 
+  // Page d'une extension : le titre principal est celui de l'extension.
+  const entete = (actions?: ReactNode) => <PageHeader title="Stock" niveau={set ? "h2" : "h1"} actions={actions} />;
+
   if (onglet === "set" && set) {
     return (
-      <div className="flex flex-col gap-4">
-        {onglets}
-        <SetView cartes={set.cartes} lots={lots} idSerie={set.idSerie} />
-      </div>
+      <>
+        {entete()}
+        <div className="flex flex-col gap-4">
+          {onglets}
+          <SetView cartes={set.cartes} lots={lots} idSerie={set.idSerie} />
+        </div>
+      </>
     );
   }
 
   if (lots.length === 0) {
     return (
       <>
-        {titre && <PageHeader title={titre} />}
+        {entete()}
         <div className="flex flex-col gap-4">
           {avecSet && onglets}
           <EmptyState icon={PackageIcon} title="Aucun article en stock" />
@@ -229,7 +214,7 @@ export function StockView({
 
   // -my-1 : le bouton ne pousse pas la page en arrivant.
   const selectionner = (lignes.length > 0 || selection) && (
-    <Button type="button" variant="outline" size="lg" className={cn("shrink-0", titre && "-my-1")} onClick={() => setSelection(selection ? null : new Map())}>
+    <Button type="button" variant="outline" size="lg" className="-my-1 shrink-0" onClick={() => setSelection(selection ? null : new Map())}>
       {selection ? <XIcon /> : <CheckIcon />}
       {selection ? "Annuler" : "Sélectionner"}
     </Button>
@@ -237,7 +222,7 @@ export function StockView({
 
   return (
     <>
-      {titre && <PageHeader title={titre} actions={selectionner} />}
+      {entete(selectionner)}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3">
           {onglets}
@@ -301,14 +286,10 @@ export function StockView({
             value={formatEuro(seulementNonAffichees ? lignes.reduce((s, l) => s + l.cout, 0) : valeur)}
             hint={seulementNonAffichees ? "Avec la part des boosters" : "Au prix d'achat"}
           />
-          <StatCard label="Articles en stock" value={String(quantite + (seulementVises ? 0 : setSeul))} hint={setSeul > 0 && !seulementVises ? `dont ${setSeul} dans le set` : undefined} />
+          <StatCard label="Articles en stock" value={String(quantite)} />
         </div>
 
-        {!titre && selectionner && <div className="flex justify-end">{selectionner}</div>}
-
-        {rien && setSeul > 0 && !seulementVises ? (
-          <EmptyState icon={PackageIcon} title="Tes cartes sont dans le set" description="Ouvre l'onglet « Set »." />
-        ) : rien ? (
+        {rien ? (
           <EmptyState icon={PackageIcon} title="Aucun article ne correspond" />
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -358,57 +339,8 @@ export function StockView({
             {seulementNonAffichees && lignes.length === 0 && (
               <li className="flex items-center justify-center p-3 text-center text-sm text-muted-foreground">Aucune carte ne correspond</li>
             )}
-            {regroupees && regroupees.cartes.length > 0 && (
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setCartesOuvertes((o) => !o)}
-                  aria-expanded={cartesOuvertes}
-                  aria-controls="cartes-en-stock"
-                  className="flex h-full w-full flex-col rounded-xl border border-border bg-card p-3 text-left transition-colors outline-none hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:border-primary/60"
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs text-muted-foreground">Cartes</span>
-                    <IconeInfoManquante lots={regroupees.cartes.flatMap((l) => l.lots)} infos={infos} className="ml-auto" />
-                    <ChevronDownIcon
-                      aria-hidden
-                      className={cn("size-4 text-muted-foreground transition-transform", cartesOuvertes && "rotate-180")}
-                    />
-                  </span>
-                  <span className="mt-1 text-sm font-medium">{pluriel(regroupees.cartes.length, "carte différente", "cartes différentes")}</span>
-                  <span className="flex flex-1 items-end gap-2">
-                    <span className="flex shrink-0 flex-col pt-3">
-                      <span className="text-lg font-semibold tabular-nums">{formatEuro(regroupees.valeur)}</span>
-                      <span className="text-xs text-muted-foreground">{pluriel(regroupees.quantite, "carte")}</span>
-                    </span>
-                    {regroupees.photos.length > 0 && (
-                      <span className="relative -mr-1 -mb-1 flex-1 self-stretch">
-                        {regroupees.photos.map((url, i) => (
-                          <ArticlePhoto
-                            key={url}
-                            url={url}
-                            className={cn(i === 1 && "-translate-x-3 -rotate-6", i === 2 && "-translate-x-6 -rotate-12")}
-                          />
-                        )).reverse()}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              </li>
-            )}
             <Tuiles liste={liste} infos={infos} selection={selection} onToucher={onToucher} />
           </ul>
-        )}
-
-        {regroupees && regroupees.cartes.length > 0 && cartesOuvertes && (
-          <section id="cartes-en-stock" aria-label="Cartes en stock" className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-muted-foreground">Cartes</h3>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {regroupees.cartes.map((ligne) => (
-                <LigneTuile key={ligne.cle} ligne={ligne} infos={infos} avecFlux={avecFlux} choisi={selection?.has(ligne.cle)} onToucher={onToucher} />
-              ))}
-            </ul>
-          </section>
         )}
 
         {selection && <SelectionStock lots={lots} selection={selection} sources={sources} onFin={() => setSelection(null)} />}
